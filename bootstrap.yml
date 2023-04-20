@@ -1,0 +1,10 @@
+nacos:
+  address: 192.168.10.72
+  port: 8848
+  path: /nacos
+  namespaceId: f8b0a856-882c-45ba-8d45-6a0e785aa18d
+  group: DEFAULT_GROUP
+application:
+  name: devops
+service:
+  port: 8080
