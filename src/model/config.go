@@ -7,7 +7,7 @@ import (
 	"sync"
 )
 
-type Config struct {
+type LocalConfig struct {
 	Nacos       Nacos       `yaml:"nacos"`
 	Application Application `yaml:"application"`
 	Service     Service     `yaml:"service"`
@@ -21,17 +21,6 @@ type Nacos struct {
 	Group       string `yaml:"group"`
 }
 
-type ConfigDoc struct {
-	Mysql Mysql `yaml:"mysql"`
-}
-
-type Mysql struct {
-	Address  string `yaml:"address"`
-	User     string `yaml:"user"`
-	Password string `yaml:"password"`
-	DbName   string `yaml:"dbName"`
-}
-
 type Application struct {
 	Name string `yaml:"name"`
 }
@@ -41,11 +30,11 @@ type Service struct {
 }
 
 var (
-	doc        Config
+	doc        LocalConfig
 	configOnce sync.Once
 )
 
-func GetInstance() *Config {
+func GetLocalConfigInstance() *LocalConfig {
 	configOnce.Do(func() {
 		log := logger.GetInstance()
 		yamlFile, err := ioutil.ReadFile("./bootstrap.yml")
@@ -66,5 +55,5 @@ func GetInstance() *Config {
 }
 
 func init() {
-	GetInstance()
+	GetLocalConfigInstance()
 }

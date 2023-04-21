@@ -31,15 +31,13 @@ func GetPool() *gorm.DB {
 	if sqlDB != nil {
 		return sqlDB
 	}
-
 	lock.Lock()
 	defer lock.Unlock()
 	if sqlDB != nil {
 		return sqlDB
 	}
-	nacosConfig := model.GetNacosConfig()
-	mysql := nacosConfig.Mysql
-	sqlDB = getPool(mysql.User, mysql.Password, mysql.Address, mysql.DbName)
+	webConfig := model.GetWebConfigInstance()
+	sqlDB = getPool(webConfig.GetSqlUser(), webConfig.GetSqlPassword(), webConfig.GetSqlAddress(), webConfig.GetSqlDbName())
 	return sqlDB
 }
 

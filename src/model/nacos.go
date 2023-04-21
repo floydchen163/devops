@@ -10,10 +10,44 @@ import (
 	"sync"
 )
 
-type ConfigHandler func(Mysql)
+type WebConfig struct {
+	Mysql Mysql `yaml:"mysql"`
+}
+
+type ConfigService interface {
+	GetSqlAddress() string
+	GetSqlUser() string
+	GetSqlPassword() string
+	GetSqlDbName() string
+}
+
+func (c *WebConfig) GetSqlAddress() string {
+	return c.Mysql.Address
+}
+
+func (c *WebConfig) GetSqlUser() string {
+	return c.Mysql.User
+}
+
+func (c *WebConfig) GetSqlPassword() string {
+	return c.Mysql.Password
+}
+
+func (c *WebConfig) GetSqlDbName() string {
+	return c.Mysql.DbName
+}
+
+type Mysql struct {
+	Address  string `yaml:"address"`
+	User     string `yaml:"user"`
+	Password string `yaml:"password"`
+	DbName   string `yaml:"dbName"`
+}
+
+type ConfigHandler func(ConfigService)
 
 var (
-	nacosConfig   ConfigDoc
+	webConfig     ConfigService
 	configHandler ConfigHandler
 	lock          sync.Mutex
 )
@@ -22,28 +56,28 @@ func SetConfigHandler(handler ConfigHandler) {
 	configHandler = handler
 }
 
-func GetNacosConfig() ConfigDoc {
-	if nacosConfig != (ConfigDoc{}) {
-		return nacosConfig
+func GetWebConfigInstance() ConfigService {
+	if webConfig != nil {
+		return webConfig
 	}
 	lock.Lock()
-	if nacosConfig != (ConfigDoc{}) {
-		return nacosConfig
+	if webConfig != nil {
+		return webConfig
 	}
 	defer lock.Unlock()
 	init := fetchConfig()
 	if init {
-		return nacosConfig
+		return webConfig
 	} else {
 		//重试一次
 		fetchConfig()
-		return nacosConfig
+		return webConfig
 	}
 }
 
 func fetchConfig() bool {
 	log := logger.GetInstance()
-	config := GetInstance()
+	config := GetLocalConfigInstance()
 	clientConfig := constant.ClientConfig{
 		NamespaceId:         config.Nacos.NamespaceId,
 		TimeoutMs:           5000,
@@ -80,7 +114,9 @@ func fetchConfig() bool {
 		return false
 	}
 
-	err = yaml.Unmarshal([]byte(content), &nacosConfig)
+	c := WebConfig{}
+	err = yaml.Unmarshal([]byte(content), &c)
+	webConfig = &c
 	if err != nil {
 		log.Error(fmt.Sprintf("parse nacos config error:\r\n%s", err.Error()))
 		return false
@@ -91,12 +127,12 @@ func fetchConfig() bool {
 		Group:   config.Nacos.Group,
 		Content: content,
 		OnChange: func(namespace, group, dataId, data string) {
-			err := yaml.Unmarshal([]byte(content), &nacosConfig)
+			err := yaml.Unmarshal([]byte(content), &webConfig)
 			if err != nil {
 				return
 			}
 			if configHandler != nil {
-				configHandler(nacosConfig.Mysql)
+				configHandler(webConfig)
 			}
 		},
 	})

@@ -13,7 +13,7 @@ import (
 
 func main() {
 	log := logger.GetInstance()
-	config := model.GetInstance()
+	config := model.GetLocalConfigInstance()
 	f, err := os.OpenFile("./log/http.log", os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
 	if err != nil {
 
