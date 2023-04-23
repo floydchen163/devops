@@ -2,6 +2,18 @@ package common
 
 import (
 	"crypto/aes"
+	"crypto/tls"
+	"encoding/base64"
+	"encoding/json"
+	"go.uber.org/zap/buffer"
+	"io"
+	"io/ioutil"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
 	"unsafe"
 )
 
@@ -21,6 +33,11 @@ func FailsInfo(code int, msg string) Resp {
 		Code: code,
 		Msg:  msg,
 	}
+}
+
+func AuthorizationHeader(user, password string) string {
+	base := user + ":" + password
+	return "Basic " + base64.StdEncoding.EncodeToString(StringToBytes(base))
 }
 
 func StringToBytes(s string) []byte {
@@ -84,4 +101,172 @@ func generateKey(key []byte) (genKey []byte) {
 		}
 	}
 	return genKey
+}
+
+type RequestInfo interface {
+	GetUrl() string
+	GetMethod() HttpMethod
+	GetData() map[string]string
+	GetHeader() map[string]string
+	IsRaw() bool
+}
+
+type DefaultRequestInfo struct {
+	Url     string
+	Method  HttpMethod
+	Data    map[string]string
+	Headers map[string]string
+	Raw     bool
+}
+
+type HttpMethod string
+
+const (
+	GET  HttpMethod = "GET"
+	POST HttpMethod = "POST"
+)
+
+var (
+	MethodMap = map[HttpMethod]string{
+		GET:  "GET",
+		POST: "POST",
+	}
+
+	httpClient *http.Client
+	lock       sync.Mutex
+)
+
+func GetHttpClientInstance() *http.Client {
+	if httpClient != nil {
+		return httpClient
+	}
+
+	lock.Lock()
+	defer lock.Unlock()
+	if httpClient != nil {
+		return httpClient
+	}
+
+	tr := &http.Transport{
+		Proxy:           http.ProxyFromEnvironment,
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		DialContext: (&net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 40 * time.Second,
+		}).DialContext,
+		MaxIdleConns:        200,
+		IdleConnTimeout:     60 * time.Second,
+		MaxIdleConnsPerHost: 200,
+	}
+
+	httpClient = &http.Client{
+		Transport: tr,
+		Timeout:   30 * time.Second,
+	}
+	return httpClient
+}
+
+func (req *DefaultRequestInfo) GetUrl() string {
+	return req.Url
+}
+
+func (req *DefaultRequestInfo) GetMethod() HttpMethod {
+	return req.Method
+}
+
+func (req *DefaultRequestInfo) GetData() map[string]string {
+	return req.Data
+}
+
+func (req *DefaultRequestInfo) GetHeader() map[string]string {
+	return req.Headers
+}
+
+func (req *DefaultRequestInfo) IsRaw() bool {
+	return req.Raw
+}
+
+func DoRequest(this RequestInfo) ([]byte, error) {
+	client := GetHttpClientInstance()
+	httpMethod := this.GetMethod()
+	urlPath := this.GetUrl()
+	paramsData := this.GetData()
+	var reader io.Reader
+	if httpMethod == GET {
+		if paramsData != nil && len(paramsData) > 0 {
+			idx := strings.Index(urlPath, "?")
+			has := idx != -1
+			var builder buffer.Buffer
+			var i int = 0
+			for k, v := range paramsData {
+				builder.AppendString(k)
+				builder.AppendString("=")
+				builder.AppendString(v)
+				i++
+				if i < len(paramsData) {
+					builder.AppendString("&")
+				}
+			}
+
+			if has {
+				urlPath = urlPath + "&" + builder.String()
+			} else {
+				urlPath = urlPath + "?" + builder.String()
+			}
+		}
+	} else {
+		raw := this.IsRaw()
+		if raw {
+			rawData := this.GetData()
+			jsonBytes, err := json.Marshal(rawData)
+			if err != nil {
+				return nil, err
+			}
+			reader = strings.NewReader(string(jsonBytes))
+		} else {
+			data := url.Values{}
+			for k, v := range this.GetData() {
+				data.Add(k, v)
+			}
+			reader = strings.NewReader(data.Encode())
+		}
+	}
+	method := MethodMap[httpMethod]
+	req, err := http.NewRequest(method, urlPath, reader)
+	if err != nil {
+		return nil, err
+	}
+
+	header := this.GetHeader()
+	if header != nil && len(header) > 0 {
+		for k, v := range header {
+			req.Header.Add(k, v)
+		}
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	result, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+type Runner func() error
+
+type TimeTicker struct {
+	Ticker *time.Ticker
+	Runner Runner
+}
+
+func (t *TimeTicker) Start() {
+	for {
+		select {
+		case <-t.Ticker.C:
+			t.Runner()
+		}
+	}
 }

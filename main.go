@@ -1,26 +1,34 @@
 package main
 
 import (
+	"devops/src/harbor"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/router"
 	"fmt"
 	"github.com/gin-gonic/gin"
+	"io"
 	"net/http"
 	"os"
 	"os/signal"
 )
 
 func main() {
+	// sync harbor info
+	harbor.SyncHarborInfo()
+
 	log := logger.GetInstance()
 	config := model.GetLocalConfigInstance()
+	var output io.Writer
 	f, err := os.OpenFile("./log/http.log", os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
 	if err != nil {
-
+		output = os.Stdout
+	} else {
+		output = f
 	}
 	r := gin.Default()
 	logConfig := gin.LoggerConfig{
-		Output: f,
+		Output: output,
 	}
 
 	r.Use(gin.LoggerWithConfig(logConfig))

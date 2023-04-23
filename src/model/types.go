@@ -17,9 +17,29 @@ type User struct {
 	GmtModified *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
 }
 
+type AppImageInfo struct {
+	Id          uint
+	Name        string
+	Tags        string
+	GmtCreate   *time.Time
+	GmtModified *time.Time
+}
+
+func (a *AppImageInfo) GetShortName() string {
+	name := a.Name
+	if name == "" {
+		return ""
+	}
+	names := strings.Split(name, "/")
+	if len(names) > 1 {
+		return names[1]
+	}
+	return names[0]
+}
+
 type UserQuery struct {
-	PageNum int `json:"pageNum"`
-	PageSize int `json:"pageSize"`
+	PageNum  int    `json:"pageNum"`
+	PageSize int    `json:"pageSize"`
 	UserName string `json:"userName"`
 }
 

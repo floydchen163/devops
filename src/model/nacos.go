@@ -12,6 +12,14 @@ import (
 
 type WebConfig struct {
 	Mysql Mysql `yaml:"mysql"`
+	Harbor Harbor `yaml:"harbor"`
+}
+
+type Harbor struct {
+	Url string `yaml:"url"`
+	User string `yaml:"user"`
+	Password string `yaml:"password"`
+	Repository string `yaml:"repository"`
 }
 
 type ConfigService interface {
@@ -19,6 +27,26 @@ type ConfigService interface {
 	GetSqlUser() string
 	GetSqlPassword() string
 	GetSqlDbName() string
+	GetHarborUrl() string
+	GetHarborUser() string
+	GetHarborPassword() string
+	GetHarborRepository() string
+}
+
+func (c *WebConfig) GetHarborRepository() string {
+	return c.Harbor.Repository
+}
+
+func (c *WebConfig) GetHarborPassword() string {
+	return c.Harbor.Password
+}
+
+func (c *WebConfig) GetHarborUser() string {
+	return c.Harbor.User
+}
+
+func (c *WebConfig) GetHarborUrl() string {
+	return c.Harbor.Url
 }
 
 func (c *WebConfig) GetSqlAddress() string {

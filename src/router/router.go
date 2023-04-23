@@ -1,6 +1,7 @@
 package router
 
 import (
+	"devops/src/api/harbor"
 	"devops/src/api/user"
 	"github.com/gin-gonic/gin"
 )
@@ -13,4 +14,5 @@ func AddRouter(r *gin.Engine) {
 	authorized.POST("/user/add", user.AddUser)
 	authorized.POST("/user/list", user.ListUser)
 	authorized.POST("/user/changePassword", user.ChangePassword)
+	authorized.GET("/harbor/appInfo", harbor.GetAppInfo)
 }
