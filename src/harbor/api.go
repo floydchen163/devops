@@ -100,7 +100,7 @@ func fetchDockerImages(user, password, host, repository string) []AppInfo {
 		Headers: headers,
 	}
 
-	bytes, err := common.DoRequest(&requestInfo)
+	bytes, err := requestInfo.DoRequest()
 	if err != nil {
 		log.Error("fetch harbor info cause error:" + err.Error())
 		return nil
@@ -155,7 +155,7 @@ func FetchAppTags(authInfo, host, repository, appName string) []AppTag {
 		Method:  common.GET,
 		Headers: headers,
 	}
-	bytes, err := common.DoRequest(&tagRequestInfo)
+	bytes, err := tagRequestInfo.DoRequest()
 
 	if err != nil {
 		log.Error("fetch harbor info cause error:" + err.Error())

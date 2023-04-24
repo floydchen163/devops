@@ -109,6 +109,7 @@ type RequestInfo interface {
 	GetData() map[string]string
 	GetHeader() map[string]string
 	IsRaw() bool
+	DoRequest() ([]byte, error)
 }
 
 type DefaultRequestInfo struct {
@@ -166,31 +167,31 @@ func GetHttpClientInstance() *http.Client {
 	return httpClient
 }
 
-func (req *DefaultRequestInfo) GetUrl() string {
-	return req.Url
+func (r *DefaultRequestInfo) GetUrl() string {
+	return r.Url
 }
 
-func (req *DefaultRequestInfo) GetMethod() HttpMethod {
-	return req.Method
+func (r *DefaultRequestInfo) GetMethod() HttpMethod {
+	return r.Method
 }
 
-func (req *DefaultRequestInfo) GetData() map[string]string {
-	return req.Data
+func (r *DefaultRequestInfo) GetData() map[string]string {
+	return r.Data
 }
 
-func (req *DefaultRequestInfo) GetHeader() map[string]string {
-	return req.Headers
+func (r *DefaultRequestInfo) GetHeader() map[string]string {
+	return r.Headers
 }
 
-func (req *DefaultRequestInfo) IsRaw() bool {
-	return req.Raw
+func (r *DefaultRequestInfo) IsRaw() bool {
+	return r.Raw
 }
 
-func DoRequest(this RequestInfo) ([]byte, error) {
+func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
 	client := GetHttpClientInstance()
-	httpMethod := this.GetMethod()
-	urlPath := this.GetUrl()
-	paramsData := this.GetData()
+	httpMethod := r.GetMethod()
+	urlPath := r.GetUrl()
+	paramsData := r.GetData()
 	var reader io.Reader
 	if httpMethod == GET {
 		if paramsData != nil && len(paramsData) > 0 {
@@ -215,9 +216,9 @@ func DoRequest(this RequestInfo) ([]byte, error) {
 			}
 		}
 	} else {
-		raw := this.IsRaw()
+		raw := r.IsRaw()
 		if raw {
-			rawData := this.GetData()
+			rawData := r.GetData()
 			jsonBytes, err := json.Marshal(rawData)
 			if err != nil {
 				return nil, err
@@ -225,7 +226,7 @@ func DoRequest(this RequestInfo) ([]byte, error) {
 			reader = strings.NewReader(string(jsonBytes))
 		} else {
 			data := url.Values{}
-			for k, v := range this.GetData() {
+			for k, v := range r.GetData() {
 				data.Add(k, v)
 			}
 			reader = strings.NewReader(data.Encode())
@@ -237,7 +238,7 @@ func DoRequest(this RequestInfo) ([]byte, error) {
 		return nil, err
 	}
 
-	header := this.GetHeader()
+	header := r.GetHeader()
 	if header != nil && len(header) > 0 {
 		for k, v := range header {
 			req.Header.Add(k, v)
