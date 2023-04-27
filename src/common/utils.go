@@ -4,7 +4,6 @@ import (
 	"crypto/aes"
 	"crypto/tls"
 	"encoding/base64"
-	"encoding/json"
 	"go.uber.org/zap/buffer"
 	"io"
 	"io/ioutil"
@@ -106,7 +105,6 @@ func generateKey(key []byte) (genKey []byte) {
 type RequestInfo interface {
 	GetUrl() string
 	GetMethod() HttpMethod
-	GetData() map[string]string
 	GetHeader() map[string]string
 	IsRaw() bool
 	DoRequest() ([]byte, error)
@@ -117,20 +115,23 @@ type DefaultRequestInfo struct {
 	Method  HttpMethod
 	Data    map[string]string
 	Headers map[string]string
-	Raw     bool
 }
 
 type HttpMethod string
 
 const (
-	GET  HttpMethod = "GET"
-	POST HttpMethod = "POST"
+	GET   HttpMethod = "GET"
+	POST  HttpMethod = "POST"
+	PUT   HttpMethod = "PUT"
+	PATCH HttpMethod = "PATCH"
 )
 
 var (
 	MethodMap = map[HttpMethod]string{
-		GET:  "GET",
-		POST: "POST",
+		GET:   "GET",
+		POST:  "POST",
+		PATCH: "PATCH",
+		PUT:   "PUT",
 	}
 
 	httpClient *http.Client
@@ -175,23 +176,15 @@ func (r *DefaultRequestInfo) GetMethod() HttpMethod {
 	return r.Method
 }
 
-func (r *DefaultRequestInfo) GetData() map[string]string {
-	return r.Data
-}
-
 func (r *DefaultRequestInfo) GetHeader() map[string]string {
 	return r.Headers
-}
-
-func (r *DefaultRequestInfo) IsRaw() bool {
-	return r.Raw
 }
 
 func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
 	client := GetHttpClientInstance()
 	httpMethod := r.GetMethod()
 	urlPath := r.GetUrl()
-	paramsData := r.GetData()
+	paramsData := r.Data
 	var reader io.Reader
 	if httpMethod == GET {
 		if paramsData != nil && len(paramsData) > 0 {
@@ -216,21 +209,11 @@ func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
 			}
 		}
 	} else {
-		raw := r.IsRaw()
-		if raw {
-			rawData := r.GetData()
-			jsonBytes, err := json.Marshal(rawData)
-			if err != nil {
-				return nil, err
-			}
-			reader = strings.NewReader(string(jsonBytes))
-		} else {
-			data := url.Values{}
-			for k, v := range r.GetData() {
-				data.Add(k, v)
-			}
-			reader = strings.NewReader(data.Encode())
+		data := url.Values{}
+		for k, v := range paramsData {
+			data.Add(k, v)
 		}
+		reader = strings.NewReader(data.Encode())
 	}
 	method := MethodMap[httpMethod]
 	req, err := http.NewRequest(method, urlPath, reader)
@@ -270,4 +253,52 @@ func (t *TimeTicker) Start() {
 			t.Runner()
 		}
 	}
+}
+
+type RawRequestInfo struct {
+	Url     string
+	Method  HttpMethod
+	Headers map[string]string
+	Json    string
+}
+
+func (r *RawRequestInfo) GetUrl() string {
+	return r.Url
+}
+
+func (r *RawRequestInfo) GetMethod() HttpMethod {
+	return r.Method
+}
+
+func (r *RawRequestInfo) GetHeader() map[string]string {
+	return r.Headers
+}
+
+func (r *RawRequestInfo) DoRequest() ([]byte, error){
+	client := GetHttpClientInstance()
+	httpMethod := r.GetMethod()
+	urlPath := r.GetUrl()
+	reader := strings.NewReader(r.Json)
+	method := MethodMap[httpMethod]
+	req, err := http.NewRequest(method, urlPath, reader)
+	if err != nil {
+		return nil, err
+	}
+
+	header := r.GetHeader()
+	if header != nil && len(header) > 0 {
+		for k, v := range header {
+			req.Header.Add(k, v)
+		}
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	result, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }

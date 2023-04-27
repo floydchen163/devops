@@ -1,0 +1,74 @@
+package kubephere
+
+import (
+	"devops/src/common"
+	"devops/src/kubesphere"
+	"devops/src/model"
+	"encoding/json"
+	"github.com/gin-gonic/gin"
+	"net/http"
+)
+
+func GetK8sResources(c *gin.Context) {
+	appName := c.Query("appName")
+	label := c.Query("label")
+	resource := c.Query("resource")
+	if resource == "" {
+		resource = "pods"
+	}
+
+	page := c.Query("pageNo")
+	if page == "" {
+		page = "1"
+	}
+
+	pageSize := c.Query("pageSize")
+	if pageSize == "" {
+		pageSize = "20"
+	}
+
+	resources, err := kubesphere.GetResourceInfos(common.DEFAULT_K8S_NAMESPACE, resource, appName, label, page, pageSize)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(*resources))
+}
+
+//重启应用
+func RestartDeploy(c *gin.Context) {
+	appName := c.Query("appName")
+	resource, err := kubesphere.Restart(common.DEFAULT_K8S_NAMESPACE, appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(*resource))
+}
+
+func DeployApp(c *gin.Context) {
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+
+	deployForm := model.DeployForm{}
+	err = json.Unmarshal(rawData, &deployForm)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	var replicas int = 0
+	if deployForm.Replicas > 0 {
+		replicas = deployForm.Replicas
+	}
+
+	resource, err := kubesphere.DeployApp(common.DEFAULT_K8S_NAMESPACE, deployForm.AppName, deployForm.ImageVersion, replicas)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(*resource))
+}

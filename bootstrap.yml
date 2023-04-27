@@ -8,3 +8,7 @@ application:
   name: devops
 service:
   port: 8080
+kubesphere:
+  url: http://kubesphere.lyzh.com:32244
+  username: chenxiaofeng
+  password: Hell0Hadp

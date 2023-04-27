@@ -1,0 +1,506 @@
+package kubesphere
+
+import (
+	"devops/src/common"
+	"devops/src/logger"
+	"devops/src/model"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"sync"
+	"time"
+)
+
+type OAuthInfo struct {
+	Username string
+	Password string
+	Url      string
+}
+
+type OAuthToken struct {
+	AccessToken  string `json:"access_token"`
+	TokenType    string `json:"token_type"`
+	RefreshToken string `json:"refresh_token"`
+	ExpiresIn    int    `json:"expires_in"`
+}
+
+type ResourceInfos struct {
+	Items      []ResourceInfo `json:"items"`
+	TotalItems int            `json:"totalItems"`
+}
+
+type ResourceInfo struct {
+	Kind       string                 `json:"kind"`
+	ApiVersion string                 `json:"apiVersion"`
+	Metadata   ResourceMeta           `json:"metadata"`
+	Status     map[string]interface{} `json:"status"`
+	Spec       map[string]interface{} `json:"spec"`
+}
+
+type ResourceMeta struct {
+	Name            string                 `json:"name"`
+	Namespace       string                 `json:"namespace"`
+	ResourceVersion string                 `json:"resourceVersion"`
+	CreateTime      *time.Time             `json:"creationTimestamp"`
+	Labels          map[string]interface{} `json:"labels"`
+	Annotations     map[string]interface{} `json:"annotations"`
+}
+
+type ResourceStatus struct {
+	Phase      string               `json:"phase"`
+	HostIP     string               `json:"hostIP"`
+	PodIP      string               `json:"podIP"`
+	Conditions []ResourceConditions `json:"conditions"`
+}
+
+type ResourceConditions struct {
+	Type               string     `json:"type"`
+	Status             string     `json:"status"`
+	LastProbeTime      *time.Time `json:"lastProbeTime"`
+	LastTransitionTime *time.Time `json:"lastTransitionTime"`
+}
+
+func (auth *OAuthToken) GetOAuthToken() string {
+	return auth.TokenType + " " + auth.AccessToken
+}
+
+var (
+	authToken *OAuthToken
+	lock      sync.Mutex
+	timer     *time.Timer
+)
+
+func GetTokenInstance() *OAuthToken {
+	if authToken != nil {
+		return authToken
+	}
+	lock.Lock()
+	defer lock.Unlock()
+	if authToken != nil {
+		return authToken
+	}
+	localConfig := model.GetLocalConfigInstance()
+	info := OAuthInfo{
+		Username: localConfig.Kubesphere.Username,
+		Password: localConfig.Kubesphere.Password,
+		Url:      localConfig.Kubesphere.Url,
+	}
+
+	OAuth(info)
+	return authToken
+}
+
+const (
+	// pod监控url
+	PodMetricsInfoApiPathFormat = "%s/kapis/monitoring.kubesphere.io/v1alpha3/namespaces/%s/pods"
+	// oauth获取token url
+	OauthTokenPathFormat = "%s/oauth/token"
+	// 获取资源信息 url
+	ResourceInfosPathFormat = "%s/kapis/resources.kubesphere.io/v1alpha3/namespaces/%s/%s"
+
+	// 获取具体资源信息的url
+	ResourceInfoPathFormat = "%s/kapis/resources.kubesphere.io/v1alpha3/namespaces/%s/%s/%s"
+
+	//重启发布
+	RestartInfoPathFormat = "%s/apis/apps/v1/namespaces/%s/deployments/%s"
+
+	// 启动
+	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/deployments/%s"
+)
+
+// 登录授权
+func OAuth(info OAuthInfo) {
+	log := logger.GetInstance()
+	urlPath := fmt.Sprintf(OauthTokenPathFormat, info.Url)
+	data := map[string]string{
+		"grant_type": "password",
+		"username":   info.Username,
+		"password":   info.Password,
+	}
+
+	headers := map[string]string{
+		common.CONTENT_TYPE: common.APPLICATION_FORM_URLENCODED,
+		common.ACCEPT:       common.APPLICATION_JSON,
+	}
+	requestInfo := common.DefaultRequestInfo{
+		Url:     urlPath,
+		Method:  common.POST,
+		Headers: headers,
+		Data:    data,
+	}
+
+	bytes, err := requestInfo.DoRequest()
+	if err != nil {
+		log.Error("fetch kubeSphere token cause error:" + err.Error())
+		return
+	}
+	authToken = &OAuthToken{}
+	err = json.Unmarshal(bytes, authToken)
+	if err != nil {
+		log.Error("parse token cause error:" + err.Error())
+		return
+	}
+
+	//定时去更新token
+	duration := time.Millisecond * time.Duration(authToken.ExpiresIn) * 250
+	if timer != nil {
+		timer.Stop()
+		timer = nil
+	}
+	timer = time.NewTimer(duration)
+	go func() {
+		for {
+			select {
+			case <-timer.C:
+				OAuth(info)
+			}
+		}
+	}()
+}
+
+// 获取name的pod实例的监控
+func GetPodMetricsInfos(namespace string, name string) {
+	localConfig := model.GetLocalConfigInstance()
+	url := fmt.Sprintf(PodMetricsInfoApiPathFormat, localConfig.Kubesphere.Url, namespace)
+	authToken := GetTokenInstance()
+
+	headers := map[string]string{
+		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
+		common.ACCEPT:        common.APPLICATION_JSON,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	data := map[string]string{
+		"metrics_filter":   "pod_memory_usage",
+		"resources_filter": name + ".*",
+		"page":             "1",
+		"limit":            "20",
+	}
+
+	requestInfo := common.DefaultRequestInfo{
+		Url:     url,
+		Method:  common.GET,
+		Headers: headers,
+		Data:    data,
+	}
+
+	bytes, err := requestInfo.DoRequest()
+	if err != nil {
+		return
+	}
+
+	fmt.Println(bytes)
+}
+
+/**
+** 模糊查询
+** namespace: 命名空间
+** resources:资源类型  pods, service
+** name: 过滤条件 string
+** page
+** labelSelector 按label过滤
+ */
+func GetResourceInfos(namespace, resources, name, labelSelect, page, limit string) (*ResourceInfos, error) {
+	log := logger.GetInstance()
+	localConfig := model.GetLocalConfigInstance()
+	urlPath := fmt.Sprintf(ResourceInfosPathFormat, localConfig.Kubesphere.Url, namespace, resources)
+	authToken := GetTokenInstance()
+
+	headers := map[string]string{
+		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
+		common.ACCEPT:        common.APPLICATION_JSON,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	data := make(map[string]string)
+	if name != "" {
+		data["name"] = name
+	}
+
+	if labelSelect != "" {
+		data["labelSelector"] = url.QueryEscape(labelSelect)
+	}
+
+	data["limit"] = limit
+	data["page"] = page
+
+	requestInfo := common.DefaultRequestInfo{
+		Url:     urlPath,
+		Method:  common.GET,
+		Headers: headers,
+		Data:    data,
+	}
+
+	bytes, err := requestInfo.DoRequest()
+	if err != nil {
+		log.Error(fmt.Sprintf("do request for GetResourceInfo namespace:%s,resource:%s,name:%s,page:%s,limit:%s cause error:%s", namespace, resources, name, page, limit, err.Error()))
+		return nil, err
+	}
+
+	resourceInfos := ResourceInfos{}
+	err = json.Unmarshal(bytes, &resourceInfos)
+	if err != nil {
+		log.Error(fmt.Sprintf("parse json namespace:%s,resource:%s,name:%s,page:%s,limit:%s cause error:%s", namespace, resources, name, page, limit, err.Error()))
+		return nil, err
+	}
+
+	return &resourceInfos, nil
+}
+
+func Restart(namespace, appName string) (*ResourceInfo, error) {
+	log := logger.GetInstance()
+	localConfig := model.GetLocalConfigInstance()
+	url := fmt.Sprintf(RestartInfoPathFormat, localConfig.Kubesphere.Url, namespace, appName)
+	authToken := GetTokenInstance()
+	headers := map[string]string{
+		common.CONTENT_TYPE:  common.APPLICATION_PATCH_JSON,
+		common.ACCEPT:        common.APPLICATION_JSON,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	startTime := map[string]string{
+		"kubesphere.io/restartedAt": time.Now().Format("2006-01-02T15:04:05.999Z"),
+	}
+
+	ann := map[string]interface{}{
+		"annotations": startTime,
+	}
+
+	meta := map[string]interface{}{
+		"metadata": ann,
+	}
+
+	template := map[string]interface{}{
+		"template": meta,
+	}
+
+	data := map[string]interface{}{
+		"spec": template,
+	}
+
+	dataJson, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
+
+	requestInfo := common.RawRequestInfo{
+		Url:     url,
+		Method:  common.PATCH,
+		Headers: headers,
+		Json:    string(dataJson),
+	}
+
+	bytes, err := requestInfo.DoRequest()
+	if err != nil {
+		log.Error(fmt.Sprintf("do request for Restart namespace:%s,name:%s cause error:%s", namespace, appName, err.Error()))
+		return nil, err
+	}
+
+	resourceInfo := ResourceInfo{}
+	err = json.Unmarshal(bytes, &resourceInfo)
+	if err != nil {
+		log.Error(fmt.Sprintf("parse for Restart namespace:%s,name:%s cause error:%s", namespace, appName, err.Error()))
+		return nil, err
+	}
+
+	return &resourceInfo, nil
+}
+
+/**
+** 精确查询
+** namespace: 命名空间
+** resources:资源类型  pods, service
+** name: 过滤条件 string
+ */
+func GetResourceInfo(namespace, resources, name string) (*ResourceInfo, error) {
+	log := logger.GetInstance()
+	localConfig := model.GetLocalConfigInstance()
+	url := fmt.Sprintf(ResourceInfoPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
+	authToken := GetTokenInstance()
+
+	headers := map[string]string{
+		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
+		common.ACCEPT:        common.APPLICATION_JSON,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	requestInfo := common.DefaultRequestInfo{
+		Url:     url,
+		Method:  common.GET,
+		Headers: headers,
+	}
+
+	bytes, err := requestInfo.DoRequest()
+	if err != nil {
+		log.Error(fmt.Sprintf("do request for GetResourceInfo namespace:%s,resource:%s,name:%s cause error:%s", namespace, resources, name, err.Error()))
+		return nil, err
+	}
+
+	resourceInfo := ResourceInfo{}
+	err = json.Unmarshal(bytes, &resourceInfo)
+	if err != nil {
+		log.Error(fmt.Sprintf("parse json namespace:%s,resource:%s,name:%s cause error:%s", namespace, resources, name, err.Error()))
+		return nil, err
+	}
+
+	return &resourceInfo, nil
+}
+
+func GetDeployInfo(namespace, name string) (*ResourceInfo, error) {
+	log := logger.GetInstance()
+	localConfig := model.GetLocalConfigInstance()
+	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, name)
+	authToken := GetTokenInstance()
+
+	headers := map[string]string{
+		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
+		common.ACCEPT:        common.APPLICATION_JSON,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	requestInfo := common.DefaultRequestInfo{
+		Url:     url,
+		Method:  common.GET,
+		Headers: headers,
+	}
+
+	bytes, err := requestInfo.DoRequest()
+	if err != nil {
+		log.Error(fmt.Sprintf("do request for GetResourceInfo namespace:%s,name:%s cause error:%s", namespace, name, err.Error()))
+		return nil, err
+	}
+
+	result := map[string]interface{}{}
+	json.Unmarshal(bytes, &result)
+
+	msg, exists := result["message"]
+	if exists {
+		return nil, common.OpsError(msg.(string))
+	}
+
+	resourceInfo := ResourceInfo{}
+	err = json.Unmarshal(bytes, &resourceInfo)
+	if err != nil {
+		log.Error(fmt.Sprintf("parse json namespace:%s,name:%s cause error:%s", namespace, name, err.Error()))
+		return nil, err
+	}
+
+	return &resourceInfo, nil
+}
+
+func deploy(namespace, name, jsonData string) (*ResourceInfo, error) {
+	log := logger.GetInstance()
+	localConfig := model.GetLocalConfigInstance()
+	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, name)
+	authToken := GetTokenInstance()
+
+	headers := map[string]string{
+		common.CONTENT_TYPE:  common.APPLICATION_JSON,
+		common.ACCEPT:        common.APPLICATION_JSON,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	requestInfo := common.RawRequestInfo{
+		Url:     url,
+		Method:  common.PUT,
+		Headers: headers,
+		Json:    jsonData,
+	}
+
+	bytes, err := requestInfo.DoRequest()
+	if err != nil {
+		log.Error(fmt.Sprintf("do request for GetResourceInfo namespace:%s,name:%s cause error:%s", namespace, name, err.Error()))
+		return nil, err
+	}
+
+	resourceInfo := ResourceInfo{}
+	err = json.Unmarshal(bytes, &resourceInfo)
+	if err != nil {
+		log.Error(fmt.Sprintf("parse json namespace:%s,name:%s cause error:%s", namespace, name, err.Error()))
+		return nil, err
+	}
+
+	return &resourceInfo, nil
+}
+
+func DeployApp(namespace, appName, imageVersion string, replicas int) (*ResourceInfo, error) {
+	if namespace == "" {
+		return nil, common.OpsError("命名空间为空")
+	}
+
+	if appName == "" {
+		return nil, common.OpsError("应用名称为空")
+	}
+
+	if imageVersion == "" {
+		return nil, common.OpsError("版本为空")
+	}
+
+	resourceInfo, err := GetDeployInfo(namespace, appName)
+	if err != nil {
+		return nil, err
+	}
+
+	if resourceInfo == nil {
+		return nil, common.OpsError("获取资源信息为空，请检查")
+	}
+
+	_, exists := resourceInfo.Spec["replicas"]
+	if !exists {
+		return nil, common.OpsError("副本不存在")
+	}
+
+	if replicas > 0 {
+		resourceInfo.Spec["replicas"] = replicas
+	}
+	resourceInfo.Status = nil
+
+	template, exists := resourceInfo.Spec["template"]
+	if !exists {
+		return nil, common.OpsError("容器信息不存在")
+	}
+
+	v, ok := template.(map[string]interface{})
+	if !ok {
+		return nil, common.OpsError("模板不匹配")
+	}
+
+	spec, exists := v["spec"]
+	if !exists {
+		return nil, common.OpsError("模板不匹配")
+	}
+
+	specMap, ok := spec.(map[string]interface{})
+	if !ok {
+		return nil, common.OpsError("类型转换出错")
+	}
+
+	containers, exists := specMap["containers"]
+	if !exists {
+		return nil, common.OpsError("容器不存在")
+	}
+
+	cs, ok := containers.([]interface{})
+	if !ok {
+		return nil, common.OpsError("容器数组不对")
+	}
+
+	if len(cs) <= 0 {
+		return nil, common.OpsError("数组为空")
+	}
+
+	container := cs[0]
+	c, ok := container.(map[string]interface{})
+	if !ok {
+		return nil, common.OpsError("容器类型不对")
+	}
+
+	c["image"] = imageVersion
+
+	jsonData, err := json.Marshal(resourceInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	return deploy(namespace, appName, string(jsonData))
+}

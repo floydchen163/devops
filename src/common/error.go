@@ -29,3 +29,19 @@ var (
 		Msg:  "RPC调用失败！",
 	}
 )
+
+type opsError struct {
+	Msg string
+}
+
+func OpsError(msg string) *opsError {
+	err := opsError{
+		Msg: msg,
+	}
+
+	return &err
+}
+
+func (err *opsError) Error() string {
+	return err.Msg
+}

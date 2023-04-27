@@ -11,6 +11,13 @@ type LocalConfig struct {
 	Nacos       Nacos       `yaml:"nacos"`
 	Application Application `yaml:"application"`
 	Service     Service     `yaml:"service"`
+	Kubesphere  Kubesphere  `yaml:"kubesphere"`
+}
+
+type Kubesphere struct {
+	Url      string `yaml:"url"`
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
 }
 
 type Nacos struct {
