@@ -12,6 +12,7 @@ type LocalConfig struct {
 	Application Application `yaml:"application"`
 	Service     Service     `yaml:"service"`
 	Kubesphere  Kubesphere  `yaml:"kubesphere"`
+	Health      Health      `yaml:"health"`
 }
 
 type Kubesphere struct {
@@ -26,6 +27,10 @@ type Nacos struct {
 	Path        string `yaml:"path"`
 	NamespaceId string `yaml:"namespaceId"`
 	Group       string `yaml:"group"`
+}
+
+type Health struct {
+	Url string `yaml:"url"`
 }
 
 type Application struct {

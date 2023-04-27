@@ -12,3 +12,5 @@ kubesphere:
   url: http://kubesphere.lyzh.com:32244
   username: chenxiaofeng
   password: Hell0Hadp
+health:
+  url: http://health.lyzh.com:8877

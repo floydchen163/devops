@@ -6,6 +6,7 @@ import (
 	"devops/src/model"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
 	"sync"
 	"time"
@@ -59,6 +60,8 @@ type ResourceConditions struct {
 	LastProbeTime      *time.Time `json:"lastProbeTime"`
 	LastTransitionTime *time.Time `json:"lastTransitionTime"`
 }
+
+type DeployCallback func(num int)
 
 func (auth *OAuthToken) GetOAuthToken() string {
 	return auth.TokenType + " " + auth.AccessToken
@@ -423,7 +426,7 @@ func deploy(namespace, name, jsonData string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func DeployApp(namespace, appName, imageVersion string, replicas int) (*ResourceInfo, error) {
+func DeployApp(namespace, appName, imageVersion string, replicas int, callback DeployCallback) (*ResourceInfo, error) {
 	if namespace == "" {
 		return nil, common.OpsError("命名空间为空")
 	}
@@ -445,16 +448,26 @@ func DeployApp(namespace, appName, imageVersion string, replicas int) (*Resource
 		return nil, common.OpsError("获取资源信息为空，请检查")
 	}
 
-	_, exists := resourceInfo.Spec["replicas"]
+	var diff = false
+	var diffNum float64 = 0
+	num, exists := resourceInfo.Spec["replicas"]
 	if !exists {
 		return nil, common.OpsError("副本不存在")
 	}
 
+	n := num.(float64)
+	rn := float64(replicas)
 	if replicas > 0 {
+		if rn != n {
+			diff = true
+			diffNum = math.Abs(rn - n)
+		}
 		resourceInfo.Spec["replicas"] = replicas
+	} else {
+		diffNum = n
 	}
-	resourceInfo.Status = nil
 
+	resourceInfo.Status = nil
 	template, exists := resourceInfo.Spec["template"]
 	if !exists {
 		return nil, common.OpsError("容器信息不存在")
@@ -495,6 +508,10 @@ func DeployApp(namespace, appName, imageVersion string, replicas int) (*Resource
 		return nil, common.OpsError("容器类型不对")
 	}
 
+	i := c["image"]
+	if i != imageVersion {
+		diff = true
+	}
 	c["image"] = imageVersion
 
 	jsonData, err := json.Marshal(resourceInfo)
@@ -502,5 +519,15 @@ func DeployApp(namespace, appName, imageVersion string, replicas int) (*Resource
 		return nil, err
 	}
 
-	return deploy(namespace, appName, string(jsonData))
+	r, e := deploy(namespace, appName, string(jsonData))
+
+	if e != nil {
+		return nil, e
+	}
+
+	if diff && callback != nil {
+		go callback(int(math.Floor(diffNum)))
+	}
+
+	return r, nil
 }

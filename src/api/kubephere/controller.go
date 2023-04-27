@@ -2,6 +2,7 @@ package kubephere
 
 import (
 	"devops/src/common"
+	"devops/src/health"
 	"devops/src/kubesphere"
 	"devops/src/model"
 	"encoding/json"
@@ -60,12 +61,17 @@ func DeployApp(c *gin.Context) {
 		return
 	}
 
-	var replicas int = 0
+	var replicas = 0
 	if deployForm.Replicas > 0 {
 		replicas = deployForm.Replicas
 	}
 
-	resource, err := kubesphere.DeployApp(common.DEFAULT_K8S_NAMESPACE, deployForm.AppName, deployForm.ImageVersion, replicas)
+	appName := deployForm.AppName
+	callback := func(num int) {
+		health.DelayAlarm(appName, num)
+	}
+
+	resource, err := kubesphere.DeployApp(common.DEFAULT_K8S_NAMESPACE, appName, deployForm.ImageVersion, replicas, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
