@@ -17,6 +17,21 @@ type User struct {
 	GmtModified *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
 }
 
+type UserRole struct {
+	Id uint `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
+	UserId uint `gorm:"type:bigint(20) not null"`
+	RoleId uint `gorm:"type:bigint(20) not null"`
+	GmtCreate   *time.Time `gorm:"type:datetime not null" json:"gmtCreate"`
+	GmtModified *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
+}
+
+type Role struct {
+	Id          uint       `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
+	RoleName    string     `gorm:"type:varchar(60) not null" json:"roleName"`
+	GmtCreate   *time.Time `gorm:"type:datetime not null" json:"gmtCreate"`
+	GmtModified *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
+}
+
 type AppImageInfo struct {
 	Id          uint
 	Name        string
@@ -44,7 +59,7 @@ type UserQuery struct {
 }
 
 type Account struct {
-	UserName string `validate:"required,min=6,max=20"`
+	UserName string `validate:"required,min=3,max=20"`
 	Password string `validate:"required,min=6,max=20"`
 }
 
@@ -55,6 +70,36 @@ func (account *Account) GetEncryptAuthInfo() (string, error) {
 		return "", err
 	}
 	return base64.StdEncoding.EncodeToString(bytes), nil
+}
+
+func (account Account) GetBaseEncryptAuthInfo() (string, error) {
+	authorization := common.AuthorizationHeader(account.UserName, account.Password)
+	return authorization, nil
+}
+
+func DecodeAuthorization(auth string) (*Account, error) {
+	idx := strings.Index(auth, "Basic ")
+	var t = auth
+	if idx != -1 {
+		t = auth[idx+6:]
+	}
+
+	bytes, err := base64.StdEncoding.DecodeString(common.BytesToString([]byte(t)))
+	if err != nil {
+		return nil, err
+	}
+
+	result := Account{}
+
+	authInfo := string(bytes)
+	splitSignIdx := strings.Index(authInfo, ":")
+	if splitSignIdx == -1 {
+		return nil, common.OpsError("验证信息不符合规范")
+	}
+	result.UserName = authInfo[:splitSignIdx]
+	result.Password = authInfo[splitSignIdx+1:]
+	return &result, nil
+
 }
 
 func GetDecryptAuthInfo(encryptInfo string) (Account, error) {

@@ -9,6 +9,23 @@ CREATE TABLE IF NOT EXISTS `user` (
   UNIQUE INDEX `unq_user_name` (`user_name`)
 ) ENGINE = InnoDB;
 
+CREATE TABLE IF NOT EXISTS `role` (
+  `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `role_name` VARCHAR(60) NULL,
+  `gmt_create` DATETIME NOT NULL,
+  `gmt_modified` DATETIME NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `user_role` (
+  `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT(20) NOT NULL,
+  `role_id` BIGINT(20) NOT NULL,
+  `gmt_modified` DATETIME NOT NULL,
+  `gmt_create` DATETIME NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE = InnoDB;
+
 CREATE TABLE IF NOT EXISTS `app_image_info` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT 'Id',
   `name` VARCHAR(100) NOT NULL COMMENT '镜像名称',
@@ -18,3 +35,15 @@ CREATE TABLE IF NOT EXISTS `app_image_info` (
   PRIMARY KEY (`id`),
   INDEX `idx_name` (`name`)
 ) ENGINE = InnoDB COMMENT = '应用镜像信息';
+
+insert into role(id, role_name, gmt_create, gmt_modified) values (1, 'ADMIN', now(),now());
+insert into role(id, role_name, gmt_create, gmt_modified) values (2, 'RPM', now(),now());
+insert into role(id, role_name, gmt_create, gmt_modified) values (3, 'OPS', now(),now());
+
+insert into `user`(id, user_name, real_name, password, gmt_create, gmt_modified)values(1, 'admin', 'Admin', 'HellHadp', now(),now());
+insert into `user`(id, user_name, real_name, password, gmt_create, gmt_modified)values(2, 'rpm', 'RPM', 'HellHadp', now(),now());
+insert into `user`(id, user_name, real_name, password, gmt_create, gmt_modified)values(3, 'ops', 'ops', 'HellHadp', now(),now());
+
+insert into `user_role`(id, user_id, role_id, gmt_create, gmt_modified) values (0, 1, 1, now(),now());
+insert into `user_role`(id, user_id, role_id, gmt_create, gmt_modified) values (0, 2, 2, now(),now());
+insert into `user_role`(id, user_id, role_id, gmt_create, gmt_modified) values (0, 3, 3, now(),now());

@@ -18,8 +18,9 @@ import (
 
 func SuccessData(data interface{}) Resp {
 	return Resp{
-		Data: data,
-		Code: 0,
+		Data:    data,
+		Code:    0,
+		Success: true,
 	}
 }
 
@@ -29,8 +30,9 @@ func DefaultFail(msg string) Resp {
 
 func FailsInfo(code int, msg string) Resp {
 	return Resp{
-		Code: code,
-		Msg:  msg,
+		Code:    code,
+		Msg:     msg,
+		Success: false,
 	}
 }
 
@@ -274,7 +276,7 @@ func (r *RawRequestInfo) GetHeader() map[string]string {
 	return r.Headers
 }
 
-func (r *RawRequestInfo) DoRequest() ([]byte, error){
+func (r *RawRequestInfo) DoRequest() ([]byte, error) {
 	client := GetHttpClientInstance()
 	httpMethod := r.GetMethod()
 	urlPath := r.GetUrl()

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -21,7 +22,7 @@ func BasicAuth(c *gin.Context) {
 		return
 	}
 
-	account, err := model.GetDecryptAuthInfo(authInfo)
+	account, err := model.DecodeAuthorization(authInfo)
 	if err != nil {
 		log.Error("decrypt auth info cause error:" + err.Error())
 		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
@@ -47,20 +48,11 @@ func BasicAuth(c *gin.Context) {
 // 登录
 func Login(c *gin.Context) {
 	log := logger.GetInstance()
-	rawData, err := c.GetRawData()
-	if err != nil {
-		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
-		return
-	}
-
-	var account model.Account
-	var dbUser model.User
-	err = json.Unmarshal(rawData, &account)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
-		return
-	}
-
+	u, _ := c.GetPostForm("username")
+	p, _ := c.GetPostForm("password")
+	account := model.Account{}
+	account.UserName = u
+	account.Password = p
 	errorCallback := func(msg string) {
 		c.JSON(http.StatusOK, common.DefaultFail(msg))
 	}
@@ -69,7 +61,9 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	err = service.GetPool().Table("user").Where("user_name=?", account.UserName).First(&dbUser).Error
+	var dbUser model.User
+
+	err := service.GetPool().Table("user").Where("user_name=?", account.UserName).First(&dbUser).Error
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("user or password not match"))
 		return
@@ -82,7 +76,19 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	authInfo, err := account.GetEncryptAuthInfo()
+	dbUserRole := model.UserRole{}
+	dbRoleName := common.DEFAULT_OPS
+	err = service.GetPool().Table("user_role").Where("user_id=?", dbUser.Id).Find(&dbUserRole).Error
+	if err == nil && dbUserRole != (model.UserRole{}) {
+		roleId := dbUserRole.RoleId
+		dbRole := model.Role{}
+		err = service.GetPool().Table("role").Where("id=?", roleId).Find(&dbRole).Error
+		if err == nil && dbRole != (model.Role{}) {
+			dbRoleName = dbRole.RoleName
+		}
+	}
+
+	authInfo, err := account.GetBaseEncryptAuthInfo()
 	if err != nil {
 		log.Error("generate auth info cause error:" + err.Error())
 		c.JSON(http.StatusOK, common.DefaultFail("generate auth info cause error"))
@@ -90,6 +96,7 @@ func Login(c *gin.Context) {
 	}
 	data := map[string]interface{}{
 		common.AUTHORIZATION: authInfo,
+		common.ROLE_NAME:     dbRoleName,
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(data))
@@ -108,8 +115,8 @@ func AddUser(c *gin.Context) {
 		return
 	}
 
-	var user model.User
-	err = json.Unmarshal(rawData, &user)
+	var userForm model.UserForm
+	err = json.Unmarshal(rawData, &userForm)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
 		return
@@ -119,20 +126,58 @@ func AddUser(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(msg))
 	}
 
-	if valid := service.Validate(user, errorCallback); !valid {
+	if valid := service.Validate(userForm, errorCallback); !valid {
 		return
 	}
 	var count int64
-	service.GetPool().Table("user").Where("user_name=?", user.UserName).Count(&count)
+	service.GetPool().Table("user").Where("user_name=?", userForm.UserName).Count(&count)
 	if count >= 1 {
 		c.JSON(http.StatusOK, common.DefaultFail("user has exist, please check!"))
 		return
 	}
 
 	now := time.Now()
-	user.GmtCreate = &now
-	user.GmtModified = &now
+	user := model.User{
+		UserName:    userForm.UserName,
+		RealName:    userForm.RealName,
+		Password:    userForm.Password,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
 	service.GetPool().Table("user").Create(&user)
+
+	userId := user.Id
+	userRole := model.UserRole{
+		UserId:      userId,
+		RoleId:      userForm.RoleId,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
+	service.GetPool().Table("user_role").Create(&userRole)
+	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func DelUser(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	id := val
+	var count int64
+	db := service.GetPool()
+	db.Table("user").Where("id=?", id).Count(&count)
+	if count <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("user not exist, please check!"))
+		return
+	}
+
+	db.Exec("delete from user_role where user_id = ?", id)
+	db.Exec("delete from user where id=?", id)
+
 	c.JSON(http.StatusOK, common.SuccessData(true))
 }
 
@@ -176,6 +221,7 @@ func ChangePassword(c *gin.Context) {
 }
 
 func ListUser(c *gin.Context) {
+	log := logger.GetInstance()
 	rawData, err := c.GetRawData()
 	if err != nil {
 		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
@@ -195,7 +241,7 @@ func ListUser(c *gin.Context) {
 
 	var users []model.User
 	db := service.GetPool().Table("user")
-	if userQuery.UserName != "" {
+	if strings.Trim(userQuery.UserName, "") != "" {
 		db = db.Where("user_name like ?", userName+"%")
 	}
 	var count int64
@@ -208,6 +254,154 @@ func ListUser(c *gin.Context) {
 	}
 
 	db.Scopes(service.PaginateHandler(&paginate)).Find(&users)
-	paginate.SetList(users)
+	if len(users) <= 0 {
+		paginate.SetList(users)
+		c.JSON(http.StatusOK, common.SuccessData(paginate))
+		return
+	}
+
+	var resultList []model.UserVO
+	var ids []uint
+	for _, el := range users {
+		id := el.Id
+		ids = append(ids, id)
+
+		userVO := model.UserVO{
+			Id:        el.Id,
+			UserName:  el.UserName,
+			RealName:  el.RealName,
+			GmtCreate: el.GmtCreate.Format("2006-01-02 15:04:05"),
+			RoleName:  common.DEFAULT_OPS,
+			RoleId:    3,
+		}
+
+		resultList = append(resultList, userVO)
+	}
+
+	var userRoles []model.UserRole
+	err = service.GetPool().Table("user_role").Where("user_id in ?", ids).Find(&userRoles).Error
+	if err != nil {
+		log.Error("fetch user role cause error:" + err.Error())
+		paginate.SetList(resultList)
+		c.JSON(http.StatusOK, common.SuccessData(paginate))
+		return
+	}
+
+	var roleIds []uint
+	if len(userRoles) <= 0 {
+		paginate.SetList(resultList)
+		c.JSON(http.StatusOK, common.SuccessData(paginate))
+		return
+	}
+
+	var userRoleMap = make(map[uint]uint)
+	for _, item := range userRoles {
+		roleId := item.RoleId
+		userId := item.UserId
+		roleIds = append(roleIds, roleId)
+		userRoleMap[userId] = roleId
+	}
+
+	if len(roleIds) <= 0 {
+		paginate.SetList(resultList)
+		c.JSON(http.StatusOK, common.SuccessData(paginate))
+		return
+	}
+
+	var roleList []model.Role
+	err = service.GetPool().Table("role").Where("id in ?", roleIds).Find(&roleList).Error
+	if err != nil {
+		log.Error("fetch role info cause error:" + err.Error())
+		paginate.SetList(resultList)
+		c.JSON(http.StatusOK, common.SuccessData(paginate))
+		return
+	}
+
+	var roleNameMap = make(map[uint]string)
+	for _, el := range roleList {
+		roleId := el.Id
+		roleName := el.RoleName
+		roleNameMap[roleId] = roleName
+	}
+
+	for i, userVO := range resultList {
+		userId := userVO.Id
+		roleId, ok := userRoleMap[userId]
+		if !ok {
+			continue
+		}
+
+		roleName, ok := roleNameMap[roleId]
+		if !ok {
+			continue
+		}
+
+		resultList[i].RoleName = roleName
+		resultList[i].RoleId = roleId
+	}
+
+	paginate.SetList(resultList)
 	c.JSON(http.StatusOK, common.SuccessData(paginate))
+}
+
+func ListRoles(c *gin.Context) {
+	log := logger.GetInstance()
+	var roles []model.Role
+	err := service.GetPool().Table("role").Find(&roles).Error
+	if err != nil {
+		log.Error("fetch role infos cause error:" + err.Error())
+	}
+	c.JSON(http.StatusOK, common.SuccessData(roles))
+}
+
+func ModifyUser(c *gin.Context) {
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+
+	var userForm model.UserForm
+	err = json.Unmarshal(rawData, &userForm)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
+		return
+	}
+
+	id := userForm.Id
+	if id == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不能为空，请检查！"))
+		return
+	}
+
+	roleId := userForm.RoleId
+	if roleId == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("roleId不能为空，请检查！"))
+		return
+	}
+
+	db := service.GetPool()
+	user := model.User{
+		Id:       id,
+		RealName: userForm.RealName,
+	}
+
+	err = db.Table("user").Where("id=?", id).UpdateColumns(user).Error
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	userRole := model.UserRole{
+		UserId: id,
+		RoleId: roleId,
+	}
+
+	err = db.Table("user_role").Where("user_id = ?", id).Updates(&userRole).Error
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
 }
