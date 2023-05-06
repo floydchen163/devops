@@ -33,16 +33,9 @@ const I18N_CONF = {
   MainLayout: {
     operation: '运维平台',
     doesNotExist: '您访问的页面不存在',
-    healthManager: '健康检查',
-    urlCheckManager: '巡检配置',
     welcome: '首页',
     userList: '用户列表',
-    subscriberList: '订阅者列表',
-    serviceDetail: '服务详情',
-    namespace: '命名空间',
-    clusterManagementVirtual: '集群管理',
-    clusterManagement: '节点列表',
-    authorityControl: '权限控制',
+    deployments: '负载列表'
   },
   UserList: {
     userManager: '用户管理',
@@ -71,6 +64,23 @@ const I18N_CONF = {
     realNamePlaceholder: '请输入用户昵称',
     passwordLabel: '密码',
     passwordPlaceholder: '请输入密码',
+  },
+  Deployments: {
+    payload: '工作负载',
+    appLabel: '应用名:',
+    appPlaceholder: '请输入应用名称',
+    query: '搜索',
+    create: '创建',
+    columnAppName: '应用名',
+    columnStatus: '状态',
+    columnUpdate: '更新时间',
+    pubNoData: '暂无数据',
+    operation: '操作',
+    viewApp: '查看',
+    restartApp: '重启',
+    restartPrompt: '重启确认',
+    restartContent: '您确认重启应用：',
+    errorPrompt: '错误提示',
   },
 };
 

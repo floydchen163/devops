@@ -203,7 +203,7 @@ func GetPodMetricsInfos(namespace string, name string) {
 ** page
 ** labelSelector 按label过滤
  */
-func GetResourceInfos(namespace, resources, name, labelSelect, page, limit string) (*ResourceInfos, error) {
+func GetResourceInfos(namespace, resources, name, labelSelect, page, limit, sortBy string) (*ResourceInfos, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
 	urlPath := fmt.Sprintf(ResourceInfosPathFormat, localConfig.Kubesphere.Url, namespace, resources)
@@ -226,6 +226,10 @@ func GetResourceInfos(namespace, resources, name, labelSelect, page, limit strin
 
 	data["limit"] = limit
 	data["page"] = page
+
+	if sortBy != "" {
+		data["sortBy"] = sortBy
+	}
 
 	requestInfo := common.DefaultRequestInfo{
 		Url:     urlPath,

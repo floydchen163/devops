@@ -13,10 +13,16 @@ export default function(model) {
     },
   ];
 
-  let menus = [{
-    key: 'welcome',
-    url: '/welcomePage',
-  }];
+  let menus = [
+    {
+      key: 'welcome',
+      url: '/welcomePage',
+    },
+    {
+      key: 'deployments',
+      url: '/deployments',
+    },
+  ];
 
   if (roleName === 'RPM') {
     if (rpmMenu.length > 0) {

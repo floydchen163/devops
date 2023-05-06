@@ -28,7 +28,8 @@ func GetK8sResources(c *gin.Context) {
 		pageSize = "20"
 	}
 
-	resources, err := kubesphere.GetResourceInfos(common.DEFAULT_K8S_NAMESPACE, resource, appName, label, page, pageSize)
+	sortBy := c.Query("sortBy")
+	resources, err := kubesphere.GetResourceInfos(common.DEFAULT_K8S_NAMESPACE, resource, appName, label, page, pageSize, sortBy)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

@@ -38,6 +38,7 @@ import PropTypes from 'prop-types';
 import Welcome from './pages/Welcome/Welcome';
 import WelcomePage from './pages/WelcomePage';
 import UserList from './pages/UserList';
+import Deployments from './pages/Deployments';
 
 module.hot && module.hot.accept();
 
@@ -60,6 +61,7 @@ const MENU = [
   { path: '/welcome', component: (props) => <Welcome {...props} /> },
   { path: '/welcomePage', component: (props) => <WelcomePage {...props} /> },
   { path: '/userList', component: (props) => <UserList {...props} /> },
+  { path: '/deployments', component: (props) => <Deployments {...props} /> },
 ];
 
 @connect(state => ({ ...state.locale }), { changeLanguage })
