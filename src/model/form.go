@@ -9,7 +9,7 @@ type PasswordChangeForm struct {
 type DeployForm struct {
 	AppName      string `json:"appName"`
 	ImageVersion string `json:"imageVersion"`
-	Replicas     int    `json:"replicas"`
+	Replicas     string `json:"replicas"`
 }
 
 type UserForm struct {

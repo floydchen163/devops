@@ -36,6 +36,19 @@ CREATE TABLE IF NOT EXISTS `app_image_info` (
   INDEX `idx_name` (`name`)
 ) ENGINE = InnoDB COMMENT = '应用镜像信息';
 
+CREATE TABLE IF NOT EXISTS `apply_deploy` (
+  `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `app_name` VARCHAR(60) NOT NULL COMMENT '应用名称',
+  `image_version` VARCHAR(200) NOT NULL COMMENT '对应harbor镜像',
+  `apply_id` BIGINT(20) NOT NULL COMMENT '申请者id',
+  `description` TEXT NULL COMMENT '描述',
+  `status` TINYINT(2) NOT NULL COMMENT '状态： 1：待批准， 2：同意， 3：拒绝',
+  `operation_id` BIGINT(20) NULL COMMENT '审批者id',
+  `gmt_create` DATETIME NOT NULL,
+  `gmt_modified` DATETIME NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE = InnoDB COMMENT = '申请发布';
+
 insert into role(id, role_name, gmt_create, gmt_modified) values (1, 'ADMIN', now(),now());
 insert into role(id, role_name, gmt_create, gmt_modified) values (2, 'RPM', now(),now());
 insert into role(id, role_name, gmt_create, gmt_modified) values (3, 'OPS', now(),now());

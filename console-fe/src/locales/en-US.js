@@ -36,6 +36,7 @@ const I18N_CONF = {
     welcome: 'Welcome',
     userList: 'User List',
     deployments: 'Deployments',
+    applyDeploy: 'Apply Deploy'
   },
   UserList: {
     userManager: 'User Manager',
@@ -70,6 +71,7 @@ const I18N_CONF = {
     appLabel: 'App:',
     appPlaceholder: 'Please Input App Name',
     query: 'Search',
+    create: 'Apply Deploy',
     columnAppName: 'App',
     columnStatus: 'Status',
     columnUpdate: 'Update Time',
@@ -79,6 +81,19 @@ const I18N_CONF = {
     restartPrompt: 'Restart Confirm',
     restartContent: 'You Confirm Restart App：',
     errorPrompt: 'Error',
+    scaleApp: 'Scaling'
+  },
+  ScaleAppDialog: {
+    helpTip: 'Scaling App',
+    appLabel: 'App Name',
+    replicasLabel: 'Instance Number',
+    replicasPlaceholder: 'Please Input Instance Number',
+  },
+  ApplyDeployDialog: {
+    helpTip: 'Apply Deploy',
+    appLabel: 'App Name',
+    appVersionLabel: 'Image Version',
+    deployDescLabel: 'Deploy Desc',
   },
 };
 

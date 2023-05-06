@@ -22,6 +22,10 @@ export default function(model) {
       key: 'deployments',
       url: '/deployments',
     },
+    {
+      key: 'applyDeploy',
+      url: '/applyDeploy',
+    },
   ];
 
   if (roleName === 'RPM') {

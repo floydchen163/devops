@@ -14,7 +14,8 @@ import PropTypes from 'prop-types';
 import { request } from '../../globalLib';
 import './Deployments.scss';
 import { isJsonString } from '../../utils/nacosutil';
-
+import ScaleAppDialog from '../Scaling';
+import ApplyDeployDialog from '../ApplyDeployDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -43,6 +44,8 @@ class Deployments extends React.Component {
             dataSource: [],
         };
         this.field = new Field(this);
+        this.scaleAppDialog = React.createRef();
+        this.applyDeployDialog = React.createRef();
     }
 
     queryAppList = () => {
@@ -82,6 +85,20 @@ class Deployments extends React.Component {
     }
 
     viewApp = (record) => {
+    }
+
+    applyDeployApp = (record) => {
+        let deployInfo = {};
+        deployInfo.appName = record.metadata.name;
+        deployInfo.imageVersion = record.spec.template.spec.containers[0].image;
+        this.applyDeployDialog.current.getInstance().show(deployInfo);
+    }
+
+    scaleApp = (record) => {
+        let app = {};
+        app.appName = record.metadata.name;
+        app.replicas = record.spec.replicas + '';
+        this.scaleAppDialog.current.getInstance().show(app);
     }
 
     restartApp = (record) => {
@@ -129,6 +146,7 @@ class Deployments extends React.Component {
             operation,
             viewApp,
             restartApp,
+            scaleApp,
         } = locale;
         const { init, getValue } = this.field;
         this.init = init;
@@ -185,11 +203,10 @@ class Deployments extends React.Component {
                                   title={columnStatus}
                                   cell={(value, index, record) => {
                                       let status = '停止(0/0)';
-                                      let valid = record.status.availableReplicas !== undefined;
-                                      if (valid) {
-                                          let validNum = record.status.availableReplicas;
-                                          let readyNum = record.status.readyReplicas;
-                                          status = '运行(' + readyNum + '/' + validNum + ')';
+                                      let all = record.spec.replicas;
+                                      if (all > 0) {
+                                          let readyNum = record.status.readyReplicas === undefined ? 0 : record.status.readyReplicas;
+                                          status = '运行(' + readyNum + '/' + all + ')';
                                       }
                                       return (
                                           <div>{status}</div>
@@ -217,10 +234,20 @@ class Deployments extends React.Component {
                                               {viewApp}
                                           </a>
                                       );
+                                      ops.push(
+                                          <a onClick={() => this.applyDeployApp(record)} style={{ marginRight: 5 }} key={index + '-apply'}>
+                                              {create}
+                                          </a>
+                                      );
                                       if (roleName !== 'OPS') {
                                           ops.push(
                                               <a onClick={() => this.restartApp(record)} style={{ marginRight: 5 }} key={index + '-r'}>
                                                   {restartApp}
+                                              </a>
+                                          );
+                                          ops.push(
+                                              <a onClick={() => this.scaleApp(record)} style={{ marginRight: 5 }} key={index + '-s'}>
+                                                  {scaleApp}
                                               </a>
                                           );
                                       }
@@ -252,6 +279,16 @@ class Deployments extends React.Component {
                         </div>
                     )}
                 </Loading>
+                <ScaleAppDialog
+                  ref={this.scaleAppDialog}
+                  openLoading={() => this.openLoading()}
+                  closeLoading={() => this.closeLoading()}
+                />
+                <ApplyDeployDialog
+                  ref={this.applyDeployDialog}
+                  openLoading={() => this.openLoading()}
+                  closeLoading={() => this.closeLoading()}
+                />
             </div>
         );
     }

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -303,4 +304,9 @@ func (r *RawRequestInfo) DoRequest() ([]byte, error) {
 		return nil, err
 	}
 	return result, nil
+}
+
+func IsNum(str string) bool {
+	_, err := strconv.ParseInt(str, 0,64)
+	return err == nil
 }

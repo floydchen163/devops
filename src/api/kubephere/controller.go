@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"strconv"
 )
 
 func GetK8sResources(c *gin.Context) {
@@ -62,9 +63,13 @@ func DeployApp(c *gin.Context) {
 		return
 	}
 
-	var replicas = 0
-	if deployForm.Replicas > 0 {
-		replicas = deployForm.Replicas
+	var replicas int64 = -1
+	replicasInput := deployForm.Replicas
+	if replicasInput != "" && common.IsNum(replicasInput) {
+		repNum, _ := strconv.ParseInt(replicasInput, 0, 64)
+		if repNum >= 0 {
+			replicas = repNum
+		}
 	}
 
 	appName := deployForm.AppName

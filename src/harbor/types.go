@@ -27,6 +27,7 @@ type AppTag struct {
 }
 
 func (a *AppInfo) GetShortName() string {
-	shortName := strings.Split(a.Name, "/")[1]
+	idx := strings.Index(a.Name, "/")
+	shortName := a.Name[idx+1:]
 	return shortName
 }

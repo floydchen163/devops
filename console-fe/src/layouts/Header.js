@@ -56,10 +56,10 @@ class Header extends React.Component {
   getUsername = () => {
     const token = window.localStorage.getItem('token');
     if (token) {
-      const authJson = JSON.parse(token);
-      const auth = authJson.data.Authorization;
-      const base64 = auth.replace('-', '+').replace('_', '/').replace('Basic ', '');
       try {
+        const authJson = JSON.parse(token);
+        const auth = authJson.data.Authorization;
+        const base64 = auth.replace('-', '+').replace('_', '/').replace('Basic ', '');
         let userPassword = window.atob(base64);
         return userPassword.split(':')[0];
       } catch (e) {

@@ -7,6 +7,8 @@ import (
 	"devops/src/service"
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 )
@@ -29,7 +31,14 @@ func SyncHarborInfo() {
 				password := webConfig.GetHarborPassword()
 				url := webConfig.GetHarborUrl()
 				repository := webConfig.GetHarborRepository()
-				appInfos := fetchDockerImages(user, password, url, repository)
+				repositories := strings.Split(repository, ",")
+				var appInfos []AppInfo
+				for _, rep := range repositories {
+					infos := fetchDockerImages(user, password, url, rep)
+					if infos != nil && len(infos) > 0 {
+						appInfos = append(appInfos, infos...)
+					}
+				}
 				if appInfos != nil && len(appInfos) > 0 {
 					saveOrUpdateAppInfos(appInfos)
 				}
@@ -84,17 +93,17 @@ func saveOrUpdateAppInfos(infos []AppInfo) {
 
 func fetchDockerImages(user, password, host, repository string) []AppInfo {
 	log := logger.GetInstance()
-	url := fmt.Sprintf(ImageAppUrlFormat, host, repository)
+	urlPath := fmt.Sprintf(ImageAppUrlFormat, host, repository)
 	params := make(map[string]string)
 	params["page"] = "1"
-	params["page_size"] = "10000"
+	params["page_size"] = "2000"
 
 	authInfo := common.AuthorizationHeader(user, password)
 	headers := make(map[string]string)
 	headers["Authorization"] = authInfo
 
 	requestInfo := common.DefaultRequestInfo{
-		Url:     url,
+		Url:     urlPath,
 		Data:    params,
 		Method:  common.GET,
 		Headers: headers,
@@ -117,7 +126,8 @@ func fetchDockerImages(user, password, host, repository string) []AppInfo {
 		var wg sync.WaitGroup
 		wg.Add(len(appInfos))
 		for i, v := range appInfos {
-			shortName := v.GetShortName()
+			// 解决 artifacts带url特殊符号问题，比如 fhl/prod/track
+			shortName := url.QueryEscape(url.QueryEscape(v.GetShortName()))
 			idx := i
 			go func() {
 				t1 := time.Now()

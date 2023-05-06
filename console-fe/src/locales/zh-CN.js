@@ -35,7 +35,8 @@ const I18N_CONF = {
     doesNotExist: '您访问的页面不存在',
     welcome: '首页',
     userList: '用户列表',
-    deployments: '负载列表'
+    deployments: '负载列表',
+    applyDeploy: '发布单',
   },
   UserList: {
     userManager: '用户管理',
@@ -70,7 +71,7 @@ const I18N_CONF = {
     appLabel: '应用名:',
     appPlaceholder: '请输入应用名称',
     query: '搜索',
-    create: '创建',
+    create: '申请发布',
     columnAppName: '应用名',
     columnStatus: '状态',
     columnUpdate: '更新时间',
@@ -81,6 +82,19 @@ const I18N_CONF = {
     restartPrompt: '重启确认',
     restartContent: '您确认重启应用：',
     errorPrompt: '错误提示',
+    scaleApp: '扩缩',
+  },
+  ScaleAppDialog: {
+    helpTip: '扩缩应用',
+    appLabel: '应用名',
+    replicasLabel: '实例数',
+    replicasPlaceholder: '请输入实例数',
+  },
+  ApplyDeployDialog: {
+    helpTip: '申请发布',
+    appLabel: '应用名',
+    appVersionLabel: '镜像版本',
+    deployDescLabel: '发布描述',
   },
 };
 

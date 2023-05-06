@@ -430,17 +430,13 @@ func deploy(namespace, name, jsonData string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func DeployApp(namespace, appName, imageVersion string, replicas int, callback DeployCallback) (*ResourceInfo, error) {
+func DeployApp(namespace, appName, imageVersion string, replicas int64, callback DeployCallback) (*ResourceInfo, error) {
 	if namespace == "" {
 		return nil, common.OpsError("命名空间为空")
 	}
 
 	if appName == "" {
 		return nil, common.OpsError("应用名称为空")
-	}
-
-	if imageVersion == "" {
-		return nil, common.OpsError("版本为空")
 	}
 
 	resourceInfo, err := GetDeployInfo(namespace, appName)
@@ -461,7 +457,7 @@ func DeployApp(namespace, appName, imageVersion string, replicas int, callback D
 
 	n := num.(float64)
 	rn := float64(replicas)
-	if replicas > 0 {
+	if replicas >= 0 {
 		if rn != n {
 			diff = true
 			diffNum = math.Abs(rn - n)
@@ -512,11 +508,13 @@ func DeployApp(namespace, appName, imageVersion string, replicas int, callback D
 		return nil, common.OpsError("容器类型不对")
 	}
 
-	i := c["image"]
-	if i != imageVersion {
-		diff = true
+	if imageVersion != "" {
+		i := c["image"]
+		if i != imageVersion {
+			diff = true
+		}
+		c["image"] = imageVersion
 	}
-	c["image"] = imageVersion
 
 	jsonData, err := json.Marshal(resourceInfo)
 	if err != nil {
