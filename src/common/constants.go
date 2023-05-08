@@ -14,4 +14,20 @@ const (
 	DEFAULT_ADMIN = "ADMIN"
 	DEFAULT_RMP   = "RPM"
 	DEFAULT_OPS   = "OPS"
+	ContextUserId = "userId"
+)
+
+type DeployStatus int
+
+const (
+	// 申请
+	Apply DeployStatus = 1
+	// 批准
+	Approve DeployStatus = 2
+	// 拒绝
+	Reject DeployStatus = 3
+	// 取消
+	Cancel DeployStatus = 4
+	// 关闭
+	Close DeployStatus = 5
 )

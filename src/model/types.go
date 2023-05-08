@@ -17,6 +17,16 @@ type User struct {
 	GmtModified *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
 }
 
+func (user *User) GetNickName() string {
+	userName := user.UserName
+	realName := user.RealName
+	if realName != "" {
+		return realName
+	}
+
+	return userName
+}
+
 type UserRole struct {
 	Id uint `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
 	UserId uint `gorm:"type:bigint(20) not null"`
@@ -118,4 +128,18 @@ func GetDecryptAuthInfo(encryptInfo string) (Account, error) {
 		Password: userInfos[1],
 	}
 	return account, nil
+}
+
+type DeployApply struct {
+	Id           uint                `gorm:"primary_key;AUTO_INCREMENT"`
+	AppName      string              `gorm:"type:varchar(60) not null"`
+	ImageVersion string              `gorm:"type:varchar(200) not null"`
+	Replicas     int64               `gorm:"type:int not null"`
+	ApplyId      uint                `gorm:"type:bigint(20) not null"`
+	Description  string              `gorm:"type:text"`
+	Status       common.DeployStatus `gorm:"type:tinyint(2)"`
+	OperationId  uint                `gorm:"type:bigint(20)"`
+	PublishTime  *time.Time          `gorm:"type:datetime null"`
+	GmtCreate    *time.Time          `gorm:"type:datetime not null"`
+	GmtModified  *time.Time          `gorm:"type:datetime not null"`
 }

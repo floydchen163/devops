@@ -91,6 +91,7 @@ class Deployments extends React.Component {
         let deployInfo = {};
         deployInfo.appName = record.metadata.name;
         deployInfo.imageVersion = record.spec.template.spec.containers[0].image;
+        deployInfo.replicas = '-1';
         this.applyDeployDialog.current.getInstance().show(deployInfo);
     }
 

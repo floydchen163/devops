@@ -43,6 +43,8 @@ func BasicAuth(c *gin.Context) {
 		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
 		return
 	}
+
+	c.Set(common.ContextUserId, user.Id)
 }
 
 // 登录

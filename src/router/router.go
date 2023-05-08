@@ -1,6 +1,7 @@
 package router
 
 import (
+	"devops/src/api/deploy"
 	"devops/src/api/harbor"
 	"devops/src/api/kubephere"
 	"devops/src/api/server"
@@ -24,4 +25,5 @@ func AddRouter(r *gin.Engine) {
 	authorized.GET("/ops/kubephere/resources", kubephere.GetK8sResources)
 	authorized.PATCH("/ops/kubephere/restart", kubephere.RestartDeploy)
 	authorized.POST("/ops/kubephere/deploy", kubephere.DeployApp)
+	authorized.POST("/ops/deploy/apply", deploy.Apply)
 }

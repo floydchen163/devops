@@ -40,13 +40,16 @@ CREATE TABLE IF NOT EXISTS `apply_deploy` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
   `app_name` VARCHAR(60) NOT NULL COMMENT '应用名称',
   `image_version` VARCHAR(200) NOT NULL COMMENT '对应harbor镜像',
+  `replicas` INT NOT NULL COMMENT '实例数',
   `apply_id` BIGINT(20) NOT NULL COMMENT '申请者id',
   `description` TEXT NULL COMMENT '描述',
   `status` TINYINT(2) NOT NULL COMMENT '状态： 1：待批准， 2：同意， 3：拒绝',
   `operation_id` BIGINT(20) NULL COMMENT '审批者id',
+  `publish_time` DATETIME NULL COMMENT '发布时间',
   `gmt_create` DATETIME NOT NULL,
   `gmt_modified` DATETIME NOT NULL,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  INDEX `idx_app_name_version` (`app_name` ASC, `image_version` ASC)
 ) ENGINE = InnoDB COMMENT = '申请发布';
 
 insert into role(id, role_name, gmt_create, gmt_modified) values (1, 'ADMIN', now(),now());

@@ -68,6 +68,25 @@ class ApplyDeployDialog extends React.Component {
     onConfirm = () => {
         const { deployInfo } = this.state;
         console.log(JSON.stringify(deployInfo));
+
+        request({
+            method: 'POST',
+            dataType: 'json',
+            url: '/ops/deploy/apply',
+            data: deployInfo,
+            success: (res) => {
+                if (!res.success) {
+                    this.showError(res);
+                    return;
+                }
+
+                this.hide();
+            },
+            error: (res) => {
+                this.showError(res);
+                this.setState({ deployInfo: {} });
+            }
+        });
     }
 
     hide = () => {
@@ -90,6 +109,8 @@ class ApplyDeployDialog extends React.Component {
             appLabel,
             appVersionLabel,
             deployDescLabel,
+            replicasLabel,
+            descPlaceHolder,
         } = locale;
 
 
@@ -146,6 +167,36 @@ class ApplyDeployDialog extends React.Component {
                         </Select>
                     </Form.Item>
                 </Form>
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${replicasLabel}:`}
+                  required
+                >
+                    <Select value={deployInfo.replicas} onChange={replicas => this.fieldValueChange({ replicas })}>
+                        <Select.Option value={'-1'}>不变</Select.Option>
+                        <Select.Option value={'1'}>1</Select.Option>
+                        <Select.Option value={'2'}>2</Select.Option>
+                        <Select.Option value={'3'}>3</Select.Option>
+                        <Select.Option value={'4'}>4</Select.Option>
+                        <Select.Option value={'5'}>5</Select.Option>
+                        <Select.Option value={'6'}>6</Select.Option>
+                        <Select.Option value={'7'}>7</Select.Option>
+                        <Select.Option value={'8'}>8</Select.Option>
+                    </Select>
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${deployDescLabel}:`}
+                >
+                    <Input.TextArea
+                      htmlType={'text'}
+                      multiple
+                      rows={5}
+                      value={deployInfo.description}
+                      placeholder={descPlaceHolder}
+                      onChange={description => this.fieldValueChange({ description })}
+                    />
+                </Form.Item>
             </Dialog>
         );
     }

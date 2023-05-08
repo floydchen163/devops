@@ -94,6 +94,8 @@ const I18N_CONF = {
     appLabel: 'App Name',
     appVersionLabel: 'Image Version',
     deployDescLabel: 'Deploy Desc',
+    replicasLabel: 'Replicas',
+    descPlaceHolder: 'Please Input Deploy Describe',
   },
 };
 

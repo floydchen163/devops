@@ -95,6 +95,8 @@ const I18N_CONF = {
     appLabel: '应用名',
     appVersionLabel: '镜像版本',
     deployDescLabel: '发布描述',
+    replicasLabel: '实例数',
+    descPlaceHolder: '请输入发布单描述',
   },
 };
 
