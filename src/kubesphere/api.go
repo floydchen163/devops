@@ -18,6 +18,12 @@ type OAuthInfo struct {
 	Url      string
 }
 
+type K8sDeployInfo struct {
+	AppName string
+	Replicas int64
+	ImageVersion string
+}
+
 type OAuthToken struct {
 	AccessToken  string `json:"access_token"`
 	TokenType    string `json:"token_type"`
@@ -36,6 +42,69 @@ type ResourceInfo struct {
 	Metadata   ResourceMeta           `json:"metadata"`
 	Status     map[string]interface{} `json:"status"`
 	Spec       map[string]interface{} `json:"spec"`
+}
+
+func (r *ResourceInfo) GetDeployInfo() *K8sDeployInfo {
+	deployInfo := K8sDeployInfo{}
+	appName := r.Metadata.Name
+	deployInfo.AppName = appName
+	num, exists := r.Spec["replicas"]
+	if !exists {
+		return nil
+	}
+
+	n, ok := num.(float64)
+	if !ok {
+		return nil
+	}
+
+	deployInfo.Replicas = int64(math.Ceil(n))
+	template, exists := r.Spec["template"]
+	if !exists {
+		return &deployInfo
+	}
+
+	v, ok := template.(map[string]interface{})
+	if !ok {
+		return &deployInfo
+	}
+
+	spec, exists := v["spec"]
+	if !exists {
+		return &deployInfo
+	}
+
+	specMap, ok := spec.(map[string]interface{})
+	if !ok {
+		return &deployInfo
+	}
+
+	containers, exists := specMap["containers"]
+	if !exists {
+		return &deployInfo
+	}
+
+	cs, ok := containers.([]interface{})
+	if !ok {
+		return &deployInfo
+	}
+	container := cs[0]
+	c, ok := container.(map[string]interface{})
+	if !ok {
+		return &deployInfo
+	}
+	currentImageVersion, exists := c["image"]
+	if !exists {
+		return &deployInfo
+	}
+
+	version, ok := currentImageVersion.(string)
+	if !ok {
+		return &deployInfo
+	}
+
+	deployInfo.ImageVersion= version
+	return &deployInfo
 }
 
 type ResourceMeta struct {

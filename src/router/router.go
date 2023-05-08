@@ -26,4 +26,5 @@ func AddRouter(r *gin.Engine) {
 	authorized.PATCH("/ops/kubephere/restart", kubephere.RestartDeploy)
 	authorized.POST("/ops/kubephere/deploy", kubephere.DeployApp)
 	authorized.POST("/ops/deploy/apply", deploy.Apply)
+	authorized.POST("/ops/deploy/list", deploy.SearchDeploys)
 }

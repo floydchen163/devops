@@ -68,6 +68,13 @@ type UserQuery struct {
 	UserName string `json:"userName"`
 }
 
+type DeployQuery struct {
+	PageNum  int    `json:"pageNum"`
+	PageSize int    `json:"pageSize"`
+	AppName  string `json:"appName"`
+	Status   int    `json:"status"`
+}
+
 type Account struct {
 	UserName string `validate:"required,min=3,max=20"`
 	Password string `validate:"required,min=6,max=20"`

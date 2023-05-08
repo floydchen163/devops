@@ -4,6 +4,7 @@ import (
 	"devops/src/common"
 	"devops/src/model"
 	"devops/src/service"
+	"devops/src/service/deployservice"
 	"devops/src/service/userservice"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
@@ -46,7 +47,10 @@ func Apply(c *gin.Context) {
 		}
 	}
 
-	dbApply, err := service.LoadDeployApplyByCondition(appName, imageVersion, common.Apply)
+	var statusList []common.DeployStatus
+	statusList = append(statusList, common.Apply, common.Approve)
+
+	dbApply, err := deployservice.LoadDeployApplyByCondition(appName, imageVersion, statusList)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -77,11 +81,49 @@ func Apply(c *gin.Context) {
 		GmtCreate:    &now,
 	}
 
-	success, err := service.SaveDeployApply(&deployApply)
+	success, err := deployservice.SaveDeployApply(&deployApply)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+func SearchDeploys(c *gin.Context) {
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+
+	var deployQuery model.DeployQuery
+	err = json.Unmarshal(rawData, &deployQuery)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
+		return
+	}
+
+	var statusList []common.DeployStatus
+	status := deployQuery.Status
+	if status == -1 {
+		statusList = common.GetAllDeployStatus()
+	} else {
+		s, exits := common.GetDeployStatus(status)
+		if !exits {
+			c.JSON(http.StatusOK, common.DefaultFail("Status not match, please check!"))
+			return
+		}
+		statusList = append(statusList, s)
+	}
+
+	userId := c.GetUint(common.ContextUserId)
+	paginate, err := deployservice.SearchUserDeploys(userId, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
+
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(paginate))
 }

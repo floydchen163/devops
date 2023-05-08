@@ -16,9 +16,10 @@ type LocalConfig struct {
 }
 
 type Kubesphere struct {
-	Url      string `yaml:"url"`
-	Username string `yaml:"username"`
-	Password string `yaml:"password"`
+	Url       string `yaml:"url"`
+	Username  string `yaml:"username"`
+	Password  string `yaml:"password"`
+	Namespace string `yaml:"namespace"`
 }
 
 type Nacos struct {

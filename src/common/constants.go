@@ -9,7 +9,6 @@ const (
 	ACCEPT                      = "Accept"
 	APPLICATION_FORM_URLENCODED = "application/x-www-form-urlencoded"
 	CONTENT_TYPE                = "Content-Type"
-	DEFAULT_K8S_NAMESPACE       = "saas"
 
 	DEFAULT_ADMIN = "ADMIN"
 	DEFAULT_RMP   = "RPM"
@@ -17,19 +16,67 @@ const (
 	ContextUserId = "userId"
 	ContextRoleId = "roleId"
 	ContextRoleName = "roleName"
+	DefaultDeployments = "deployments"
 )
 
 type DeployStatus int
 
 const (
+
+	applyCode = 1
+	approveCode = 2
+	rejectCode = 3
+	cancelCode = 4
+	closeCode = 5
 	// 申请
-	Apply DeployStatus = 1
+	Apply DeployStatus = applyCode
 	// 批准
-	Approve DeployStatus = 2
+	Approve DeployStatus = approveCode
 	// 拒绝
-	Reject DeployStatus = 3
+	Reject DeployStatus = rejectCode
 	// 取消
-	Cancel DeployStatus = 4
+	Cancel DeployStatus = cancelCode
 	// 关闭
-	Close DeployStatus = 5
+	Close DeployStatus = closeCode
 )
+
+var (
+	deployStatusMap = map[DeployStatus]int{
+		Apply:   applyCode,
+		Approve: approveCode,
+		Reject:  rejectCode,
+		Cancel:  cancelCode,
+		Close:   closeCode,
+	}
+)
+
+func GetDeployStatusCode(status DeployStatus) (int, bool) {
+	code, exists := deployStatusMap[status]
+	return code, exists
+}
+
+func GetDeployStatus(code int) (DeployStatus, bool) {
+	var result DeployStatus = -1
+	for k, v := range deployStatusMap {
+		if v == code {
+			result = k
+			break
+		}
+	}
+
+	if result == -1 {
+		return 0, false
+	}
+
+	return result, true
+}
+
+func GetAllDeployStatus() []DeployStatus {
+	var result []DeployStatus
+	for k, _ := range deployStatusMap {
+		kk := k
+		result = append(result, kk)
+	}
+
+	return result
+}
