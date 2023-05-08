@@ -15,6 +15,8 @@ const (
 	DEFAULT_RMP   = "RPM"
 	DEFAULT_OPS   = "OPS"
 	ContextUserId = "userId"
+	ContextRoleId = "roleId"
+	ContextRoleName = "roleName"
 )
 
 type DeployStatus int

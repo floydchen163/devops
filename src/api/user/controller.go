@@ -5,10 +5,14 @@ import (
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
+	"devops/src/service/roleservice"
+	"devops/src/service/userroleservice"
+	"devops/src/service/userservice"
 	"encoding/json"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -29,10 +33,15 @@ func BasicAuth(c *gin.Context) {
 		return
 	}
 
-	user := model.User{}
-	err = service.GetPool().Table("user").Where("user_name=?", account.UserName).First(&user).Error
+	user, err := userservice.GetUserInfoByName(account.UserName)
 	if err != nil {
 		log.Error("get user info cause error:" + err.Error())
+		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
+		return
+	}
+
+	if user == nil {
+		log.Error("get user info for " + account.UserName + " not found")
 		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
 		return
 	}
@@ -44,7 +53,21 @@ func BasicAuth(c *gin.Context) {
 		return
 	}
 
+	role, err := roleservice.GetRoleInfoByUserId(user.Id)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, err.Error()))
+		return
+	}
+
+	if role == nil {
+		log.Error("get user role for " + account.UserName + " not found")
+		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth role not find"))
+		return
+	}
+
 	c.Set(common.ContextUserId, user.Id)
+	c.Set(common.ContextRoleId, role.Id)
+	c.Set(common.ContextRoleName, role.RoleName)
 }
 
 // 登录
@@ -63,9 +86,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	var dbUser model.User
-
-	err := service.GetPool().Table("user").Where("user_name=?", account.UserName).First(&dbUser).Error
+	dbUser, err := userservice.GetUserInfoByName(account.UserName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("user or password not match"))
 		return
@@ -78,16 +99,10 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	dbUserRole := model.UserRole{}
 	dbRoleName := common.DEFAULT_OPS
-	err = service.GetPool().Table("user_role").Where("user_id=?", dbUser.Id).Find(&dbUserRole).Error
-	if err == nil && dbUserRole != (model.UserRole{}) {
-		roleId := dbUserRole.RoleId
-		dbRole := model.Role{}
-		err = service.GetPool().Table("role").Where("id=?", roleId).Find(&dbRole).Error
-		if err == nil && dbRole != (model.Role{}) {
-			dbRoleName = dbRole.RoleName
-		}
+	role, err := roleservice.GetRoleInfoByUserId(dbUser.Id)
+	if err == nil && role != nil {
+		dbRoleName = role.RoleName
 	}
 
 	authInfo, err := account.GetBaseEncryptAuthInfo()
@@ -131,9 +146,13 @@ func AddUser(c *gin.Context) {
 	if valid := service.Validate(userForm, errorCallback); !valid {
 		return
 	}
-	var count int64
-	service.GetPool().Table("user").Where("user_name=?", userForm.UserName).Count(&count)
-	if count >= 1 {
+
+	exists, err := userservice.ExistsUserByName(userForm.UserName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("get user cause error:"+err.Error()))
+		return
+	}
+	if exists {
 		c.JSON(http.StatusOK, common.DefaultFail("user has exist, please check!"))
 		return
 	}
@@ -147,9 +166,12 @@ func AddUser(c *gin.Context) {
 		GmtModified: &now,
 	}
 
-	service.GetPool().Table("user").Create(&user)
+	userId, err := userservice.AddUser(&user)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("add user cause error"+err.Error()))
+		return
+	}
 
-	userId := user.Id
 	userRole := model.UserRole{
 		UserId:      userId,
 		RoleId:      userForm.RoleId,
@@ -157,7 +179,7 @@ func AddUser(c *gin.Context) {
 		GmtModified: &now,
 	}
 
-	service.GetPool().Table("user_role").Create(&userRole)
+	userroleservice.SaveUserRole(&userRole)
 	c.JSON(http.StatusOK, common.SuccessData(true))
 }
 
@@ -168,19 +190,24 @@ func DelUser(c *gin.Context) {
 		return
 	}
 
-	id := val
-	var count int64
-	db := service.GetPool()
-	db.Table("user").Where("id=?", id).Count(&count)
-	if count <= 0 {
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	exists, err := userservice.ExistsUser(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("jude user cause error:"+err.Error()))
+		return
+	}
+
+	if !exists {
 		c.JSON(http.StatusOK, common.DefaultFail("user not exist, please check!"))
 		return
 	}
 
-	db.Exec("delete from user_role where user_id = ?", id)
-	db.Exec("delete from user where id=?", id)
-
-	c.JSON(http.StatusOK, common.SuccessData(true))
+	success, _ := userservice.DeleteUser(id)
+	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
 func ChangePassword(c *gin.Context) {
@@ -205,10 +232,10 @@ func ChangePassword(c *gin.Context) {
 		return
 	}
 
-	var user model.User
 	id := form.Id
-	if err = service.GetPool().Table("user").Where("id=?", id).Find(&user).Error; err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail("当前用户不存在"))
+	user, err := userservice.GetUserInfoById(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("获取用户信息出错"))
 		return
 	}
 
@@ -218,7 +245,12 @@ func ChangePassword(c *gin.Context) {
 		return
 	}
 
-	service.GetPool().Table("user").Where("id=?", id).Update("password", form.Password)
+	updateUser := model.User{
+		Id:       id,
+		Password: form.Password,
+	}
+
+	userservice.ModifyUser(&updateUser)
 	c.JSON(http.StatusOK, common.SuccessData(true))
 }
 
@@ -280,8 +312,7 @@ func ListUser(c *gin.Context) {
 		resultList = append(resultList, userVO)
 	}
 
-	var userRoles []model.UserRole
-	err = service.GetPool().Table("user_role").Where("user_id in ?", ids).Find(&userRoles).Error
+	userRoles, err := userroleservice.GetUserRoleByUserIds(ids)
 	if err != nil {
 		log.Error("fetch user role cause error:" + err.Error())
 		paginate.SetList(resultList)
@@ -310,9 +341,8 @@ func ListUser(c *gin.Context) {
 		return
 	}
 
-	var roleList []model.Role
-	err = service.GetPool().Table("role").Where("id in ?", roleIds).Find(&roleList).Error
-	if err != nil {
+	roleList, err := roleservice.GetRolesByIds(roleIds)
+	if err != nil || roleList == nil || len(roleList) <= 0 {
 		log.Error("fetch role info cause error:" + err.Error())
 		paginate.SetList(resultList)
 		c.JSON(http.StatusOK, common.SuccessData(paginate))
@@ -348,8 +378,7 @@ func ListUser(c *gin.Context) {
 
 func ListRoles(c *gin.Context) {
 	log := logger.GetInstance()
-	var roles []model.Role
-	err := service.GetPool().Table("role").Find(&roles).Error
+	roles, err := roleservice.ListRoles()
 	if err != nil {
 		log.Error("fetch role infos cause error:" + err.Error())
 	}
@@ -388,7 +417,7 @@ func ModifyUser(c *gin.Context) {
 		RealName: userForm.RealName,
 	}
 
-	err = db.Table("user").Where("id=?", id).UpdateColumns(user).Error
+	_, err = userservice.ModifyUser(&user)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

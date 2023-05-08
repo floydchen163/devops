@@ -4,6 +4,7 @@ import (
 	"devops/src/common"
 	"devops/src/model"
 	"devops/src/service"
+	"devops/src/service/userservice"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
@@ -53,7 +54,7 @@ func Apply(c *gin.Context) {
 
 	if dbApply != nil {
 		applyId := dbApply.ApplyId
-		applyUser, err := service.GetUserInfoById(applyId)
+		applyUser, err := userservice.GetUserInfoById(applyId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
