@@ -79,8 +79,7 @@ func DeployApp(c *gin.Context) {
 		health.DelayAlarm(appName, num)
 	}
 
-	localConfig := model.GetLocalConfigInstance()
-	resource, err := kubesphere.DeployApp(localConfig.Kubesphere.Namespace, appName, deployForm.ImageVersion, replicas, callback)
+	resource, err := kubesphere.DeployApp(appName, deployForm.ImageVersion, replicas, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

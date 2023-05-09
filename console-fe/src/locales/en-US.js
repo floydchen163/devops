@@ -118,6 +118,8 @@ const I18N_CONF = {
     columnStatusLabel: 'Status',
     columnUpdateTime: 'Update Time',
     columnApplyName: 'Apply Name',
+    deployRecordPrompt: 'Deploy Confirm',
+    deployContentPrompt: 'You Confirm Deploy This？',
   },
   ApproveList: {
     appNameLabel: 'App Name:',

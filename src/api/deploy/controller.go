@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"devops/src/common"
+	"devops/src/health"
 	"devops/src/kubesphere"
 	"devops/src/model"
 	"devops/src/service"
@@ -58,8 +59,7 @@ func Apply(c *gin.Context) {
 		return
 	}
 
-	localConfig := model.GetLocalConfigInstance()
-	resource, err := kubesphere.GetResourceInfo(localConfig.Kubesphere.Namespace, common.DefaultDeployments, appName)
+	resource, err := kubesphere.GetResourceInfo(common.DefaultDeployments, appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -285,6 +285,74 @@ func RejectDeploy(c *gin.Context) {
 	}
 
 	success, err := deployservice.ModifyDeployInfo(&deploy)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+// 发布发布单
+func Deploy(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	applyInfo, err := deployservice.LoadById(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if !applyInfo.IsApprove() {
+		c.JSON(http.StatusOK, common.DefaultFail("当前发布单不是同意状态，无法发布，请检查!"))
+		return
+	}
+
+	appName := applyInfo.AppName
+	fromImageVersion := applyInfo.FromImageVersion
+
+	resource, err := kubesphere.GetResourceInfo(common.DefaultDeployments, appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	deployInfo := resource.GetDeployInfo()
+	if fromImageVersion != deployInfo.ImageVersion {
+		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+		return
+	}
+
+	imageVersion := applyInfo.ImageVersion
+	replicas := applyInfo.Replicas
+
+	callback := func(num int) {
+		health.DelayAlarm(appName, num)
+	}
+
+	resource, err = kubesphere.DeployApp(appName, imageVersion, replicas, callback)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	now := time.Now()
+	newDeployInfo := model.DeployApply{
+		Id:          applyInfo.Id,
+		Status:      common.Close,
+		PublishTime: &now,
+		GmtModified: &now,
+	}
+
+	success, err := deployservice.ModifyDeployInfo(&newDeployInfo)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

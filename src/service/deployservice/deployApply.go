@@ -165,12 +165,12 @@ func CloseDeploy(id uint64) (bool, error) {
 		return false, err
 	}
 
-	if applyInfo.CanDelete() {
+	if applyInfo.IsApply() {
 		DeleteDeployRecord(id)
 		return true, nil
 	}
 
-	if applyInfo.CanClose() {
+	if applyInfo.IsApprove() {
 		now := time.Now()
 		deploy := model.DeployApply{
 			Id:          uint(id),

@@ -161,10 +161,7 @@ func (d *DeployApply) IsApply() bool {
 	return d.Status == common.Apply
 }
 
-func (d *DeployApply) CanDelete() bool {
-	return d.Status == common.Apply
-}
 
-func (d *DeployApply) CanClose() bool {
+func (d *DeployApply) IsApprove() bool {
 	return d.Status == common.Approve
 }

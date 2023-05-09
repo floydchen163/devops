@@ -388,9 +388,10 @@ func Restart(namespace, appName string) (*ResourceInfo, error) {
 ** resources:资源类型  pods, service
 ** name: 过滤条件 string
  */
-func GetResourceInfo(namespace, resources, name string) (*ResourceInfo, error) {
+func GetResourceInfo(resources, name string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(ResourceInfoPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
 
@@ -499,11 +500,9 @@ func deploy(namespace, name, jsonData string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func DeployApp(namespace, appName, imageVersion string, replicas int64, callback DeployCallback) (*ResourceInfo, error) {
-	if namespace == "" {
-		return nil, common.OpsError("命名空间为空")
-	}
-
+func DeployApp(appName, imageVersion string, replicas int64, callback DeployCallback) (*ResourceInfo, error) {
+	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
 	if appName == "" {
 		return nil, common.OpsError("应用名称为空")
 	}

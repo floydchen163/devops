@@ -31,4 +31,5 @@ func AddRouter(r *gin.Engine) {
 	authorized.GET("/ops/deploy/close", deploy.CloseDeploy)
 	authorized.GET("/ops/deploy/approve", deploy.ApproveDeploy)
 	authorized.GET("/ops/deploy/reject", deploy.RejectDeploy)
+	authorized.GET("/ops/deploy/deploy", deploy.Deploy)
 }

@@ -125,6 +125,40 @@ class DeployList extends React.Component {
 
     deploy = record => {
 
+        const { deployRecordPrompt, deployContentPrompt } = this.props.locale;
+        let id = record.id;
+        const params = [
+            `id=${id}`,
+        ];
+        Dialog.confirm({
+            title: deployRecordPrompt,
+            content: deployContentPrompt,
+
+            onOk: () => {
+                request({
+                    method: 'GET',
+                    url: `ops/deploy/deploy?${params.join('&')}`,
+                    success: res => {
+                        if (!res.success) {
+                            Dialog.error({
+                                title: '错误提示',
+                                content: res.msg,
+                            });
+                            return;
+                        }
+                        this.queryDeployList();
+                    },
+
+                    error: res => {
+                        Dialog.error({
+                            title: '错误提示',
+                            content: res.msg,
+                        });
+                    }
+                });
+            }
+        });
+
     }
 
     viewRecord = record => {

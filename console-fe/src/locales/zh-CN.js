@@ -119,6 +119,8 @@ const I18N_CONF = {
     columnStatusLabel: '状态',
     columnUpdateTime: '更新时间',
     columnApplyName: '申请人',
+    deployRecordPrompt: '发布单',
+    deployContentPrompt: '您确认发布该发布单？',
   },
   ApproveList: {
     appNameLabel: '应用名：',
