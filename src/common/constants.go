@@ -28,6 +28,13 @@ const (
 	rejectCode = 3
 	cancelCode = 4
 	closeCode = 5
+
+	applyStatusShow = "申请"
+	approveStatusShow = "批准"
+	rejectStatusShow = "拒绝"
+	cancelStatusShow = "取消"
+	closeStatusShow = "关闭"
+
 	// 申请
 	Apply DeployStatus = applyCode
 	// 批准
@@ -47,6 +54,14 @@ var (
 		Reject:  rejectCode,
 		Cancel:  cancelCode,
 		Close:   closeCode,
+	}
+
+	deployStatusShowMap = map[DeployStatus]string{
+		Apply: applyStatusShow,
+		Approve: approveStatusShow,
+		Reject: rejectStatusShow,
+		Cancel: cancelStatusShow,
+		Close: closeStatusShow,
 	}
 )
 
@@ -79,4 +94,13 @@ func GetAllDeployStatus() []DeployStatus {
 	}
 
 	return result
+}
+
+func GetDeployStatusShow(status DeployStatus) string {
+	v, exists := deployStatusShowMap[status]
+	if !exists {
+		return ""
+	}
+
+	return v
 }

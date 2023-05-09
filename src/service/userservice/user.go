@@ -37,6 +37,21 @@ func AddUser(user *model.User) (uint, error) {
 	return user.Id, nil
 }
 
+func GetUserList(ids []uint) ([]model.User, error) {
+	var result []model.User
+	if ids == nil || len(ids) <= 0 {
+		return result, nil
+	}
+	db := service.GetPool()
+	//var users []model.User
+	err := db.Table("user").Where("id in ?", ids).Find(&result).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
 // 修改用户信息
 func ModifyUser(user *model.User) (bool, error) {
 	db := service.GetPool()

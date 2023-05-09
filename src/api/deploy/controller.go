@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"devops/src/common"
+	"devops/src/kubesphere"
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/deployservice"
@@ -13,6 +14,7 @@ import (
 	"time"
 )
 
+// 申请发布单
 func Apply(c *gin.Context) {
 	rawData, err := c.GetRawData()
 	if err != nil {
@@ -56,6 +58,19 @@ func Apply(c *gin.Context) {
 		return
 	}
 
+	localConfig := model.GetLocalConfigInstance()
+	resource, err := kubesphere.GetResourceInfo(localConfig.Kubesphere.Namespace, common.DefaultDeployments, appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	deployInfo := resource.GetDeployInfo()
+	if imageVersion == deployInfo.ImageVersion {
+		c.JSON(http.StatusOK, common.DefaultFail("当前版本正在使用，请修改版本！"))
+		return
+	}
+
 	if dbApply != nil {
 		applyId := dbApply.ApplyId
 		applyUser, err := userservice.GetUserInfoById(applyId)
@@ -71,14 +86,16 @@ func Apply(c *gin.Context) {
 
 	now := time.Now()
 	deployApply := model.DeployApply{
-		AppName:      appName,
-		ImageVersion: imageVersion,
-		Replicas:     replicas,
-		Description:  deployForm.Description,
-		Status:       common.Apply,
-		ApplyId:      userId,
-		GmtModified:  &now,
-		GmtCreate:    &now,
+		AppName:          appName,
+		FromImageVersion: deployInfo.ImageVersion,
+		FromReplicas:     deployInfo.Replicas,
+		ImageVersion:     imageVersion,
+		Replicas:         replicas,
+		Description:      deployForm.Description,
+		Status:           common.Apply,
+		ApplyId:          userId,
+		GmtModified:      &now,
+		GmtCreate:        &now,
 	}
 
 	success, err := deployservice.SaveDeployApply(&deployApply)
@@ -90,6 +107,30 @@ func Apply(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
+// 关闭发布单
+func CloseDeploy(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	success, err := deployservice.CloseDeploy(id)
+
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+// 我的发布单查询
 func SearchDeploys(c *gin.Context) {
 	rawData, err := c.GetRawData()
 	if err != nil {
@@ -126,4 +167,127 @@ func SearchDeploys(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(paginate))
+}
+
+// 审批查询
+func ApproveSearch(c *gin.Context) {
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+
+	var deployQuery model.DeployQuery
+	err = json.Unmarshal(rawData, &deployQuery)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
+		return
+	}
+
+	var statusList []common.DeployStatus
+	status := deployQuery.Status
+	if status == -1 {
+		statusList = common.GetAllDeployStatus()
+	} else {
+		s, exits := common.GetDeployStatus(status)
+		if !exits {
+			c.JSON(http.StatusOK, common.DefaultFail("Status not match, please check!"))
+			return
+		}
+		statusList = append(statusList, s)
+	}
+
+	roleName := c.GetString(common.ContextRoleName)
+	if roleName == common.DEFAULT_OPS {
+		c.JSON(http.StatusOK, common.DefaultFail("ops无法使用该功能"))
+		return
+	}
+
+	paginate, err := deployservice.SearchUserDeploys(0, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
+
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(paginate))
+}
+
+// 同意
+func ApproveDeploy(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	applyInfo, err := deployservice.LoadById(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if !applyInfo.IsApply() {
+		c.JSON(http.StatusOK, common.DefaultFail("当前发布单不是申请状态，无法审批，请检查!"))
+		return
+	}
+
+	now := time.Now()
+	deploy := model.DeployApply{
+		Id:          uint(id),
+		Status:      common.Approve,
+		GmtModified: &now,
+	}
+
+	success, err := deployservice.ModifyDeployInfo(&deploy)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+
+// 拒绝
+func RejectDeploy(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	applyInfo, err := deployservice.LoadById(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if !applyInfo.IsApply() {
+		c.JSON(http.StatusOK, common.DefaultFail("当前发布单不是申请状态，无法审批，请检查!"))
+		return
+	}
+
+	now := time.Now()
+	deploy := model.DeployApply{
+		Id:          uint(id),
+		Status:      common.Reject,
+		GmtModified: &now,
+	}
+
+	success, err := deployservice.ModifyDeployInfo(&deploy)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(success))
 }

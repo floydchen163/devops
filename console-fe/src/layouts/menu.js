@@ -4,9 +4,18 @@ export default function(model) {
   const { token = '{}' } = localStorage;
   const { roleName } = isJsonString(token) ? JSON.parse(token).data || {} : {};
 
-  const rpmMenu = [];
+  const rpmMenu = [
+    {
+      key: 'approveList',
+      url: '/approveList',
+    }
+  ];
 
   const adminMenu = [
+    {
+      key: 'approveList',
+      url: '/approveList',
+    },
     {
       key: 'userList',
       url: '/userList',
@@ -23,8 +32,8 @@ export default function(model) {
       url: '/deployments',
     },
     {
-      key: 'applyDeploy',
-      url: '/applyDeploy',
+      key: 'applyDeployList',
+      url: '/applyDeployList',
     },
   ];
 

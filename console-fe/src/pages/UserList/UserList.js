@@ -108,8 +108,16 @@ class UserList extends React.Component {
                 }
 
                 let pageData = res.data;
+                let list = pageData.list;
+                let data;
+                if (list === undefined || list == null || list.length <= 0) {
+                    data = [];
+                } else {
+                    data = list;
+                }
+
                 this.setState({
-                    dataSource: pageData.list,
+                    dataSource: data,
                     total: pageData.total,
                 });
             },

@@ -186,6 +186,7 @@ class ApplyDeployDialog extends React.Component {
                 </Form.Item>
                 <Form.Item
                   {...formItemLayout}
+                  required
                   label={`${deployDescLabel}:`}
                 >
                     <Input.TextArea

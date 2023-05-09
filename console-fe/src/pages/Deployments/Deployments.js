@@ -205,12 +205,19 @@ class Deployments extends React.Component {
                                   cell={(value, index, record) => {
                                       let status = '停止(0/0)';
                                       let all = record.spec.replicas;
+                                      let style = 'bi-circle-fill-gray';
                                       if (all > 0) {
                                           let readyNum = record.status.readyReplicas === undefined ? 0 : record.status.readyReplicas;
                                           status = '运行(' + readyNum + '/' + all + ')';
+                                          style = 'bi-circle-fill';
                                       }
                                       return (
-                                          <div>{status}</div>
+                                          <div className="deploy-status">
+                                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" fill="currentColor" className={`${style}`} viewBox="0 0 8 8" >
+                                                  <circle cx="4" cy="4" r="4" />
+                                              </svg>
+                                              {status}
+                                          </div>
                                       );
                                   }
                                   }

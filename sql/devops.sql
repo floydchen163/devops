@@ -39,7 +39,9 @@ CREATE TABLE IF NOT EXISTS `app_image_info` (
 CREATE TABLE IF NOT EXISTS `apply_deploy` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
   `app_name` VARCHAR(60) NOT NULL COMMENT '应用名称',
+  `from_image_version` VARCHAR(200) NULL COMMENT '提交前版本镜像',
   `image_version` VARCHAR(200) NOT NULL COMMENT '对应harbor镜像',
+  `from_replicas` INT NOT NULL COMMENT '提交前副本数',
   `replicas` INT NOT NULL COMMENT '实例数',
   `apply_id` BIGINT(20) NOT NULL COMMENT '申请者id',
   `description` TEXT NULL COMMENT '描述',

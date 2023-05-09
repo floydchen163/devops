@@ -138,15 +138,33 @@ func GetDecryptAuthInfo(encryptInfo string) (Account, error) {
 }
 
 type DeployApply struct {
-	Id           uint                `gorm:"primary_key;AUTO_INCREMENT"`
-	AppName      string              `gorm:"type:varchar(60) not null"`
-	ImageVersion string              `gorm:"type:varchar(200) not null"`
-	Replicas     int64               `gorm:"type:int not null"`
-	ApplyId      uint                `gorm:"type:bigint(20) not null"`
-	Description  string              `gorm:"type:text"`
-	Status       common.DeployStatus `gorm:"type:tinyint(2)"`
-	OperationId  uint                `gorm:"type:bigint(20)"`
-	PublishTime  *time.Time          `gorm:"type:datetime null"`
-	GmtCreate    *time.Time          `gorm:"type:datetime not null"`
-	GmtModified  *time.Time          `gorm:"type:datetime not null"`
+	Id               uint                `gorm:"primary_key;AUTO_INCREMENT"`
+	AppName          string              `gorm:"type:varchar(60) not null"`
+	FromImageVersion string              `gorm:"type:varchar(200) not null"`
+	ImageVersion     string              `gorm:"type:varchar(200) not null"`
+	FromReplicas     int64               `gorm:"type:int not null"`
+	Replicas         int64               `gorm:"type:int not null"`
+	ApplyId          uint                `gorm:"type:bigint(20) not null"`
+	Description      string              `gorm:"type:text"`
+	Status           common.DeployStatus `gorm:"type:tinyint(2)"`
+	OperationId      uint                `gorm:"type:bigint(20)"`
+	PublishTime      *time.Time          `gorm:"type:datetime null"`
+	GmtCreate        *time.Time          `gorm:"type:datetime not null"`
+	GmtModified      *time.Time          `gorm:"type:datetime not null"`
+}
+
+func (d *DeployApply) GetStatusShow() string {
+	return ""
+}
+
+func (d *DeployApply) IsApply() bool {
+	return d.Status == common.Apply
+}
+
+func (d *DeployApply) CanDelete() bool {
+	return d.Status == common.Apply
+}
+
+func (d *DeployApply) CanClose() bool {
+	return d.Status == common.Approve
 }
