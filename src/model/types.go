@@ -153,8 +153,13 @@ type DeployApply struct {
 	GmtModified      *time.Time          `gorm:"type:datetime not null"`
 }
 
-func (d *DeployApply) GetStatusShow() string {
-	return ""
+func (d *DeployApply) GetImageName() string {
+	version := d.ImageVersion
+	images := strings.Split(version, ":")
+	a := images[0]
+	idx := strings.Index(a, "/")
+	appImagePath := a[idx+1:]
+	return appImagePath
 }
 
 func (d *DeployApply) IsApply() bool {

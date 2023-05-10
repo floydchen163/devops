@@ -7,11 +7,13 @@ import (
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/deployservice"
+	"devops/src/service/tagservice"
 	"devops/src/service/userservice"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -318,6 +320,7 @@ func Deploy(c *gin.Context) {
 
 	appName := applyInfo.AppName
 	fromImageVersion := applyInfo.FromImageVersion
+	imageVersion := applyInfo.ImageVersion
 
 	resource, err := kubesphere.GetResourceInfo(common.DefaultDeployments, appName)
 	if err != nil {
@@ -327,13 +330,46 @@ func Deploy(c *gin.Context) {
 
 	deployInfo := resource.GetDeployInfo()
 	if fromImageVersion != deployInfo.ImageVersion {
-		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
-		return
+		currentImageVersion := deployInfo.ImageVersion
+		if currentImageVersion == imageVersion {
+			c.JSON(http.StatusOK, common.DefaultFail("当前版本已发布，请手动关闭发布单！"))
+			return
+		}
+
+		imageName := applyInfo.GetImageName()
+		appTags, err := tagservice.GetAppTags(imageName)
+		if err != nil || len(appTags) <= 0 {
+			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+			return
+		}
+
+		tagMap := make(map[string]tagservice.ImageTag)
+		for _, item := range appTags {
+			tagMap[item.Name] = item
+		}
+
+		// 新发布版本比现有版本新，允许发布，否则提现
+		currentVersion := getVersion(currentImageVersion)
+		toVersion := getVersion(imageVersion)
+		currentTag, exists := tagMap[currentVersion]
+		if !exists {
+			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+			return
+		}
+
+		tag, exists := tagMap[toVersion]
+		if !exists {
+			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+			return
+		}
+
+		if tag.Id < currentTag.Id {
+			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+			return
+		}
 	}
 
-	imageVersion := applyInfo.ImageVersion
 	replicas := applyInfo.Replicas
-
 	callback := func(num int) {
 		health.DelayAlarm(appName, num)
 	}
@@ -358,4 +394,12 @@ func Deploy(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+func getVersion(imageVersion string) string {
+	images := strings.Split(imageVersion, ":")
+	if len(images) <= 1 {
+		return ""
+	}
+	return images[1]
 }

@@ -5,6 +5,7 @@ import (
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
+	"devops/src/service/tagservice"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -85,9 +86,8 @@ func saveOrUpdateAppInfos(infos []AppInfo) {
 	}
 
 	if len(appImageInfos) > 0 {
-		database := service.GetPool().Table(ImageInfoTable)
-		database.Delete(appImageInfos)
-		database.CreateInBatches(appImageInfos, len(appImageInfos))
+		tagservice.DelTags(appImageInfos)
+		tagservice.AddTags(appImageInfos)
 	}
 }
 
