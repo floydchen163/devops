@@ -17,6 +17,28 @@ import (
 	"time"
 )
 
+
+func AdminAuth(ctx *gin.Context) {
+	roleName := ctx.GetString(common.ContextRoleName)
+	if common.DEFAULT_ADMIN != roleName {
+		ctx.AbortWithStatusJSON(http.StatusOK, common.DefaultFail("您无权操作该功能"))
+		return
+	}
+
+	ctx.Next()
+}
+
+func RpmAuth(ctx *gin.Context) {
+	roleName := ctx.GetString(common.ContextRoleName)
+	if common.DEFAULT_OPS == roleName {
+		ctx.AbortWithStatusJSON(http.StatusOK, common.DefaultFail("您无权操作该功能"))
+		return
+	}
+
+	ctx.Next()
+}
+
+
 // 统一权限验证
 func BasicAuth(c *gin.Context) {
 	log := logger.GetInstance()
