@@ -21,13 +21,19 @@ const request = () => {
       if (!params) {
         config.params = {};
       }
-      if (!url.includes('ops/user/login') && !url.includes('ops/server/state')) {
+      if (!url.includes('ops/user/login')) {
         let token = {};
+        let tokenStr = localStorage.getItem('token');
+        if (tokenStr === undefined || tokenStr == null) {
+          goLogin();
+          return config;
+        }
         try {
-          token = JSON.parse(localStorage.getItem('token'));
+          token = JSON.parse(tokenStr);
         } catch (e) {
           console.log(e);
           goLogin();
+          return config;
         }
 
         let Authorization = token.data.Authorization;

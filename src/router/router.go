@@ -10,6 +10,13 @@ import (
 )
 
 func AddRouter(r *gin.Engine) {
+	r.StaticFile("/", "./dist/index.html")
+	r.Static("/css", "./dist/css")
+	r.Static("/fonts", "./dist/fonts")
+	r.Static("/js", "./dist/js")
+	r.Static("/img", "./dist/img")
+	r.Static("/icons", "./dist/icons")
+
 	r.POST("/ops/user/login", user.Login)
 	r.GET("/ops/server/state", server.State)
 	r.POST("/ops/user/logout", user.Logout)

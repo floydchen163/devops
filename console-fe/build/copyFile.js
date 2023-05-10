@@ -20,9 +20,9 @@ const destDir = path.join(__dirname, '../../dist');
 
 const mkdir = dir => {
     if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir);
+        fs.mkdirSync(dir);
     }
-  };
+};
 
 const copyList = ['js/main.js', 'css/main.css'];
 
