@@ -200,7 +200,7 @@ func ApproveSearch(c *gin.Context) {
 	}
 
 	roleName := c.GetString(common.ContextRoleName)
-	if roleName == common.DEFAULT_OPS {
+	if roleName == common.DefaultOps {
 		c.JSON(http.StatusOK, common.DefaultFail("ops无法使用该功能"))
 		return
 	}

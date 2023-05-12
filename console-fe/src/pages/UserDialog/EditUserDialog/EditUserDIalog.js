@@ -18,6 +18,7 @@ class EditUserDialog extends React.Component {
             dialogVisible: false,
             user: {},
             roles: [],
+            serviceLines: [],
             errors: {},
             detail: '',
         };
@@ -25,6 +26,42 @@ class EditUserDialog extends React.Component {
 
     componentDidMount() {
         this.queryRoles();
+        this.queryServiceLines();
+    }
+
+    queryServiceLines = () => {
+        let data = {};
+        data.pageNum = 1;
+        data.pageSize = 500;
+        request({
+            url: 'ops/line/search',
+            method: 'POST',
+            data,
+            dataType: 'json',
+            success: (res) => {
+                if (!res.success) {
+                    return;
+                }
+
+                let pageData = res.data;
+                let list = pageData.list;
+                let data;
+                if (list === undefined || list == null || list.length <= 0) {
+                    data = [];
+                } else {
+                    data = list;
+                }
+
+                let serviceLines = data;
+                this.setState({
+                    serviceLines,
+                });
+            },
+            error: () =>
+                this.setState({
+                    serviceLines: [],
+                }),
+        });
     }
 
     queryRoles = () => {
@@ -113,12 +150,13 @@ class EditUserDialog extends React.Component {
 
     render() {
         const formItemLayout = this.getFormItemLayout();
-        const { isCreate, dialogVisible, user, roles, errors, detail } = this.state;
+        const { isCreate, dialogVisible, user, roles, errors, serviceLines } = this.state;
         const { locale = {} } = this.props;
         const {
             createUser,
             modifyUser,
             roleLabel,
+            serviceLineLabel,
             userNameLabel,
             userNamePlaceholder,
             realNameLabel,
@@ -141,6 +179,11 @@ class EditUserDialog extends React.Component {
         let selectList = [];
         roles.forEach(item => {
             selectList.push(<Select.Option value={item.id} key={item.id}>{item.roleName}</Select.Option>);
+        });
+
+        let selectServiceLines = [];
+        serviceLines.forEach(item => {
+            selectServiceLines.push(<Select.Option value={item.id} key={item.id}>{item.serviceLineName}</Select.Option>);
         });
 
         const passwordEle = (
@@ -191,8 +234,17 @@ class EditUserDialog extends React.Component {
                   required
                   label={`${roleLabel}:`}
                 >
-                    <Select value={user.roleId} defaultValue={3} onChange={roleId => this.fieldValueChange({ roleId })} >
+                    <Select value={user.roleId} style={{ width: 200 }} onChange={roleId => this.fieldValueChange({ roleId })} >
                         {selectList}
+                    </Select>
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  required
+                  label={`${serviceLineLabel}:`}
+                >
+                    <Select value={user.serviceLineIds} style={{ width: 300 }} onChange={serviceLineIds => this.fieldValueChange({ serviceLineIds })} mode={'multiple'}>
+                        {selectServiceLines}
                     </Select>
                 </Form.Item>
             </Dialog>

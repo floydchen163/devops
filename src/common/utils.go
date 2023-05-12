@@ -4,6 +4,7 @@ import (
 	"crypto/aes"
 	"crypto/tls"
 	"encoding/base64"
+	"fmt"
 	"go.uber.org/zap/buffer"
 	"io"
 	"io/ioutil"
@@ -253,7 +254,10 @@ func (t *TimeTicker) Start() {
 	for {
 		select {
 		case <-t.Ticker.C:
-			t.Runner()
+			err := t.Runner()
+			if err != nil {
+				fmt.Println(err.Error())
+			}
 		}
 	}
 }
@@ -307,6 +311,6 @@ func (r *RawRequestInfo) DoRequest() ([]byte, error) {
 }
 
 func IsNum(str string) bool {
-	_, err := strconv.ParseInt(str, 0,64)
+	_, err := strconv.ParseInt(str, 0, 64)
 	return err == nil
 }

@@ -17,7 +17,7 @@ func DelayAlarm(serviceName string, num int) bool {
 	localConfig := model.GetLocalConfigInstance()
 	delayAlarmUrl := fmt.Sprintf(delayAlarmUrlFormat, localConfig.Health.Url)
 	headers := map[string]string{
-		common.CONTENT_TYPE: common.APPLICATION_FORM_URLENCODED,
+		common.ContentType: common.ApplicationFormUrlEncoded,
 	}
 
 	data := map[string]string{

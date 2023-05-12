@@ -14,9 +14,16 @@ type DeployForm struct {
 }
 
 type UserForm struct {
-	Id       uint   `json:"id"`
-	UserName string `json:"userName" validate:"required,min=6,max=60"`
-	Password string `json:"password" validate:"required,min=6,max=20"`
-	RealName string `json:"realName" validate:"required,min=2,max=60"`
-	RoleId   uint   `json:"roleId" validate:"required"`
+	Id         uint   `json:"id"`
+	UserName   string `json:"userName" validate:"required,min=6,max=60"`
+	Password   string `json:"password" validate:"required,min=6,max=20"`
+	RealName   string `json:"realName" validate:"required,min=2,max=60"`
+	RoleId     uint   `json:"roleId" validate:"required"`
+	ServiceIds []uint `json:"serviceLineIds" validate:"required"`
+}
+
+type SearchForm struct {
+	Name     string `json:"name"`
+	PageNum   int    `json:"pageNum"`
+	PageSize int    `json:"pageSize"`
 }

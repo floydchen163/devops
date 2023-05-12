@@ -19,8 +19,8 @@ type OAuthInfo struct {
 }
 
 type K8sDeployInfo struct {
-	AppName string
-	Replicas int64
+	AppName      string
+	Replicas     int64
 	ImageVersion string
 }
 
@@ -42,6 +42,10 @@ type ResourceInfo struct {
 	Metadata   ResourceMeta           `json:"metadata"`
 	Status     map[string]interface{} `json:"status"`
 	Spec       map[string]interface{} `json:"spec"`
+}
+
+func (r *ResourceInfo) GetDeployName() string {
+	return r.Metadata.Name
 }
 
 func (r *ResourceInfo) GetDeployInfo() *K8sDeployInfo {
@@ -103,7 +107,7 @@ func (r *ResourceInfo) GetDeployInfo() *K8sDeployInfo {
 		return &deployInfo
 	}
 
-	deployInfo.ImageVersion= version
+	deployInfo.ImageVersion = version
 	return &deployInfo
 }
 
@@ -191,8 +195,8 @@ func OAuth(info OAuthInfo) {
 	}
 
 	headers := map[string]string{
-		common.CONTENT_TYPE: common.APPLICATION_FORM_URLENCODED,
-		common.ACCEPT:       common.APPLICATION_JSON,
+		common.ContentType: common.ApplicationFormUrlEncoded,
+		common.Accept:      common.ApplicationJson,
 	}
 	requestInfo := common.DefaultRequestInfo{
 		Url:     urlPath,
@@ -237,8 +241,8 @@ func GetPodMetricsInfos(namespace string, name string) {
 	authToken := GetTokenInstance()
 
 	headers := map[string]string{
-		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
-		common.ACCEPT:        common.APPLICATION_JSON,
+		common.ContentType:   common.ApplicationFormUrlEncoded,
+		common.Accept:        common.ApplicationJson,
 		common.AUTHORIZATION: authToken.GetOAuthToken(),
 	}
 
@@ -272,15 +276,16 @@ func GetPodMetricsInfos(namespace string, name string) {
 ** page
 ** labelSelector 按label过滤
  */
-func GetResourceInfos(namespace, resources, name, labelSelect, page, limit, sortBy string) (*ResourceInfos, error) {
+func GetResourceInfos(resources, name, labelSelect, page, limit, sortBy string) (*ResourceInfos, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
 	urlPath := fmt.Sprintf(ResourceInfosPathFormat, localConfig.Kubesphere.Url, namespace, resources)
 	authToken := GetTokenInstance()
 
 	headers := map[string]string{
-		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
-		common.ACCEPT:        common.APPLICATION_JSON,
+		common.ContentType:   common.ApplicationFormUrlEncoded,
+		common.Accept:        common.ApplicationJson,
 		common.AUTHORIZATION: authToken.GetOAuthToken(),
 	}
 
@@ -323,14 +328,15 @@ func GetResourceInfos(namespace, resources, name, labelSelect, page, limit, sort
 	return &resourceInfos, nil
 }
 
-func Restart(namespace, appName string) (*ResourceInfo, error) {
+func Restart(appName string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(RestartInfoPathFormat, localConfig.Kubesphere.Url, namespace, appName)
 	authToken := GetTokenInstance()
 	headers := map[string]string{
-		common.CONTENT_TYPE:  common.APPLICATION_PATCH_JSON,
-		common.ACCEPT:        common.APPLICATION_JSON,
+		common.ContentType:   common.ApplicationPatchJson,
+		common.Accept:        common.ApplicationJson,
 		common.AUTHORIZATION: authToken.GetOAuthToken(),
 	}
 
@@ -396,8 +402,8 @@ func GetResourceInfo(resources, name string) (*ResourceInfo, error) {
 	authToken := GetTokenInstance()
 
 	headers := map[string]string{
-		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
-		common.ACCEPT:        common.APPLICATION_JSON,
+		common.ContentType:   common.ApplicationFormUrlEncoded,
+		common.Accept:        common.ApplicationJson,
 		common.AUTHORIZATION: authToken.GetOAuthToken(),
 	}
 
@@ -430,8 +436,8 @@ func GetDeployInfo(namespace, name string) (*ResourceInfo, error) {
 	authToken := GetTokenInstance()
 
 	headers := map[string]string{
-		common.CONTENT_TYPE:  common.APPLICATION_FORM_URLENCODED,
-		common.ACCEPT:        common.APPLICATION_JSON,
+		common.ContentType:   common.ApplicationFormUrlEncoded,
+		common.Accept:        common.ApplicationJson,
 		common.AUTHORIZATION: authToken.GetOAuthToken(),
 	}
 
@@ -472,8 +478,8 @@ func deploy(namespace, name, jsonData string) (*ResourceInfo, error) {
 	authToken := GetTokenInstance()
 
 	headers := map[string]string{
-		common.CONTENT_TYPE:  common.APPLICATION_JSON,
-		common.ACCEPT:        common.APPLICATION_JSON,
+		common.ContentType:   common.ApplicationJson,
+		common.Accept:        common.ApplicationJson,
 		common.AUTHORIZATION: authToken.GetOAuthToken(),
 	}
 

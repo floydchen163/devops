@@ -41,6 +41,8 @@ import UserList from './pages/UserList';
 import Deployments from './pages/Deployments';
 import DeployList from './pages/DeployList';
 import ApproveList from './pages/ApproveList';
+import LineList from './pages/LineList';
+import AppList from './pages/AppList';
 
 module.hot && module.hot.accept();
 
@@ -66,6 +68,8 @@ const MENU = [
   { path: '/deployments', component: (props) => <Deployments {...props} /> },
   { path: '/applyDeployList', component: (props) => <DeployList {...props} /> },
   { path: '/approveList', component: (props) => <ApproveList {...props} /> },
+  { path: '/serviceLine', component: (props) => <LineList {...props} /> },
+  { path: '/appList', component: (props) => <AppList {...props} /> },
 ];
 
 @connect(state => ({ ...state.locale }), { changeLanguage })

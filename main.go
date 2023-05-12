@@ -5,22 +5,36 @@ import (
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/router"
+	"devops/src/service/appservice"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"io"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 )
+
+const HttpLogPath = "./log/http.log"
 
 func main() {
 	// sync harbor info
 	harbor.SyncHarborInfo()
+	// sync app info
+	appservice.SyncAppInfos()
 
 	log := logger.GetInstance()
 	config := model.GetLocalConfigInstance()
 	var output io.Writer
-	f, err := os.OpenFile("./log/http.log", os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
+
+	if _, err := os.Stat(HttpLogPath); err != nil {
+		if os.IsNotExist(err) {
+			f, _ := filepath.Abs(HttpLogPath)
+			p := filepath.Join(f, "../")
+			os.Mkdir(p, 0755)
+		}
+	}
+	f, err := os.OpenFile(HttpLogPath, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
 	if err != nil {
 		output = os.Stdout
 	} else {

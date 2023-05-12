@@ -6,6 +6,7 @@ import (
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/roleservice"
+	"devops/src/service/userlineservice"
 	"devops/src/service/userroleservice"
 	"devops/src/service/userservice"
 	"encoding/json"
@@ -17,10 +18,9 @@ import (
 	"time"
 )
 
-
 func AdminAuth(ctx *gin.Context) {
 	roleName := ctx.GetString(common.ContextRoleName)
-	if common.DEFAULT_ADMIN != roleName {
+	if common.DefaultAdmin != roleName {
 		ctx.AbortWithStatusJSON(http.StatusOK, common.DefaultFail("您无权操作该功能"))
 		return
 	}
@@ -30,14 +30,13 @@ func AdminAuth(ctx *gin.Context) {
 
 func RpmAuth(ctx *gin.Context) {
 	roleName := ctx.GetString(common.ContextRoleName)
-	if common.DEFAULT_OPS == roleName {
+	if common.DefaultOps == roleName {
 		ctx.AbortWithStatusJSON(http.StatusOK, common.DefaultFail("您无权操作该功能"))
 		return
 	}
 
 	ctx.Next()
 }
-
 
 // 统一权限验证
 func BasicAuth(c *gin.Context) {
@@ -121,7 +120,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	dbRoleName := common.DEFAULT_OPS
+	dbRoleName := common.DefaultOps
 	role, err := roleservice.GetRoleInfoByUserId(dbUser.Id)
 	if err == nil && role != nil {
 		dbRoleName = role.RoleName
@@ -135,7 +134,7 @@ func Login(c *gin.Context) {
 	}
 	data := map[string]interface{}{
 		common.AUTHORIZATION: authInfo,
-		common.ROLE_NAME:     dbRoleName,
+		common.RoleName:      dbRoleName,
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(data))
@@ -166,6 +165,12 @@ func AddUser(c *gin.Context) {
 	}
 
 	if valid := service.Validate(userForm, errorCallback); !valid {
+		return
+	}
+
+	serviceIds := userForm.ServiceIds
+	if serviceIds == nil || len(serviceIds) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请选择业务线"))
 		return
 	}
 
@@ -202,6 +207,23 @@ func AddUser(c *gin.Context) {
 	}
 
 	userroleservice.SaveUserRole(&userRole)
+
+	var userServiceLines []model.UserServiceLine
+	for _, serviceLineId := range userForm.ServiceIds {
+		line := model.UserServiceLine{
+			UserId:        userId,
+			ServiceLineId: serviceLineId,
+			GmtModified:   &now,
+			GmtCreate:     &now,
+		}
+
+		userServiceLines = append(userServiceLines, line)
+	}
+
+	if len(userServiceLines) > 0 {
+		userlineservice.AddUserServiceLine(userServiceLines)
+	}
+
 	c.JSON(http.StatusOK, common.SuccessData(true))
 }
 
@@ -229,6 +251,7 @@ func DelUser(c *gin.Context) {
 	}
 
 	success, _ := userservice.DeleteUser(id)
+	userlineservice.DeleteByUserId(uint(id))
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
@@ -326,8 +349,8 @@ func ListUser(c *gin.Context) {
 			Id:        el.Id,
 			UserName:  el.UserName,
 			RealName:  el.RealName,
-			GmtCreate: el.GmtCreate.Format("2006-01-02 15:04:05"),
-			RoleName:  common.DEFAULT_OPS,
+			GmtCreate: el.GmtCreate.Format(common.DefaultTimeFormat),
+			RoleName:  common.DefaultOps,
 			RoleId:    3,
 		}
 
@@ -378,6 +401,8 @@ func ListUser(c *gin.Context) {
 		roleNameMap[roleId] = roleName
 	}
 
+	userServiceLineMap, _ := userlineservice.GetUserServiceLines(ids)
+
 	for i, userVO := range resultList {
 		userId := userVO.Id
 		roleId, ok := userRoleMap[userId]
@@ -390,8 +415,14 @@ func ListUser(c *gin.Context) {
 			continue
 		}
 
+		serviceIds, exists := userServiceLineMap[userId]
+		if exists {
+			resultList[i].ServiceIds = serviceIds
+		}
+
 		resultList[i].RoleName = roleName
 		resultList[i].RoleId = roleId
+
 	}
 
 	paginate.SetList(resultList)
@@ -433,6 +464,12 @@ func ModifyUser(c *gin.Context) {
 		return
 	}
 
+	serviceLineIds := userForm.ServiceIds
+	if serviceLineIds == nil || len(serviceLineIds) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请选择业务线！"))
+		return
+	}
+
 	db := service.GetPool()
 	user := model.User{
 		Id:       id,
@@ -454,6 +491,24 @@ func ModifyUser(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
+	}
+
+	userlineservice.DeleteByUserId(id)
+	now := time.Now()
+	var userServiceLines []model.UserServiceLine
+	for _, serviceLineId := range userForm.ServiceIds {
+		line := model.UserServiceLine{
+			UserId:        id,
+			ServiceLineId: serviceLineId,
+			GmtModified:   &now,
+			GmtCreate:     &now,
+		}
+
+		userServiceLines = append(userServiceLines, line)
+	}
+
+	if len(userServiceLines) > 0 {
+		userlineservice.AddUserServiceLine(userServiceLines)
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(true))

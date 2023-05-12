@@ -1,9 +1,11 @@
 package logger
 
 import (
+	"devops/src/common"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -19,7 +21,7 @@ const (
 	Debug
 )
 
-const timeFormat = "2006-01-02 15:04:05"
+const DevOpsLogPath = "./log/devOps.log"
 
 type logger struct {
 	sync.Mutex
@@ -106,9 +108,9 @@ func (l *logger) logWrite(msg interface{}, level uint8) (string, bool) {
 		if ok {
 			src = strings.Replace(fmt.Sprintf("%s:%d", file, lineno), "%2e", ".", -1)
 		}
-		msgText = fmt.Sprintf("%s [%s] %s (%s) %s", time.Now().Format(timeFormat), mappingLevel[level], l.version, src, msgText)
+		msgText = fmt.Sprintf("%s [%s] %s (%s) %s", time.Now().Format(common.DefaultTimeFormat), mappingLevel[level], l.version, src, msgText)
 	} else {
-		msgText = fmt.Sprintf("%s [%s] %s %s", time.Now().Format(timeFormat), mappingLevel[level], l.version, msgText)
+		msgText = fmt.Sprintf("%s [%s] %s %s", time.Now().Format(common.DefaultTimeFormat), mappingLevel[level], l.version, msgText)
 	}
 
 	return msgText, true
@@ -214,10 +216,16 @@ var (
 
 func GetInstance() Logger {
 	once.Do(func() {
+		if _, err := os.Stat(DevOpsLogPath); err != nil {
+			if os.IsNotExist(err) {
+				abs, _ := filepath.Abs(DevOpsLogPath)
+				f := filepath.Join(abs, "../")
+				os.Mkdir(f, 0755)
+			}
+		}
 		defaultLogger = LogCreator()
 		defaultLogger.SetLevel(3)
-		path := "./log/devops.log"
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
+		f, err := os.OpenFile(DevOpsLogPath, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0600)
 		file = f
 		var multiWrite io.Writer
 		if err != nil {

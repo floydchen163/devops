@@ -1,10 +1,12 @@
 package router
 
 import (
+	"devops/src/api/app"
 	"devops/src/api/deploy"
 	"devops/src/api/harbor"
 	"devops/src/api/kubephere"
 	"devops/src/api/server"
+	"devops/src/api/serviceline"
 	"devops/src/api/user"
 	"github.com/gin-gonic/gin"
 )
@@ -33,6 +35,12 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.POST("/ops/user/add", user.AddUser)
 	adminAuthorized.POST("/ops/user/modify", user.ModifyUser)
 	adminAuthorized.GET("/ops/user/delete", user.DelUser)
+	adminAuthorized.POST("/ops/app/search", app.SearchApp)
+	adminAuthorized.POST("/ops/app/modify", app.Modify)
+	adminAuthorized.POST("/ops/line/search", serviceline.SearchServiceLine)
+	adminAuthorized.POST("/ops/line/add", serviceline.Add)
+	adminAuthorized.POST("/ops/line/modify", serviceline.Modify)
+	adminAuthorized.GET("/ops/line/delete", serviceline.Delete)
 
 	baseAuthorized.GET("/ops/user/roles", user.ListRoles)
 	baseAuthorized.POST("/ops/user/list", user.ListUser)

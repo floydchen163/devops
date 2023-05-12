@@ -6,12 +6,13 @@ import (
 )
 
 type UserVO struct {
-	Id        uint   `json:"id"`
-	UserName  string `json:"userName"`
-	RealName  string `json:"realName"`
-	RoleId    uint   `json:"roleId"`
-	RoleName  string `json:"roleName"`
-	GmtCreate string `json:"gmtCreate"`
+	Id         uint   `json:"id"`
+	UserName   string `json:"userName"`
+	RealName   string `json:"realName"`
+	RoleId     uint   `json:"roleId"`
+	RoleName   string `json:"roleName"`
+	GmtCreate  string `json:"gmtCreate"`
+	ServiceIds []uint `json:"serviceLineIds"`
 }
 
 type DeployVO struct {
@@ -31,4 +32,21 @@ type DeployVO struct {
 	GmtModified         *time.Time          `json:"gmtModified"`
 	LastModified        string              `json:"lastModified"`
 	ApplyName           string              `json:"applyName"`
+}
+
+type ServiceLineVO struct {
+	Id              uint   `json:"id"`
+	ServiceLineName string `json:"serviceLineName"`
+	GmtCreate       string `json:"gmtCreate"`
+	GmtModified     string `json:"gmtModified"`
+}
+
+type AppVO struct {
+	Id              uint   `json:"id"`
+	AppName         string `json:"appName"`
+	ServiceLineName string `json:"serviceLineName"`
+	ServiceLineId   uint   `json:"serviceLineId"`
+	ServiceName     string `json:"serviceName"`
+	GmtCreate       string `json:"gmtCreate"`
+	GmtModified     string `json:"gmtModified"`
 }

@@ -54,6 +54,33 @@ CREATE TABLE IF NOT EXISTS `apply_deploy` (
   INDEX `idx_app_name_version` (`app_name` ASC, `image_version` ASC)
 ) ENGINE = InnoDB COMMENT = '申请发布';
 
+CREATE TABLE IF NOT EXISTS `service_line` (
+  `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT 'id',
+  `service_line_name` VARCHAR(100) NOT NULL COMMENT '业务线名称',
+  `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
+  `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`)
+) ENGINE = InnoDB COMMENT = '业务线';
+
+CREATE TABLE IF NOT EXISTS `app` (
+  `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `app_name` VARCHAR(100) NOT NULL COMMENT '应用名称',
+  `service_line_id` BIGINT(20) NULL COMMENT '业务线id',
+  `service_name` VARCHAR(60) NULL COMMENT '对应nacos服务名称',
+  `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
+  `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`)
+) ENGINE = InnoDB COMMENT = '应用';
+
+CREATE TABLE IF NOT EXISTS `user_service_line` (
+  `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT(20) NOT NULL COMMENT '用户ID',
+  `service_line_id` BIGINT(20) NOT NULL COMMENT '业务线ID',
+  `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
+  `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
+  PRIMARY KEY (`id`)
+) ENGINE = InnoDB COMMENT = '用户业务线关系表';
+
 insert into role(id, role_name, gmt_create, gmt_modified) values (1, 'ADMIN', now(),now());
 insert into role(id, role_name, gmt_create, gmt_modified) values (2, 'RPM', now(),now());
 insert into role(id, role_name, gmt_create, gmt_modified) values (3, 'OPS', now(),now());

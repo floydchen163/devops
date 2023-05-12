@@ -20,6 +20,14 @@ export default function(model) {
       key: 'userList',
       url: '/userList',
     },
+    {
+      key: 'serviceLine',
+      url: '/serviceLine',
+    },
+    {
+      key: 'appList',
+      url: '/appList',
+    },
   ];
 
   let menus = [

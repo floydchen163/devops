@@ -23,10 +23,8 @@ const (
 func SyncHarborInfo() {
 	go func() {
 		webConfig := model.GetWebConfigInstance()
-		ticker := time.NewTicker(3 * time.Minute)
-		defer ticker.Stop()
 		timeTicker := common.TimeTicker{
-			Ticker: time.NewTicker(4 * time.Minute),
+			Ticker: time.NewTicker(3 * time.Minute),
 			Runner: func() error {
 				user := webConfig.GetHarborUser()
 				password := webConfig.GetHarborPassword()
@@ -96,11 +94,11 @@ func fetchDockerImages(user, password, host, repository string) []AppInfo {
 	urlPath := fmt.Sprintf(ImageAppUrlFormat, host, repository)
 	params := make(map[string]string)
 	params["page"] = "1"
-	params["page_size"] = "2000"
+	params["page_size"] = common.DefaultOnePageSize
 
 	authInfo := common.AuthorizationHeader(user, password)
 	headers := make(map[string]string)
-	headers["Authorization"] = authInfo
+	headers[common.AUTHORIZATION] = authInfo
 
 	requestInfo := common.DefaultRequestInfo{
 		Url:     urlPath,

@@ -12,7 +12,6 @@ import (
 )
 
 func GetK8sResources(c *gin.Context) {
-	localConfig := model.GetLocalConfigInstance()
 	appName := c.Query("appName")
 	label := c.Query("label")
 	resource := c.Query("resource")
@@ -31,7 +30,7 @@ func GetK8sResources(c *gin.Context) {
 	}
 
 	sortBy := c.Query("sortBy")
-	resources, err := kubesphere.GetResourceInfos(localConfig.Kubesphere.Namespace, resource, appName, label, page, pageSize, sortBy)
+	resources, err := kubesphere.GetResourceInfos(resource, appName, label, page, pageSize, sortBy)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -41,9 +40,8 @@ func GetK8sResources(c *gin.Context) {
 
 //重启应用
 func RestartDeploy(c *gin.Context) {
-	localConfig := model.GetLocalConfigInstance()
 	appName := c.Query("appName")
-	resource, err := kubesphere.Restart(localConfig.Kubesphere.Namespace, appName)
+	resource, err := kubesphere.Restart(appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

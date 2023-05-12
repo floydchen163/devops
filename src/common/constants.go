@@ -1,39 +1,40 @@
 package common
 
 const (
-	AUTHORIZATION               = "Authorization"
-	ROLE_NAME                   = "roleName"
-	AES_DEFAULT_SALT            = "Hell0Hap$(A.OO?|ejo*a^__^"
-	APPLICATION_JSON            = "application/json"
-	APPLICATION_PATCH_JSON      = "application/merge-patch+json"
-	ACCEPT                      = "Accept"
-	APPLICATION_FORM_URLENCODED = "application/x-www-form-urlencoded"
-	CONTENT_TYPE                = "Content-Type"
+	AUTHORIZATION             = "Authorization"
+	RoleName                  = "roleName"
+	AesDefaultSalt            = "Hell0Hap$(A.OO?|ejo*a^__^"
+	ApplicationJson           = "application/json"
+	ApplicationPatchJson      = "application/merge-patch+json"
+	Accept                    = "Accept"
+	ApplicationFormUrlEncoded = "application/x-www-form-urlencoded"
+	ContentType               = "Content-Type"
 
-	DEFAULT_ADMIN = "ADMIN"
-	DEFAULT_RMP   = "RPM"
-	DEFAULT_OPS   = "OPS"
-	ContextUserId = "userId"
-	ContextRoleId = "roleId"
-	ContextRoleName = "roleName"
+	DefaultAdmin       = "ADMIN"
+	DefaultRpm         = "RPM"
+	DefaultOps         = "OPS"
+	ContextUserId      = "userId"
+	ContextRoleId      = "roleId"
+	ContextRoleName    = "roleName"
 	DefaultDeployments = "deployments"
+	DefaultOnePageSize = "2000"
+	DefaultTimeFormat = "2006-01-02 15:04:05"
 )
 
 type DeployStatus int
 
 const (
-
-	applyCode = 1
+	applyCode   = 1
 	approveCode = 2
-	rejectCode = 3
-	cancelCode = 4
-	closeCode = 5
+	rejectCode  = 3
+	cancelCode  = 4
+	closeCode   = 5
 
-	applyStatusShow = "申请"
+	applyStatusShow   = "申请"
 	approveStatusShow = "批准"
-	rejectStatusShow = "拒绝"
-	cancelStatusShow = "取消"
-	closeStatusShow = "关闭"
+	rejectStatusShow  = "拒绝"
+	cancelStatusShow  = "取消"
+	closeStatusShow   = "关闭"
 
 	// 申请
 	Apply DeployStatus = applyCode
@@ -57,11 +58,11 @@ var (
 	}
 
 	deployStatusShowMap = map[DeployStatus]string{
-		Apply: applyStatusShow,
+		Apply:   applyStatusShow,
 		Approve: approveStatusShow,
-		Reject: rejectStatusShow,
-		Cancel: cancelStatusShow,
-		Close: closeStatusShow,
+		Reject:  rejectStatusShow,
+		Cancel:  cancelStatusShow,
+		Close:   closeStatusShow,
 	}
 )
 

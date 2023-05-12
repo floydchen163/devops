@@ -1,0 +1,48 @@
+package userlineservice
+
+import (
+	"devops/src/model"
+	"devops/src/service"
+)
+
+const UserServiceLineTab = "user_service_line"
+
+func AddUserServiceLine(dos []model.UserServiceLine) (bool, error) {
+	db := service.GetPool().Table(UserServiceLineTab)
+	err := db.CreateInBatches(dos, len(dos)).Error
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func GetUserServiceLines(userId []uint) (map[uint][]uint, error) {
+	var data []model.UserServiceLine
+	db := service.GetPool().Table(UserServiceLineTab)
+	err := db.Where("user_id in ?", userId).Find(&data).Error
+	if err != nil {
+		return nil, err
+	}
+
+	var resultMap = make(map[uint][]uint)
+	for _, item := range data {
+		userId := item.UserId
+		serviceId := item.ServiceLineId
+		_, exists := resultMap[userId]
+		if !exists {
+			list := make([]uint, 0)
+			resultMap[userId] = list
+		}
+		resultMap[userId] = append(resultMap[userId], serviceId)
+	}
+	return resultMap, nil
+}
+
+func DeleteByUserId(userId uint) (bool, error) {
+	db := service.GetPool()
+	err := db.Exec("delete from "+UserServiceLineTab+" where user_id=?", userId).Error
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}

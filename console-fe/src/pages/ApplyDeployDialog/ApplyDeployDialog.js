@@ -162,7 +162,7 @@ class ApplyDeployDialog extends React.Component {
                       label={`${appVersionLabel}:`}
                       required
                     >
-                        <Select value={shortImageVersion} onChange={imageVersion => this.fieldValueChange({ imageVersion })} >
+                        <Select value={shortImageVersion} style={{ width: 200 }} onChange={imageVersion => this.fieldValueChange({ imageVersion })} >
                             {versionArray}
                         </Select>
                     </Form.Item>
@@ -172,7 +172,7 @@ class ApplyDeployDialog extends React.Component {
                   label={`${replicasLabel}:`}
                   required
                 >
-                    <Select value={deployInfo.replicas} onChange={replicas => this.fieldValueChange({ replicas })}>
+                    <Select value={deployInfo.replicas} style={{ width: 200 }} onChange={replicas => this.fieldValueChange({ replicas })}>
                         <Select.Option value={'-1'}>不变</Select.Option>
                         <Select.Option value={'1'}>1</Select.Option>
                         <Select.Option value={'2'}>2</Select.Option>

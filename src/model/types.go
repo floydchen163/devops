@@ -35,6 +35,14 @@ type UserRole struct {
 	GmtModified *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
 }
 
+type UserServiceLine struct {
+	Id            uint       `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
+	UserId        uint       `gorm:"type:bigint(20) not null"`
+	ServiceLineId uint       `gorm:"type:bigint(20) not null"`
+	GmtCreate     *time.Time `gorm:"type:datetime not null" json:"gmtCreate"`
+	GmtModified   *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
+}
+
 type Role struct {
 	Id          uint       `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
 	RoleName    string     `gorm:"type:varchar(60) not null" json:"roleName"`
@@ -82,7 +90,7 @@ type Account struct {
 
 func (account *Account) GetEncryptAuthInfo() (string, error) {
 	key := fmt.Sprintf("%s:%s", account.UserName, account.Password)
-	bytes, err := common.AESEncrypt([]byte(key), []byte(common.AES_DEFAULT_SALT))
+	bytes, err := common.AESEncrypt([]byte(key), []byte(common.AesDefaultSalt))
 	if err != nil {
 		return "", err
 	}
@@ -124,7 +132,7 @@ func GetDecryptAuthInfo(encryptInfo string) (Account, error) {
 	if err != nil {
 		return Account{}, err
 	}
-	bytes, err := common.AESDecrypt(stringBytes, []byte(common.AES_DEFAULT_SALT))
+	bytes, err := common.AESDecrypt(stringBytes, []byte(common.AesDefaultSalt))
 	if err != nil {
 		return Account{}, err
 	}
@@ -165,7 +173,6 @@ func (d *DeployApply) GetImageName() string {
 func (d *DeployApply) IsApply() bool {
 	return d.Status == common.Apply
 }
-
 
 func (d *DeployApply) IsApprove() bool {
 	return d.Status == common.Approve

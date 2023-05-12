@@ -9,9 +9,11 @@ import (
 	"time"
 )
 
+const ApplyDeployTab = "apply_deploy"
+
 func SaveDeployApply(apply *model.DeployApply) (bool, error) {
 	db := service.GetPool()
-	if err := db.Table("apply_deploy").Create(apply).Error; err != nil {
+	if err := db.Table(ApplyDeployTab).Create(apply).Error; err != nil {
 		return false, err
 	}
 	return true, nil
@@ -20,7 +22,7 @@ func SaveDeployApply(apply *model.DeployApply) (bool, error) {
 func LoadById(id uint64) (*model.DeployApply, error) {
 	db := service.GetPool()
 	deployApply := model.DeployApply{}
-	err := db.Table("apply_deploy").Where("id=?", id).Find(&deployApply).Error
+	err := db.Table(ApplyDeployTab).Where("id=?", id).Find(&deployApply).Error
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +37,7 @@ func LoadById(id uint64) (*model.DeployApply, error) {
 func LoadDeployApplyByCondition(appName, imageVersion string, statusList []common.DeployStatus) (*model.DeployApply, error) {
 	db := service.GetPool()
 	deployApply := model.DeployApply{}
-	err := db.Table("apply_deploy").Where("app_name = ? and image_version = ? and status in ?", appName, imageVersion, statusList).Find(&deployApply).Error
+	err := db.Table(ApplyDeployTab).Where("app_name = ? and image_version = ? and status in ?", appName, imageVersion, statusList).Find(&deployApply).Error
 	if err != nil {
 		return nil, err
 	}
@@ -51,9 +53,9 @@ func CountDeploys(userId uint, statusList []common.DeployStatus) (int64, error) 
 	var count int64
 	db := service.GetPool()
 	if statusList == nil {
-		db = db.Table("apply_deploy").Where("apply_id=?", userId)
+		db = db.Table(ApplyDeployTab).Where("apply_id=?", userId)
 	} else {
-		db = db.Table("apply_deploy").Where("apply_id=? and status in ?", userId, statusList)
+		db = db.Table(ApplyDeployTab).Where("apply_id=? and status in ?", userId, statusList)
 	}
 	err := db.Count(&count).Error
 	if err != nil {
@@ -77,7 +79,7 @@ func SearchUserDeploys(userId uint, appName string, statusList []common.DeploySt
 
 	var deployList []model.DeployApply
 
-	db := service.GetPool().Table("apply_deploy")
+	db := service.GetPool().Table(ApplyDeployTab)
 
 	whereClause := gorm.Expr("1=1")
 	if userId != 0 {
@@ -133,7 +135,7 @@ func SearchUserDeploys(userId uint, appName string, statusList []common.DeploySt
 			GmtModified:         item.GmtModified,
 			CurrentReplicas:     item.FromReplicas,
 			CurrentImageVersion: item.FromImageVersion,
-			LastModified:        item.GmtModified.Format("2006-01-02 15:04:05"),
+			LastModified:        item.GmtModified.Format(common.DefaultTimeFormat),
 			ApplyName:           showName,
 		}
 		resultList = append(resultList, deploy)
@@ -152,7 +154,7 @@ func DeleteDeployRecord(id uint64) bool {
 // 修改用户信息
 func ModifyDeployInfo(deploy *model.DeployApply) (bool, error) {
 	db := service.GetPool()
-	err := db.Table("apply_deploy").Where("id=?", deploy.Id).UpdateColumns(deploy).Error
+	err := db.Table(ApplyDeployTab).Where("id=?", deploy.Id).UpdateColumns(deploy).Error
 	if err != nil {
 		return false, err
 	}
