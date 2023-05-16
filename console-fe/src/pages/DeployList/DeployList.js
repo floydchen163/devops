@@ -13,9 +13,9 @@ import {
     Pagination,
     Table,
     Dialog,
-    Message,
     ConfigProvider, Select,
 } from '@alifd/next';
+import MyApplyDeployDialog from '../MyApplyDeployDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -42,6 +42,7 @@ class DeployList extends React.Component {
             dataSource: [],
         };
         this.field = new Field(this);
+        this.applyDeployDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -169,8 +170,14 @@ class DeployList extends React.Component {
         });
     }
 
+    openApplyDeployDialog = () => {
+        let deployInfo = {};
+        this.applyDeployDialog.current.getInstance().show(deployInfo);
+    }
+
     render() {
         const { locale = {} } = this.props;
+        const { currentPage } = this.state;
         const {
             appNameLabel,
             appNamePlaceholder,
@@ -189,6 +196,7 @@ class DeployList extends React.Component {
             columnStatusLabel,
             columnUpdateTime,
             columnApplyName,
+            create,
         } = locale;
 
         const { appNameInput, statusInput } = this.state;
@@ -234,6 +242,13 @@ class DeployList extends React.Component {
                                         {query}
                                     </Button>
                                 </FormItem>
+                                <FormItem label="" style={{ float: 'right' }}>
+                                    {' '}
+                                    <Button type="secondary" onClick={() => this.openApplyDeployDialog()}>
+                                        {' '}{create}{' '}
+                                    </Button>
+                                    {' '}
+                                </FormItem>
                             </Form>
                         </Col>
                     </Row>
@@ -242,14 +257,13 @@ class DeployList extends React.Component {
                             <Table
                               dataSource={this.state.dataSource}
                               locale={{ empty: pubNoData }}
-                                // rowProps={row => this.rowColor(row)}
                             >
                                 <Column title={columnAppName} dataIndex="appName" />
                                 <Column
                                   title={columnImageVersion}
                                   cell={(value, index, record) => {
-                                      let from = record.currentImageVersion;
-                                      let to = record.imageVersion;
+                                      let from = record.currentImageVersion.replace('192.168.10.31/', '');
+                                      let to = record.imageVersion.replace('192.168.10.31/', '');
                                       return (
                                           <div>
                                               {from}
@@ -376,6 +390,10 @@ class DeployList extends React.Component {
                         </div>
                     )}
                 </Loading>
+                <MyApplyDeployDialog
+                  ref={this.applyDeployDialog}
+                  queryDeployList={() => this.setState({ currentPage: 1 }, () => this.queryDeployList())}
+                />
             </div>
         );
     }

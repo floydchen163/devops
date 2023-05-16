@@ -244,8 +244,8 @@ class ApproveList extends React.Component {
                                 <Column
                                   title={columnImageVersion}
                                   cell={(value, index, record) => {
-                                      let from = record.currentImageVersion;
-                                      let to = record.imageVersion;
+                                      let from = record.currentImageVersion.replace('192.168.10.31/', '');
+                                      let to = record.imageVersion.replace('192.168.10.31/', '');
                                       return (
                                           <div>
                                               {from}

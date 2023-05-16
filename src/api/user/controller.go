@@ -5,6 +5,7 @@ import (
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
+	"devops/src/service/appservice"
 	"devops/src/service/roleservice"
 	"devops/src/service/userlineservice"
 	"devops/src/service/userroleservice"
@@ -512,4 +513,22 @@ func ModifyUser(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func ListApp(c *gin.Context) {
+	userId := c.GetUint(common.ContextUserId)
+	serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	appNames, _ := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+	if len(appNames) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("app不存在"))
+		return
+	}
+
+	apps, _ := appservice.GetAppsByNames(appNames)
+	c.JSON(http.StatusOK, common.SuccessData(apps))
 }

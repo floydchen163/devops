@@ -15,7 +15,6 @@ import { request } from '../../globalLib';
 import './Deployments.scss';
 import { isJsonString } from '../../utils/nacosutil';
 import ScaleAppDialog from '../Scaling';
-import ApplyDeployDialog from '../ApplyDeployDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -45,7 +44,6 @@ class Deployments extends React.Component {
         };
         this.field = new Field(this);
         this.scaleAppDialog = React.createRef();
-        this.applyDeployDialog = React.createRef();
     }
 
     queryAppList = () => {
@@ -92,7 +90,6 @@ class Deployments extends React.Component {
         deployInfo.appName = record.metadata.name;
         deployInfo.imageVersion = record.spec.template.spec.containers[0].image;
         deployInfo.replicas = '-1';
-        this.applyDeployDialog.current.getInstance().show(deployInfo);
     }
 
     scaleApp = (record) => {
@@ -139,7 +136,6 @@ class Deployments extends React.Component {
             appLabel,
             appPlaceholder,
             query,
-            create,
             columnAppName,
             columnStatus,
             columnUpdate,
@@ -181,13 +177,6 @@ class Deployments extends React.Component {
                                   >
                                         {query}
                                   </Button>
-                                </FormItem>
-                                <FormItem label="" style={{ float: 'right' }}>
-                                    {' '}
-                                    <Button type="secondary" onClick={() => this.openUserDialog()}>
-                                        {' '}{create}{' '}
-                                    </Button>
-                                    {' '}
                                 </FormItem>
                             </Form>
                         </Col>
@@ -242,12 +231,7 @@ class Deployments extends React.Component {
                                               {viewApp}
                                           </a>
                                       );
-                                      ops.push(
-                                          <a onClick={() => this.applyDeployApp(record)} style={{ marginRight: 5 }} key={index + '-apply'}>
-                                              {create}
-                                          </a>
-                                      );
-                                      if (roleName !== 'OPS') {
+                                      if (roleName === 'ADMIN') {
                                           ops.push(
                                               <a onClick={() => this.restartApp(record)} style={{ marginRight: 5 }} key={index + '-r'}>
                                                   {restartApp}
@@ -289,11 +273,6 @@ class Deployments extends React.Component {
                 </Loading>
                 <ScaleAppDialog
                   ref={this.scaleAppDialog}
-                  openLoading={() => this.openLoading()}
-                  closeLoading={() => this.closeLoading()}
-                />
-                <ApplyDeployDialog
-                  ref={this.applyDeployDialog}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
                 />

@@ -16,10 +16,20 @@ func AddUserServiceLine(dos []model.UserServiceLine) (bool, error) {
 	return true, nil
 }
 
-func GetUserServiceLines(userId []uint) (map[uint][]uint, error) {
+func GetUserServiceLinesByUserId(userId uint) ([]uint, error) {
+	var data []uint
+	db := service.GetPool().Table(UserServiceLineTab)
+	err := db.Raw("select service_line_id from "+UserServiceLineTab+" where user_id = ?", userId).Find(&data).Error
+	if err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+func GetUserServiceLines(userIds []uint) (map[uint][]uint, error) {
 	var data []model.UserServiceLine
 	db := service.GetPool().Table(UserServiceLineTab)
-	err := db.Where("user_id in ?", userId).Find(&data).Error
+	err := db.Where("user_id in ?", userIds).Find(&data).Error
 	if err != nil {
 		return nil, err
 	}

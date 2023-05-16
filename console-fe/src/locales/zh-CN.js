@@ -102,6 +102,14 @@ const I18N_CONF = {
     replicasLabel: '实例数',
     descPlaceHolder: '请输入发布单描述',
   },
+  MyApplyDeployDialog: {
+    helpTip: '申请发布',
+    appLabel: '应用名',
+    appVersionLabel: '镜像版本',
+    deployDescLabel: '发布描述',
+    replicasLabel: '实例数',
+    descPlaceHolder: '请输入发布单描述',
+  },
   DeployList: {
     appNameLabel: '应用名：',
     appNamePlaceholder: '请输入应用名称',
@@ -124,6 +132,7 @@ const I18N_CONF = {
     columnApplyName: '申请人',
     deployRecordPrompt: '发布单',
     deployContentPrompt: '您确认发布该发布单？',
+    create: '创建',
   },
   ApproveList: {
     appNameLabel: '应用名：',

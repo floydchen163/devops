@@ -4,6 +4,8 @@ import (
 	"devops/src/common"
 	"devops/src/model"
 	"devops/src/service"
+	"devops/src/service/appservice"
+	"devops/src/service/userlineservice"
 	"devops/src/service/userservice"
 	"gorm.io/gorm"
 	"time"
@@ -49,14 +51,27 @@ func LoadDeployApplyByCondition(appName, imageVersion string, statusList []commo
 	return &deployApply, nil
 }
 
-func CountDeploys(userId uint, statusList []common.DeployStatus) (int64, error) {
+func CountDeploys(userId uint, statusList []common.DeployStatus, appNames []string, appName string) (int64, error) {
 	var count int64
-	db := service.GetPool()
-	if statusList == nil {
-		db = db.Table(ApplyDeployTab).Where("apply_id=?", userId)
-	} else {
-		db = db.Table(ApplyDeployTab).Where("apply_id=? and status in ?", userId, statusList)
+	db := service.GetPool().Table(ApplyDeployTab)
+	whereClause := gorm.Expr("1=1")
+	if userId != 0 {
+		whereClause = gorm.Expr("? and apply_id = ?", whereClause, userId)
 	}
+
+	if statusList != nil && len(statusList) > 0 {
+		whereClause = gorm.Expr("? and status in ?", whereClause, statusList)
+	}
+
+	if appNames != nil && len(appNames) > 0 {
+		whereClause = gorm.Expr("? and app_name in ?", whereClause, appNames)
+	}
+
+	if appName != "" {
+		whereClause = gorm.Expr("? and app_name like ?", whereClause, appName+"%")
+	}
+
+	db = db.Clauses(whereClause)
 	err := db.Count(&count).Error
 	if err != nil {
 		return 0, err
@@ -65,8 +80,41 @@ func CountDeploys(userId uint, statusList []common.DeployStatus) (int64, error) 
 	return count, nil
 }
 
-func SearchUserDeploys(userId uint, appName string, statusList []common.DeployStatus, pageNo, pageSize int) (*common.Paginate, error) {
-	count, err := CountDeploys(userId, statusList)
+func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []common.DeployStatus, pageNo, pageSize int) (*common.Paginate, error) {
+	inputUserId := ext.UserId
+	roleName := ext.RoleName
+	var userId uint
+	var appNames = make([]string, 0)
+	if roleName == common.DefaultAdmin {
+		userId = 0
+		appNames = nil
+	} else if roleName == common.DefaultRpm {
+		userId = 0
+		inputUserIds := make([]uint, 1)
+		inputUserIds = append(inputUserIds, inputUserId)
+		serviceLineUserMap, err := userlineservice.GetUserServiceLines(inputUserIds)
+		if err != nil {
+			return nil, err
+		}
+		serviceLineIds, exists := serviceLineUserMap[inputUserId]
+		if exists {
+			appNames, _ = appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		}
+	} else {
+		userId = inputUserId
+		inputUserIds := make([]uint, 1)
+		inputUserIds = append(inputUserIds, inputUserId)
+		serviceLineUserMap, err := userlineservice.GetUserServiceLines(inputUserIds)
+		if err != nil {
+			return nil, err
+		}
+		serviceLineIds, exists := serviceLineUserMap[inputUserId]
+		if exists {
+			appNames, _ = appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		}
+	}
+
+	count, err := CountDeploys(userId, statusList, appNames, appName)
 	if err != nil {
 		return nil, err
 	}
@@ -90,8 +138,12 @@ func SearchUserDeploys(userId uint, appName string, statusList []common.DeploySt
 		whereClause = gorm.Expr("? and status in ?", whereClause, statusList)
 	}
 
+	if appNames != nil && len(appNames) > 0 {
+		whereClause = gorm.Expr("? and app_name in ?", whereClause, appNames)
+	}
+
 	if appName != "" {
-		whereClause = gorm.Expr("? and app_name = ?")
+		whereClause = gorm.Expr("? and app_name like ?", whereClause, appName+"%")
 	}
 	db.Clauses(whereClause).Order("id desc")
 	db.Scopes(service.PaginateHandler(&paginate)).Find(&deployList)

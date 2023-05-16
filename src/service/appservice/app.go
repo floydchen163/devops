@@ -6,6 +6,7 @@ import (
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/servicelineservice"
+	"gorm.io/gorm/clause"
 	"time"
 )
 
@@ -14,7 +15,7 @@ const AppTab = "app"
 func SyncAppInfos() {
 	go func() {
 		timeTicker := common.TimeTicker{
-			Ticker: time.NewTicker(10 * time.Minute),
+			Ticker: time.NewTicker(5 * time.Minute),
 			Runner: doSyncApp,
 		}
 		timeTicker.Start()
@@ -39,7 +40,8 @@ func doSyncApp() error {
 		return err
 	}
 
-	appList := make([]App, 0)
+	addList := make([]App, 0)
+	updateList := make([]App, 0)
 	now := time.Now()
 	for _, e := range resources.Items {
 		appName := e.GetDeployName()
@@ -47,19 +49,41 @@ func doSyncApp() error {
 			continue
 		}
 
-		_, exists := dbAppMap[appName]
+		imagePath := ""
+		di := e.GetDeployInfo()
+		if di != nil {
+			imagePath = di.GetImagePath()
+		}
+
+		dbApp, exists := dbAppMap[appName]
 		if !exists {
 			app := App{
 				AppName:     appName,
+				ImagePath:   imagePath,
 				GmtModified: &now,
 				GmtCreate:   &now,
 			}
-			appList = append(appList, app)
+			addList = append(addList, app)
+		} else {
+			app := App{
+				Id:            dbApp.Id,
+				AppName:       dbApp.AppName,
+				ServiceLineId: dbApp.ServiceLineId,
+				ImagePath:     imagePath,
+				GmtCreate:     &now,
+				GmtModified:   &now,
+			}
+
+			updateList = append(updateList, app)
 		}
 	}
 
-	if len(appList) > 0 {
-		AddApps(appList)
+	if len(addList) > 0 {
+		AddApps(addList)
+	}
+
+	if len(updateList) > 0 {
+		UpdateApps(updateList)
 	}
 	return nil
 }
@@ -106,6 +130,20 @@ func DelApp(id uint) (bool, error) {
 func AddApps(apps []App) (bool, error) {
 	db := service.GetPool().Table(AppTab)
 	err := db.CreateInBatches(apps, len(apps)).Error
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func UpdateApps(apps []App) (bool, error) {
+	db := service.GetPool().Table(AppTab)
+
+	err := db.Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"image_path", "gmt_modified"}),
+	}).Create(&apps).Error
+
 	if err != nil {
 		return false, err
 	}
@@ -179,4 +217,26 @@ func CountByLine(serviceLineId uint64) (int64, error) {
 	}
 
 	return count, nil
+}
+
+func GetAppNamesServiceLineIds(serviceLineIds []uint) ([]string, error) {
+	var appNames []string
+	db := service.GetPool()
+	err := db.Raw("select app_name from "+AppTab+" where service_line_id in ?", serviceLineIds).Find(&appNames).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return appNames, nil
+}
+
+func GetAppsByNames(appNames []string) ([]App, error) {
+	var appList []App
+	db := service.GetPool().Table(AppTab)
+	err := db.Where("app_name in ?", appNames).Find(&appList).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return appList, nil
 }

@@ -101,6 +101,14 @@ const I18N_CONF = {
     replicasLabel: 'Replicas',
     descPlaceHolder: 'Please Input Deploy Describe',
   },
+  MyApplyDeployDialog: {
+    helpTip: 'Apply Deploy',
+    appLabel: 'App Name',
+    appVersionLabel: 'Image Version',
+    deployDescLabel: 'Deploy Desc',
+    replicasLabel: 'Replicas',
+    descPlaceHolder: 'Please Input Deploy Describe',
+  },
   DeployList: {
     appNameLabel: 'App Name:',
     appNamePlaceholder: 'Please Input App Name',
@@ -123,6 +131,7 @@ const I18N_CONF = {
     columnApplyName: 'Apply Name',
     deployRecordPrompt: 'Deploy Confirm',
     deployContentPrompt: 'You Confirm Deploy This？',
+    create: 'Create',
   },
   ApproveList: {
     appNameLabel: 'App Name:',

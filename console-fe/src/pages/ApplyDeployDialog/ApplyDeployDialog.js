@@ -1,6 +1,5 @@
 import React from 'react';
-import { Button, ConfigProvider, Dialog, Form, Icon, Input, Select } from '@alifd/next';
-import PropTypes from 'prop-types';
+import { Button, ConfigProvider, Dialog, Form, Input, Select } from '@alifd/next';
 import { request } from '../../globalLib';
 
 @ConfigProvider.config

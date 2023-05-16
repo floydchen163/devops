@@ -53,7 +53,7 @@ func Apply(c *gin.Context) {
 	}
 
 	var statusList []common.DeployStatus
-	statusList = append(statusList, common.Apply, common.Approve)
+	statusList = append(statusList, common.Approve)
 
 	dbApply, err := deployservice.LoadDeployApplyByCondition(appName, imageVersion, statusList)
 	if err != nil {
@@ -161,7 +161,13 @@ func SearchDeploys(c *gin.Context) {
 	}
 
 	userId := c.GetUint(common.ContextUserId)
-	paginate, err := deployservice.SearchUserDeploys(userId, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
+	roleId := c.GetUint(common.ContextRoleId)
+	userExt := model.UserRoleExt{
+		UserId:   userId,
+		RoleName: common.DefaultOps,
+		RoleId:   roleId,
+	}
+	paginate, err := deployservice.SearchUserDeploys(userExt, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
 
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -205,7 +211,15 @@ func ApproveSearch(c *gin.Context) {
 		return
 	}
 
-	paginate, err := deployservice.SearchUserDeploys(0, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
+	userId := c.GetUint(common.ContextUserId)
+	roleId := c.GetUint(common.ContextRoleId)
+	userExt := model.UserRoleExt{
+		UserId:   userId,
+		RoleId:   roleId,
+		RoleName: roleName,
+	}
+
+	paginate, err := deployservice.SearchUserDeploys(userExt, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
 
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -253,7 +267,6 @@ func ApproveDeploy(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
-
 
 // 拒绝
 func RejectDeploy(c *gin.Context) {

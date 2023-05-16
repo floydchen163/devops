@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 )
@@ -22,6 +23,16 @@ type K8sDeployInfo struct {
 	AppName      string
 	Replicas     int64
 	ImageVersion string
+}
+
+func (d *K8sDeployInfo) GetImagePath() string {
+	imageVersion := d.ImageVersion
+	if imageVersion == "" {
+		return ""
+	}
+	a := strings.Split(d.ImageVersion, ":")
+	result := a[0]
+	return result
 }
 
 type OAuthToken struct {

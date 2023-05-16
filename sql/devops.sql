@@ -65,11 +65,13 @@ CREATE TABLE IF NOT EXISTS `service_line` (
 CREATE TABLE IF NOT EXISTS `app` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
   `app_name` VARCHAR(100) NOT NULL COMMENT '应用名称',
+  `image_path` VARCHAR(200) NULL COMMENT '镜像地址',
   `service_line_id` BIGINT(20) NULL COMMENT '业务线id',
   `service_name` VARCHAR(60) NULL COMMENT '对应nacos服务名称',
   `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  INDEX `idx_app_name` (`app_name` ASC)
 ) ENGINE = InnoDB COMMENT = '应用';
 
 CREATE TABLE IF NOT EXISTS `user_service_line` (
