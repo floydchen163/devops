@@ -1,6 +1,7 @@
 package model
 
 import (
+	"devops/src/common"
 	"devops/src/logger"
 	"gopkg.in/yaml.v3"
 	"io/ioutil"
@@ -8,8 +9,8 @@ import (
 )
 
 type LocalConfig struct {
-	Nacos       Nacos       `yaml:"nacos"`
-	Application Application `yaml:"application"`
+	//Nacos       Nacos       `yaml:"nacos"`
+	//Application Application `yaml:"application"`
 	Service     Service     `yaml:"service"`
 	Kubesphere  Kubesphere  `yaml:"kubesphere"`
 	Health      Health      `yaml:"health"`
@@ -34,9 +35,9 @@ type Health struct {
 	Url string `yaml:"url"`
 }
 
-type Application struct {
-	Name string `yaml:"name"`
-}
+//type Application struct {
+//	Name string `yaml:"name"`
+//}
 
 type Service struct {
 	Port string `yaml:"port"`
@@ -50,7 +51,7 @@ var (
 func GetLocalConfigInstance() *LocalConfig {
 	configOnce.Do(func() {
 		log := logger.GetInstance()
-		yamlFile, err := ioutil.ReadFile("./bootstrap.yml")
+		yamlFile, err := ioutil.ReadFile(common.BootstrapPath)
 		if err != nil {
 			log.Error(err.Error())
 		}
