@@ -181,7 +181,7 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 			Description:         item.Description,
 			Status:              item.Status,
 			StatusShow:          common.GetDeployStatusShow(item.Status),
-			OperationId:         item.OperationId,
+			OperatorId:          item.OperatorId,
 			PublishTime:         item.PublishTime,
 			GmtCreate:           item.GmtCreate,
 			GmtModified:         item.GmtModified,
@@ -236,4 +236,15 @@ func CloseDeploy(id uint64) (bool, error) {
 	}
 
 	return true, nil
+}
+
+func CountApplyDeployByUserId(userId uint64) (int, error) {
+	db := service.GetPool()
+	var count int64
+	err := db.Table(ApplyDeployTab).Where("apply_id=? or operator_id=?", userId, userId).Count(&count).Error
+	if err != nil {
+		return 0, err
+	}
+
+	return int(count), nil
 }

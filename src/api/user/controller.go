@@ -6,6 +6,7 @@ import (
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/appservice"
+	"devops/src/service/deployservice"
 	"devops/src/service/roleservice"
 	"devops/src/service/userlineservice"
 	"devops/src/service/userroleservice"
@@ -251,6 +252,17 @@ func DelUser(c *gin.Context) {
 		return
 	}
 
+	count, err := deployservice.CountApplyDeployByUserId(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if count > 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("该用户已在发布申请中使用，无法删除！"))
+		return
+	}
+
 	success, _ := userservice.DeleteUser(id)
 	userlineservice.DeleteByUserId(uint(id))
 	c.JSON(http.StatusOK, common.SuccessData(success))
@@ -278,21 +290,15 @@ func ChangePassword(c *gin.Context) {
 		return
 	}
 
-	id := form.Id
-	user, err := userservice.GetUserInfoById(id)
+	userName := form.UserName
+	user, err := userservice.GetUserInfoByName(userName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取用户信息出错"))
 		return
 	}
 
-	dbPassword := user.Password
-	if dbPassword != form.OldPassword {
-		c.JSON(http.StatusOK, common.DefaultFail("老密码不匹配"))
-		return
-	}
-
 	updateUser := model.User{
-		Id:       id,
+		Id:       user.Id,
 		Password: form.Password,
 	}
 

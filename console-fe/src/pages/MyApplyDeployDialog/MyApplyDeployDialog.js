@@ -1,5 +1,5 @@
 import React from 'react';
-import { ConfigProvider, Dialog, Form, Input, Select } from '@alifd/next';
+import { ConfigProvider, Dialog, Form, Input, Select, TimePicker2 } from '@alifd/next';
 import { request } from '../../globalLib';
 import PropTypes from 'prop-types';
 
@@ -46,8 +46,7 @@ class MyApplyDeployDialog extends React.Component {
     }
 
     show(_deployInfo = {}) {
-        let deployInfo = _deployInfo;
-        this.setState({ deployInfo, dialogVisible: true, errors: {} });
+        this.setState({ deployInfo: {}, dialogVisible: true, errors: {}, imageVersions: [] });
     }
 
     getFormItemLayout = () => ({
@@ -207,7 +206,7 @@ class MyApplyDeployDialog extends React.Component {
                       required
                       label={`${appLabel}:`}
                     >
-                        <Select value={deployInfo.appName} style={{ width: 200 }} onChange={appName => this.appNameChoose({ appName })} >
+                        <Select value={deployInfo.appName} style={{ width: 200 }} showSearch onChange={appName => this.appNameChoose({ appName })} >
                             {appEles}
                         </Select>
                     </Form.Item>

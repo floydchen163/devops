@@ -15,10 +15,12 @@ import React from 'react';
 import { withRouter } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
-import { ConfigProvider, Dropdown, Menu } from '@alifd/next';
+import { ConfigProvider, Dropdown, Menu, Message } from '@alifd/next';
 import { changeLanguage } from '@/reducers/locale';
 
 import './index.scss';
+import PasswordReset from '../pages/UserList/PasswordReset';
+import { goLogin, request } from '../globalLib';
 
 @withRouter
 @connect(state => ({ ...state.locale }), { changeLanguage })
@@ -70,7 +72,30 @@ class Header extends React.Component {
     return '';
   };
 
+  passwordReset = (user) => {
+    request({
+      url: 'ops/user/changePassword',
+      data: user,
+      method: 'POST',
+      dataType: 'json',
+      success: (res) => {
+        if (!res.success) {
+          this.setState({ passwordResetUser: undefined });
+          Message.error(res.msg);
+          return;
+        }
+
+        goLogin();
+      },
+      error: (res) => {
+        Message.error(res.msg);
+      },
+    });
+  }
+
+
   render() {
+    const { passwordResetUser = '' } = this.state;
     const {
       locale = {},
       language = 'en-us',
@@ -94,6 +119,11 @@ class Header extends React.Component {
             </span>
           </div>
         </header>
+        <PasswordReset
+          username={passwordResetUser}
+          onOk={user => this.passwordReset(user)}
+          onCancel={() => this.setState({ passwordResetUser: undefined })}
+        />
       </>
     );
   }

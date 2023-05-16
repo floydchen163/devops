@@ -28,16 +28,16 @@ func (user *User) GetNickName() string {
 }
 
 type UserRole struct {
-	Id uint `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
-	UserId uint `gorm:"type:bigint(20) not null"`
-	RoleId uint `gorm:"type:bigint(20) not null"`
+	Id          uint       `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
+	UserId      uint       `gorm:"type:bigint(20) not null"`
+	RoleId      uint       `gorm:"type:bigint(20) not null"`
 	GmtCreate   *time.Time `gorm:"type:datetime not null" json:"gmtCreate"`
 	GmtModified *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
 }
 
 type UserRoleExt struct {
-	UserId uint
-	RoleId uint
+	UserId   uint
+	RoleId   uint
 	RoleName string
 }
 
@@ -161,7 +161,7 @@ type DeployApply struct {
 	ApplyId          uint                `gorm:"type:bigint(20) not null"`
 	Description      string              `gorm:"type:text"`
 	Status           common.DeployStatus `gorm:"type:tinyint(2)"`
-	OperationId      uint                `gorm:"type:bigint(20)"`
+	OperatorId       uint                `gorm:"type:bigint(20)"`
 	PublishTime      *time.Time          `gorm:"type:datetime null"`
 	GmtCreate        *time.Time          `gorm:"type:datetime not null"`
 	GmtModified      *time.Time          `gorm:"type:datetime not null"`

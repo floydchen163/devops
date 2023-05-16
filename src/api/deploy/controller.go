@@ -257,6 +257,7 @@ func ApproveDeploy(c *gin.Context) {
 	deploy := model.DeployApply{
 		Id:          uint(id),
 		Status:      common.Approve,
+		OperatorId:  c.GetUint(common.ContextUserId),
 		GmtModified: &now,
 	}
 

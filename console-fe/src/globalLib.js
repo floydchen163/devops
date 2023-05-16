@@ -558,4 +558,5 @@ export {
   setParam,
   setParams,
   request,
+  goLogin,
 };

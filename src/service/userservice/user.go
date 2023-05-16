@@ -1,6 +1,7 @@
 package userservice
 
 import (
+	"devops/src/common"
 	"devops/src/model"
 	"devops/src/service"
 )
@@ -22,6 +23,10 @@ func GetUserInfoByName(name string) (*model.User, error) {
 	err := db.Table("user").Where("user_name=?", name).First(&user).Error
 	if err != nil {
 		return nil, err
+	}
+
+	if user == (model.User{}) {
+		return nil, common.OpsError("当前用户不存在！")
 	}
 	return &user, nil
 }

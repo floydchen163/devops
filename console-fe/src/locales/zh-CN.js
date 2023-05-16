@@ -198,6 +198,17 @@ const I18N_CONF = {
     serviceNameLabel: '服务名',
     serviceNamePlaceHolder: '请输入服务名',
   },
+  PasswordReset: {
+    resetPassword: '密码重置',
+    username: '用户名',
+    password: '密码',
+    rePassword: '确认密码',
+    passwordError: '密码不能为空！',
+    passwordPlaceholder: '请输入密码',
+    rePasswordPlaceholder: '请输入确认密码',
+    rePasswordError: '确认密码不能为空!',
+    rePasswordError2: '两次输入密码不一致!',
+  },
 };
 
 export default I18N_CONF;

@@ -200,6 +200,17 @@ const I18N_CONF = {
     serviceNameLabel: 'Service Name',
     serviceNamePlaceHolder: 'Please Input Service Name',
   },
+  PasswordReset: {
+    resetPassword: 'Password Reset',
+    username: 'Username',
+    password: 'Password',
+    rePassword: 'Repeat',
+    passwordPlaceholder: 'Please Enter Password',
+    rePasswordPlaceholder: 'Please Enter Repeat Password',
+    passwordError: 'Password cannot be empty!',
+    rePasswordError: 'Repeat Password cannot be empty!',
+    rePasswordError2: 'Passwords are inconsistent!',
+  },
 };
 
 export default I18N_CONF;

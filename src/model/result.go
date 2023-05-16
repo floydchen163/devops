@@ -26,7 +26,7 @@ type DeployVO struct {
 	Description         string              `json:"description"`
 	Status              common.DeployStatus `json:"status"`
 	StatusShow          string              `json:"statusShow"`
-	OperationId         uint                `json:"operationId"`
+	OperatorId          uint                `json:"operatorId"`
 	PublishTime         *time.Time          `json:"publishTime"`
 	GmtCreate           *time.Time          `json:"gmtCreate"`
 	GmtModified         *time.Time          `json:"gmtModified"`
