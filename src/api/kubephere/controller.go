@@ -4,7 +4,9 @@ import (
 	"devops/src/common"
 	"devops/src/health"
 	"devops/src/kubesphere"
+	"devops/src/logger"
 	"devops/src/model"
+	"devops/src/service/appservice"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
@@ -38,7 +40,6 @@ func GetK8sResources(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(*resources))
 }
 
-
 func GetK8sPods(c *gin.Context) {
 	appName := c.Query("appName")
 	sortBy := c.Query("sortBy")
@@ -62,6 +63,7 @@ func RestartDeploy(c *gin.Context) {
 }
 
 func DeployApp(c *gin.Context) {
+	log := logger.GetInstance()
 	rawData, err := c.GetRawData()
 	if err != nil {
 		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
@@ -86,7 +88,17 @@ func DeployApp(c *gin.Context) {
 
 	appName := deployForm.AppName
 	callback := func(num int) {
-		health.DelayAlarm(appName, num)
+		app, err := appservice.GetAppByName(appName)
+		if err != nil {
+			log.Error("fetch data cause error:" + err.Error())
+			return
+		}
+		serviceName := app.ServiceName
+		if serviceName != "" {
+			health.DelayAlarm(serviceName, num)
+		} else {
+			log.Info("serviceName is empty for:" + appName)
+		}
 	}
 
 	resource, err := kubesphere.DeployApp(appName, deployForm.ImageVersion, replicas, callback)

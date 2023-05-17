@@ -4,8 +4,10 @@ import (
 	"devops/src/common"
 	"devops/src/health"
 	"devops/src/kubesphere"
+	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
+	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
 	"devops/src/service/tagservice"
 	"devops/src/service/userservice"
@@ -310,6 +312,7 @@ func RejectDeploy(c *gin.Context) {
 
 // 发布发布单
 func Deploy(c *gin.Context) {
+	log := logger.GetInstance()
 	val, ok := c.GetQuery("id")
 	if !ok {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
@@ -385,7 +388,17 @@ func Deploy(c *gin.Context) {
 
 	replicas := applyInfo.Replicas
 	callback := func(num int) {
-		health.DelayAlarm(appName, num)
+		app, err:=appservice.GetAppByName(appName)
+		if err != nil {
+			log.Error("fetch data cause error:" + err.Error())
+			return
+		}
+		serviceName := app.ServiceName
+		if serviceName != "" {
+			health.DelayAlarm(serviceName, num)
+		} else {
+			log.Info("serviceName is empty for:" + appName)
+		}
 	}
 
 	resource, err = kubesphere.DeployApp(appName, imageVersion, replicas, callback)

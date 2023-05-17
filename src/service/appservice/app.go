@@ -240,3 +240,18 @@ func GetAppsByNames(appNames []string) ([]App, error) {
 
 	return appList, nil
 }
+
+func GetAppByName(appName string) (*App, error) {
+	var app App
+	db := service.GetPool().Table(AppTab)
+	err := db.Where("app_name = ?", appName).Find(&app).Error
+	if err != nil {
+		return nil, err
+	}
+
+	if app == (App{}) {
+		return nil, common.OpsError("appName:" + appName + "不存在")
+	}
+
+	return &app, nil
+}

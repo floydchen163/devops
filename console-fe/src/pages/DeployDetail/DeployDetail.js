@@ -148,12 +148,16 @@ class DeployDetail extends React.Component {
                                       if (record.status.containerStatuses !== undefined) {
                                           let containerStatus = record.status.containerStatuses[0];
                                           if (containerStatus !== undefined) {
-                                              let startedAt = containerStatus.state.running.startedAt;
-                                              if (startedAt !== undefined) {
-                                                  let now = new Date();
-                                                  let startAtTime = new Date(startedAt);
-                                                  let secs = (now.getTime() - startAtTime.getTime()) / 1000;
-                                                  during = '运行' + parseInt(secs / 3600) + '小时';
+                                              let state = containerStatus.state;
+                                              if (state !== undefined) {
+                                                  let running = state.running;
+                                                  if (running !== undefined) {
+                                                      let startedAt = running.startedAt;
+                                                      let now = new Date();
+                                                      let startAtTime = new Date(startedAt);
+                                                      let secs = (now.getTime() - startAtTime.getTime()) / 1000;
+                                                      during = '运行' + parseInt(secs / 3600) + '小时';
+                                                  }
                                               }
                                           }
                                       }
