@@ -39,7 +39,7 @@ class ScaleAppDialog extends React.Component {
 
     onConfirm = () => {
         const { app } = this.state;
-        let url = '/ops/kubephere/deploy';
+        let url = 'ops/kubephere/deploy';
         request(
             {
                 method: 'POST',

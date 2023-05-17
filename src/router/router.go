@@ -27,11 +27,11 @@ func AddRouter(r *gin.Engine) {
 	rpmAuthorized := baseAuthorized.Group("", user.RpmAuth)
 	adminAuthorized := baseAuthorized.Group("", user.AdminAuth)
 
-	rpmAuthorized.PATCH("/ops/kubephere/restart", kubephere.RestartDeploy)
-	rpmAuthorized.POST("/ops/kubephere/deploy", kubephere.DeployApp)
 	rpmAuthorized.GET("/ops/deploy/approve", deploy.ApproveDeploy)
 	rpmAuthorized.GET("/ops/deploy/reject", deploy.RejectDeploy)
 
+	adminAuthorized.PATCH("/ops/kubephere/restart", kubephere.RestartDeploy)
+	adminAuthorized.POST("/ops/kubephere/deploy", kubephere.DeployApp)
 	adminAuthorized.POST("/ops/user/add", user.AddUser)
 	adminAuthorized.POST("/ops/user/modify", user.ModifyUser)
 	adminAuthorized.GET("/ops/user/delete", user.DelUser)
