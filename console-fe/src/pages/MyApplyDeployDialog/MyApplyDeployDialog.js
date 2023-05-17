@@ -1,5 +1,5 @@
 import React from 'react';
-import { ConfigProvider, Dialog, Form, Input, Select, TimePicker2 } from '@alifd/next';
+import { ConfigProvider, Dialog, Form, Input, Select } from '@alifd/next';
 import { request } from '../../globalLib';
 import PropTypes from 'prop-types';
 

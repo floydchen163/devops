@@ -127,6 +127,7 @@ type ResourceMeta struct {
 	Namespace       string                 `json:"namespace"`
 	ResourceVersion string                 `json:"resourceVersion"`
 	CreateTime      *time.Time             `json:"creationTimestamp"`
+	DeleteTime      *time.Time             `json:"deletionTimestamp"`
 	Labels          map[string]interface{} `json:"labels"`
 	Annotations     map[string]interface{} `json:"annotations"`
 }
@@ -193,6 +194,7 @@ const (
 
 	// 启动
 	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/deployments/%s"
+	LogPathFormat = "%s/api/v1/namespaces/%s/pods/%s/log"
 )
 
 // 登录授权
@@ -337,6 +339,26 @@ func GetResourceInfos(resources, name, labelSelect, page, limit, sortBy string) 
 	}
 
 	return &resourceInfos, nil
+}
+
+func GetPodInfos(appName, sortBy string) (*ResourceInfos, error) {
+	resource, err := GetResourceInfo(common.DefaultDeployments, appName)
+	if err != nil {
+		return nil, err
+	}
+
+	labelSelector := ""
+
+	if len(resource.Metadata.Labels) > 0 {
+		labels := resource.Metadata.Labels
+		for k, v := range labels {
+			labelSelector = labelSelector + k + "=" + v.(string) + ","
+		}
+		size := len([]byte(labelSelector))
+		labelSelector = labelSelector[0 : size-1]
+	}
+
+	return GetResourceInfos(common.DefaultPods, "", labelSelector, "1", "100", sortBy)
 }
 
 func Restart(appName string) (*ResourceInfo, error) {
@@ -617,4 +639,34 @@ func DeployApp(appName, imageVersion string, replicas int64, callback DeployCall
 	}
 
 	return r, nil
+}
+
+func GetPodsLogs(podName, containerName, tailLine, follow string) ([]byte, error) {
+	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
+	url := fmt.Sprintf(LogPathFormat, localConfig.Kubesphere.Url, namespace, podName)
+
+	authToken := GetTokenInstance()
+
+	headers := map[string]string{
+		common.ContentType:   common.ApplicationJson,
+		common.Accept:        common.ApplicationJson,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	data := map[string]string{
+		"container":  containerName,
+		"tailLines":  tailLine,
+		"follow":     follow,
+		"timestamps": "true",
+	}
+
+	requestInfo := common.DefaultRequestInfo{
+		Url:     url,
+		Method:  common.GET,
+		Headers: headers,
+		Data:    data,
+	}
+
+	return requestInfo.DoRequest()
 }

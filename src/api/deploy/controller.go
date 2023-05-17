@@ -417,3 +417,33 @@ func getVersion(imageVersion string) string {
 	}
 	return images[1]
 }
+
+func GetLogs(c *gin.Context) {
+	podName, exists := c.GetQuery("podName")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入Pod名称"))
+		return
+	}
+	containerName, exists := c.GetQuery("containerName")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入容器名称"))
+		return
+	}
+	tailLine, exists := c.GetQuery("tailLine")
+	if !exists {
+		tailLine = "1000"
+	}
+
+	follow, exists := c.GetQuery("follow")
+	if !exists {
+		follow = "false"
+	}
+
+	bytes, err := kubesphere.GetPodsLogs(podName, containerName, tailLine, follow)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(string(bytes)))
+}

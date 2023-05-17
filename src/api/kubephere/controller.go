@@ -38,6 +38,18 @@ func GetK8sResources(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(*resources))
 }
 
+
+func GetK8sPods(c *gin.Context) {
+	appName := c.Query("appName")
+	sortBy := c.Query("sortBy")
+	resources, err := kubesphere.GetPodInfos(appName, sortBy)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(*resources))
+}
+
 //重启应用
 func RestartDeploy(c *gin.Context) {
 	appName := c.Query("appName")

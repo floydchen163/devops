@@ -209,6 +209,19 @@ const I18N_CONF = {
     rePasswordError: '确认密码不能为空!',
     rePasswordError2: '两次输入密码不一致!',
   },
+  DeployDetail: {
+    deployDetailLabel: 'Pod资源',
+    pubNoData: '无数据',
+    columnPodNameLabel: 'Pod名称',
+    columnHostIpLabel: 'Host IP',
+    columnPodIpLabel: 'Pod IP',
+    columnImageLabel: '镜像',
+    columnStatusLabel: '状态',
+    columnHostNameLabel: '节点',
+    operationLabel: '操作',
+    viewLogLabel: '查看日志',
+    columnTimeLabel: '时长',
+  }
 };
 
 export default I18N_CONF;

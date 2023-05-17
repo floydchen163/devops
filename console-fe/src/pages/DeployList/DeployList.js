@@ -147,7 +147,8 @@ class DeployList extends React.Component {
                             });
                             return;
                         }
-                        this.queryDeployList();
+                        // this.queryDeployList();
+                        location.href = '#/deployDetail/' + record.appName;
                     },
 
                     error: res => {
@@ -173,6 +174,14 @@ class DeployList extends React.Component {
     openApplyDeployDialog = () => {
         let deployInfo = {};
         this.applyDeployDialog.current.getInstance().show(deployInfo);
+    }
+
+    getShortImagePath = (image) => {
+        let idx = image.indexOf('/');
+        if (idx != -1) {
+            image = image.substr(idx + 1);
+        }
+        return image;
     }
 
     render() {
@@ -262,8 +271,8 @@ class DeployList extends React.Component {
                                 <Column
                                   title={columnImageVersion}
                                   cell={(value, index, record) => {
-                                      let from = record.currentImageVersion.replace('192.168.10.31/', '');
-                                      let to = record.imageVersion.replace('192.168.10.31/', '');
+                                      let from = this.getShortImagePath(record.currentImageVersion);
+                                      let to = this.getShortImagePath(record.imageVersion);
                                       return (
                                           <div>
                                               {from}

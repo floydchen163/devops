@@ -73,7 +73,7 @@ class Deployments extends React.Component {
                 this.setState({
                     dataSource: [],
                     total: 0,
-                    currentPage: 0,
+                    currentPage: 1,
                 }),
         });
     }
@@ -83,6 +83,7 @@ class Deployments extends React.Component {
     }
 
     viewApp = (record) => {
+        location.href = '#/deployDetail/' + record.metadata.name;
     }
 
     applyDeployApp = (record) => {

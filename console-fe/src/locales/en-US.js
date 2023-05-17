@@ -211,6 +211,19 @@ const I18N_CONF = {
     rePasswordError: 'Repeat Password cannot be empty!',
     rePasswordError2: 'Passwords are inconsistent!',
   },
+  DeployDetail: {
+    deployDetailLabel: 'Pod Resource',
+    pubNoData: 'No Data',
+    columnPodNameLabel: 'Pod Name',
+    columnHostIpLabel: 'Host IP',
+    columnPodIpLabel: 'Pod IP',
+    columnImageLabel: 'Image',
+    columnStatusLabel: 'Status',
+    columnHostNameLabel: 'Node Name',
+    operationLabel: 'Operation',
+    viewLogLabel: 'View Log',
+    columnTimeLabel: 'During',
+  }
 };
 
 export default I18N_CONF;

@@ -11,7 +11,7 @@ mysql:
   address: 192.168.10.11:3306
   user: root
   password: Lenovo@@7788
-  dbName: pay
+  dbName: devops2
 harbor:
   url: http://harbor.lyzh.com
   user: admin

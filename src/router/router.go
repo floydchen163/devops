@@ -48,9 +48,11 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.POST("/ops/user/changePassword", user.ChangePassword)
 	baseAuthorized.GET("/ops/harbor/appInfo", harbor.GetAppInfo)
 	baseAuthorized.GET("/ops/kubephere/resources", kubephere.GetK8sResources)
+	baseAuthorized.GET("/ops/kubephere/pods", kubephere.GetK8sPods)
 	baseAuthorized.POST("/ops/deploy/apply", deploy.Apply)
 	baseAuthorized.POST("/ops/deploy/list", deploy.SearchDeploys)
 	baseAuthorized.POST("/ops/deploy/approveSearch", deploy.ApproveSearch)
 	baseAuthorized.GET("/ops/deploy/close", deploy.CloseDeploy)
 	baseAuthorized.GET("/ops/deploy/deploy", deploy.Deploy)
+	baseAuthorized.GET("/ops/kubephere/log", deploy.GetLogs)
 }

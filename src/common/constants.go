@@ -17,6 +17,7 @@ const (
 	ContextRoleId      = "roleId"
 	ContextRoleName    = "roleName"
 	DefaultDeployments = "deployments"
+	DefaultPods        = "pods"
 	DefaultOnePageSize = "2000"
 	DefaultTimeFormat  = "2006-01-02 15:04:05"
 	BootstrapPath      = "./bootstrap.yml"
