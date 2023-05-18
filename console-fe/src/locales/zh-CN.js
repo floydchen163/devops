@@ -221,7 +221,16 @@ const I18N_CONF = {
     operationLabel: '操作',
     viewLogLabel: '查看日志',
     columnTimeLabel: '时长',
-  }
+  },
+  RejectDialog: {
+    rejectTitleLabel: '拒绝提示',
+    rejectReasonLabel: '拒绝理由',
+  },
+  ViewDeployDialog: {
+    viewTitleLabel: '发布信息',
+    deployDescLabel: '发布备注',
+    rejectReasonLabel: '拒绝理由',
+  },
 };
 
 export default I18N_CONF;

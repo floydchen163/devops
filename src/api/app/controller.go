@@ -1,6 +1,7 @@
 package app
 
 import (
+	"database/sql"
 	"devops/src/common"
 	"devops/src/model"
 	"devops/src/service/appservice"
@@ -50,28 +51,40 @@ func Modify(c *gin.Context) {
 		return
 	}
 
-	var app appservice.App
-	err = json.Unmarshal(rawData, &app)
+	var appVO model.AppVO
+	err = json.Unmarshal(rawData, &appVO)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
 		return
 	}
 
-	id := app.Id
+	id := appVO.Id
 	if id <= 0 {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入应用ID"))
 		return
 	}
 
-	serviceLineId := app.ServiceLineId
+	serviceLineId := appVO.ServiceLineId
 	if serviceLineId <= 0 {
 		c.JSON(http.StatusOK, common.DefaultFail("请选择业务线"))
 		return
 	}
 
 	now := time.Now()
-	app.GmtCreate = nil
-	app.GmtModified = &now
+	serviceName := appVO.ServiceName
+	var nullServiceName sql.NullString
+	if serviceName != "" {
+		nullServiceName.Valid = true
+		nullServiceName.String = serviceName
+	}
+
+	app := appservice.App{
+		Id:            appVO.Id,
+		GmtModified:   &now,
+		ServiceName:   nullServiceName,
+		ServiceLineId: appVO.ServiceLineId,
+		GmtCreate:     nil,
+	}
 
 	success, err := appservice.ModifyApp(&app)
 	if err != nil {

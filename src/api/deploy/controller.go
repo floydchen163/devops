@@ -1,6 +1,7 @@
 package deploy
 
 import (
+	"database/sql"
 	"devops/src/common"
 	"devops/src/health"
 	"devops/src/kubesphere"
@@ -273,9 +274,15 @@ func ApproveDeploy(c *gin.Context) {
 
 // 拒绝
 func RejectDeploy(c *gin.Context) {
-	val, ok := c.GetQuery("id")
-	if !ok {
+	val, exists := c.GetQuery("id")
+	if !exists {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	reason, exists := c.GetQuery("rejectReason")
+	if !exists || reason == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入拒绝理由"))
 		return
 	}
 
@@ -296,9 +303,14 @@ func RejectDeploy(c *gin.Context) {
 	}
 
 	now := time.Now()
+	var rejectReason = sql.NullString{
+		Valid:  true,
+		String: reason,
+	}
 	deploy := model.DeployApply{
 		Id:          uint(id),
 		Status:      common.Reject,
+		RejectReason: rejectReason,
 		GmtModified: &now,
 	}
 
@@ -393,7 +405,7 @@ func Deploy(c *gin.Context) {
 			log.Error("fetch data cause error:" + err.Error())
 			return
 		}
-		serviceName := app.ServiceName
+		serviceName := app.GetServiceName()
 		if serviceName != "" {
 			health.DelayAlarm(serviceName, num)
 		} else {

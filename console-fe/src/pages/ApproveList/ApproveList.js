@@ -15,6 +15,8 @@ import {
     Dialog,
     ConfigProvider, Select,
 } from '@alifd/next';
+import RejectDialog from '../RejectDialog';
+import ViewDeployDialog from '../ViewDeployDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -41,6 +43,8 @@ class ApproveList extends React.Component {
             dataSource: [],
         };
         this.field = new Field(this);
+        this.rejectDialog = React.createRef();
+        this.viewDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -131,47 +135,16 @@ class ApproveList extends React.Component {
     }
 
     rejectRecord = record => {
-        const { recordPrompt, rejectContentPrompt } = this.props.locale;
         let id = record.id;
-        const params = [
-            `id=${id}`,
-        ];
-        Dialog.confirm({
-            title: recordPrompt,
-            content: rejectContentPrompt,
-
-            onOk: () => {
-                request({
-                    method: 'GET',
-                    url: `ops/deploy/reject?${params.join('&')}`,
-                    success: res => {
-                        if (!res.success) {
-                            Dialog.error({
-                                title: '错误提示',
-                                content: res.msg,
-                            });
-                            return;
-                        }
-                        this.queryDeployList();
-                    },
-
-                    error: res => {
-                        Dialog.error({
-                            title: '错误提示',
-                            content: res.msg,
-                        });
-                    }
-                });
-            }
-        });
+        this.rejectDialog.current.getInstance().show(id);
     }
 
     viewRecord = record => {
-        let desc = record.description;
-        Dialog.notice({
-            title: '发布备注',
-            content: desc,
-        });
+        let deployInfo = {};
+        deployInfo.id = record.id;
+        deployInfo.description = record.description;
+        deployInfo.rejectReason = record.rejectReason;
+        this.viewDialog.current.getInstance().show(deployInfo);
     }
 
     render() {
@@ -195,7 +168,7 @@ class ApproveList extends React.Component {
             columnApplyName,
         } = locale;
 
-        const { appNameInput, statusInput } = this.state;
+        const { appNameInput, statusInput, currentPage } = this.state;
         const { init, getValue } = this.field;
         this.init = init;
         this.getValue = getValue;
@@ -369,6 +342,13 @@ class ApproveList extends React.Component {
                         </div>
                     )}
                 </Loading>
+                <RejectDialog
+                  ref={this.rejectDialog}
+                  queryDeployList={() => this.setState({ currentPage }, () => this.queryDeployList())}
+                />
+                <ViewDeployDialog
+                  ref={this.viewDialog}
+                />
             </div>
         );
     }

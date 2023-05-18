@@ -1,6 +1,7 @@
 package model
 
 import (
+	"database/sql"
 	"devops/src/common"
 	"encoding/base64"
 	"fmt"
@@ -163,6 +164,7 @@ type DeployApply struct {
 	Status           common.DeployStatus `gorm:"type:tinyint(2)"`
 	OperatorId       uint                `gorm:"type:bigint(20)"`
 	PublishTime      *time.Time          `gorm:"type:datetime null"`
+	RejectReason     sql.NullString      `gorm:"type:text"`
 	GmtCreate        *time.Time          `gorm:"type:datetime not null"`
 	GmtModified      *time.Time          `gorm:"type:datetime not null"`
 }

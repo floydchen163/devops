@@ -172,6 +172,12 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 		if exist {
 			showName = user.GetNickName()
 		}
+
+		rejectReason := item.RejectReason
+		reason := ""
+		if rejectReason.Valid {
+			reason = rejectReason.String
+		}
 		deploy := model.DeployVO{
 			Id:                  item.Id,
 			AppName:             item.AppName,
@@ -189,6 +195,7 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 			CurrentImageVersion: item.FromImageVersion,
 			LastModified:        item.GmtModified.Format(common.DefaultTimeFormat),
 			ApplyName:           showName,
+			RejectReason:        reason,
 		}
 		resultList = append(resultList, deploy)
 	}

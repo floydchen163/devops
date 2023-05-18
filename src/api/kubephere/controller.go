@@ -93,7 +93,7 @@ func DeployApp(c *gin.Context) {
 			log.Error("fetch data cause error:" + err.Error())
 			return
 		}
-		serviceName := app.ServiceName
+		serviceName := app.GetServiceName()
 		if serviceName != "" {
 			health.DelayAlarm(serviceName, num)
 		} else {

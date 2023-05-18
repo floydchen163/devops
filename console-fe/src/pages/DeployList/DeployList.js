@@ -16,6 +16,7 @@ import {
     ConfigProvider, Select,
 } from '@alifd/next';
 import MyApplyDeployDialog from '../MyApplyDeployDialog';
+import ViewDeployDialog from '../ViewDeployDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -43,6 +44,7 @@ class DeployList extends React.Component {
         };
         this.field = new Field(this);
         this.applyDeployDialog = React.createRef();
+        this.viewDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -165,10 +167,11 @@ class DeployList extends React.Component {
 
     viewRecord = record => {
         let desc = record.description;
-        Dialog.notice({
-            title: '发布备注',
-            content: desc,
-        });
+        let deployInfo = {};
+        deployInfo.description = record.description;
+        deployInfo.id = record.id;
+        deployInfo.rejectReason = record.rejectReason;
+        this.viewDialog.current.getInstance().show(deployInfo);
     }
 
     openApplyDeployDialog = () => {
@@ -403,6 +406,7 @@ class DeployList extends React.Component {
                   ref={this.applyDeployDialog}
                   queryDeployList={() => this.setState({ currentPage: 1 }, () => this.queryDeployList())}
                 />
+                <ViewDeployDialog ref={this.viewDialog} />
             </div>
         );
     }

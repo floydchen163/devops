@@ -223,7 +223,16 @@ const I18N_CONF = {
     operationLabel: 'Operation',
     viewLogLabel: 'View Log',
     columnTimeLabel: 'During',
-  }
+  },
+  RejectDialog: {
+    rejectTitleLabel: 'Reject Tip',
+    rejectReasonLabel: 'Reject Reason',
+  },
+  ViewDeployDialog: {
+    viewTitleLabel: 'Deploy Info',
+    deployDescLabel: 'Deploy Remark',
+    rejectReasonLabel: 'Reject Reason',
+  },
 };
 
 export default I18N_CONF;

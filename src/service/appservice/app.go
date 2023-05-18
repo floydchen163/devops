@@ -190,7 +190,7 @@ func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) 
 		vo := model.AppVO{
 			Id:            app.Id,
 			AppName:       app.AppName,
-			ServiceName:   app.ServiceName,
+			ServiceName:   app.GetServiceName(),
 			ServiceLineId: app.ServiceLineId,
 			GmtCreate:     app.GmtCreate.Format(common.DefaultTimeFormat),
 			GmtModified:   app.GmtModified.Format(common.DefaultTimeFormat),

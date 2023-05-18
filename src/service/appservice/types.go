@@ -1,13 +1,24 @@
 package appservice
 
-import "time"
+import (
+	"database/sql"
+	"time"
+)
 
 type App struct {
-	Id            uint       `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
-	AppName       string     `gorm:"type:varchar(100) not null" json:"appName"`
-	ImagePath     string     `gorm:"type:varchar(200) null" json:"imagePath"`
-	ServiceLineId uint       `gorm:"type:bigint(20)" json:"serviceLineId"`
-	ServiceName   string     `gorm:"type:varchar(60)" json:"serviceName"`
-	GmtCreate     *time.Time `gorm:"type:datetime not null" json:"gmtCreate"`
-	GmtModified   *time.Time `gorm:"type:datetime not null" json:"gmtModified"`
+	Id            uint           `gorm:"primary_key;AUTO_INCREMENT" json:"id"`
+	AppName       string         `gorm:"type:varchar(100) not null" json:"appName"`
+	ImagePath     string         `gorm:"type:varchar(200) null" json:"imagePath"`
+	ServiceLineId uint           `gorm:"type:bigint(20)" json:"serviceLineId"`
+	ServiceName   sql.NullString `gorm:"type:varchar(60)" json:"serviceName"`
+	GmtCreate     *time.Time     `gorm:"type:datetime not null" json:"gmtCreate"`
+	GmtModified   *time.Time     `gorm:"type:datetime not null" json:"gmtModified"`
+}
+
+func (a *App) GetServiceName() string {
+	sn := a.ServiceName
+	if sn.Valid {
+		return sn.String
+	}
+	return ""
 }
