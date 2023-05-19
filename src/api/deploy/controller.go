@@ -308,10 +308,10 @@ func RejectDeploy(c *gin.Context) {
 		String: reason,
 	}
 	deploy := model.DeployApply{
-		Id:          uint(id),
-		Status:      common.Reject,
+		Id:           uint(id),
+		Status:       common.Reject,
 		RejectReason: rejectReason,
-		GmtModified: &now,
+		GmtModified:  &now,
 	}
 
 	success, err := deployservice.ModifyDeployInfo(&deploy)
@@ -400,7 +400,7 @@ func Deploy(c *gin.Context) {
 
 	replicas := applyInfo.Replicas
 	callback := func(num int) {
-		app, err:=appservice.GetAppByName(appName)
+		app, err := appservice.GetAppByName(appName)
 		if err != nil {
 			log.Error("fetch data cause error:" + err.Error())
 			return

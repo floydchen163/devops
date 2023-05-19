@@ -658,7 +658,7 @@ func GetPodsLogs(podName, containerName, tailLine, follow string) ([]byte, error
 		"container":  containerName,
 		"tailLines":  tailLine,
 		"follow":     follow,
-		"timestamps": "true",
+		"timestamps": "false",
 	}
 
 	requestInfo := common.DefaultRequestInfo{

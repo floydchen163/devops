@@ -2,6 +2,7 @@ import React from 'react';
 import { ConfigProvider, Dialog, Form, Input, Message, Icon, Button } from '@alifd/next';
 import { request } from '../../globalLib';
 import PropTypes from 'prop-types';
+import './DeployLogDialog.scss';
 
 @ConfigProvider.config
 class DeployLogDialog extends React.Component {
@@ -107,6 +108,7 @@ class DeployLogDialog extends React.Component {
                           multiple
                           rows={24}
                           value={logs}
+                          disabled
                         />
                     </Form.Item>
                 </Form>
