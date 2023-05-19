@@ -44,6 +44,17 @@ class DeployLogDialog extends React.Component {
                 }
 
                 let msg = res.data;
+                msg = msg.replaceAll('\u001b[0;39m', '')
+                    .replaceAll('\u001b[31m', '')
+                    .replaceAll('\u001b[32m', '')
+                    .replaceAll('\u001b[33m', '')
+                    .replaceAll('\u001b[34m', '')
+                    .replaceAll('\u001b[35m', '')
+                    .replaceAll('\u001b[36m', '')
+                    .replaceAll('\u001b[37m', '')
+                    .replaceAll('\u001b[38m', '')
+                    .replaceAll('\u001b[39m', '');
+
                 this.setState({ logs: msg, dialogVisible: true });
             },
             error: (res) => {
