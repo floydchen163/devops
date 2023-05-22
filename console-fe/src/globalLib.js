@@ -520,17 +520,16 @@ const request = (function(_global) {
         },
       })
     ).then(
-      success => {},
+      success => {
+
+      },
       error => {
         // 处理403 forbidden
         const { status, responseJSON = {} } = error || {};
         if (responseJSON.message) {
           Message.error(responseJSON.message);
         }
-        if (
-          [401, 403].includes(status) &&
-          ['unknown user!', 'token invalid', 'token expired!'].includes(responseJSON.message)
-        ) {
+        if ([401, 403].includes(status)) {
           goLogin();
         }
         return error;

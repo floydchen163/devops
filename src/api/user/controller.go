@@ -23,7 +23,7 @@ import (
 func AdminAuth(ctx *gin.Context) {
 	roleName := ctx.GetString(common.ContextRoleName)
 	if common.DefaultAdmin != roleName {
-		ctx.AbortWithStatusJSON(http.StatusOK, common.DefaultFail("您无权操作该功能"))
+		ctx.AbortWithStatusJSON(http.StatusUnauthorized, common.DefaultFail("您无权操作该功能"))
 		return
 	}
 
@@ -33,7 +33,7 @@ func AdminAuth(ctx *gin.Context) {
 func RpmAuth(ctx *gin.Context) {
 	roleName := ctx.GetString(common.ContextRoleName)
 	if common.DefaultOps == roleName {
-		ctx.AbortWithStatusJSON(http.StatusOK, common.DefaultFail("您无权操作该功能"))
+		ctx.AbortWithStatusJSON(http.StatusUnauthorized, common.DefaultFail("您无权操作该功能"))
 		return
 	}
 
@@ -45,46 +45,46 @@ func BasicAuth(c *gin.Context) {
 	log := logger.GetInstance()
 	authInfo := c.Request.Header.Get(common.AUTHORIZATION)
 	if authInfo == "" {
-		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
 		return
 	}
 
 	account, err := model.DecodeAuthorization(authInfo)
 	if err != nil {
 		log.Error("decrypt auth info cause error:" + err.Error())
-		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
 		return
 	}
 
 	user, err := userservice.GetUserInfoByName(account.UserName)
 	if err != nil {
 		log.Error("get user info cause error:" + err.Error())
-		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
 		return
 	}
 
 	if user == nil {
 		log.Error("get user info for " + account.UserName + " not found")
-		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
 		return
 	}
 
 	password := account.Password
 	dbPassword := user.Password
 	if password != dbPassword {
-		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth fails"))
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
 		return
 	}
 
 	role, err := roleservice.GetRoleInfoByUserId(user.Id)
 	if err != nil {
-		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, err.Error()))
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, err.Error()))
 		return
 	}
 
 	if role == nil {
 		log.Error("get user role for " + account.UserName + " not found")
-		c.AbortWithStatusJSON(http.StatusOK, common.FailsInfo(401, "auth role not find"))
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth role not find"))
 		return
 	}
 
