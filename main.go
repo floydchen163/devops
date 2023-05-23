@@ -7,6 +7,7 @@ import (
 	"devops/src/router"
 	"devops/src/service/appservice"
 	"fmt"
+	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"io"
 	"net/http"
@@ -46,6 +47,8 @@ func main() {
 	}
 
 	r.Use(gin.LoggerWithConfig(logConfig))
+	// 进行压缩
+	r.Use(gzip.Gzip(gzip.DefaultCompression))
 	router.AddRouter(r)
 	address := fmt.Sprintf(":%s", config.Service.Port)
 	server := &http.Server{
