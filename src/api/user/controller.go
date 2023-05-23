@@ -91,6 +91,7 @@ func BasicAuth(c *gin.Context) {
 	c.Set(common.ContextUserId, user.Id)
 	c.Set(common.ContextRoleId, role.Id)
 	c.Set(common.ContextRoleName, role.RoleName)
+	c.Next()
 }
 
 // 登录
