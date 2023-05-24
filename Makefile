@@ -12,7 +12,7 @@ clean:
 build-front:
 	cd console-fe && yarn build && cd ..
 
-build-linux: setup build-front
+build-linux: setup
 	${BUILD_ENV} GOARCH=amd64 GOOS=linux go build -o build/linux/${BIN_NAME} main.go
 	cp -rf dist build/linux
 	cp -r bootstrap.yml build/linux
