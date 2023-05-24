@@ -11,6 +11,7 @@ type App struct {
 	ImagePath     string         `gorm:"type:varchar(200) null" json:"imagePath"`
 	ServiceLineId uint           `gorm:"type:bigint(20)" json:"serviceLineId"`
 	ServiceName   sql.NullString `gorm:"type:varchar(60)" json:"serviceName"`
+	ImgVersion    sql.NullString `gorm:"type:varchar(100)" json:"imgVersion"`
 	GmtCreate     *time.Time     `gorm:"type:datetime not null" json:"gmtCreate"`
 	GmtModified   *time.Time     `gorm:"type:datetime not null" json:"gmtModified"`
 }

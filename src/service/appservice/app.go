@@ -1,6 +1,7 @@
 package appservice
 
 import (
+	"database/sql"
 	"devops/src/common"
 	"devops/src/kubesphere"
 	"devops/src/model"
@@ -50,9 +51,11 @@ func doSyncApp() error {
 		}
 
 		imagePath := ""
+		imgVersion := ""
 		di := e.GetDeployInfo()
 		if di != nil {
 			imagePath = di.GetImagePath()
+			imgVersion = di.GetImgVersion()
 		}
 
 		dbApp, exists := dbAppMap[appName]
@@ -65,11 +68,17 @@ func doSyncApp() error {
 			}
 			addList = append(addList, app)
 		} else {
+			imgVersionNull := sql.NullString{
+				Valid:  imgVersion != "",
+				String: imgVersion,
+			}
+
 			app := App{
 				Id:            dbApp.Id,
 				AppName:       dbApp.AppName,
 				ServiceLineId: dbApp.ServiceLineId,
 				ImagePath:     imagePath,
+				ImgVersion:    imgVersionNull,
 				GmtCreate:     &now,
 				GmtModified:   &now,
 			}
@@ -141,7 +150,7 @@ func UpdateApps(apps []App) (bool, error) {
 
 	err := db.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"image_path", "gmt_modified"}),
+		DoUpdates: clause.AssignmentColumns([]string{"image_path", "img_version", "gmt_modified"}),
 	}).Create(&apps).Error
 
 	if err != nil {

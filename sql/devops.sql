@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS `app` (
   `image_path` VARCHAR(200) NULL COMMENT '镜像地址',
   `service_line_id` BIGINT(20) NULL COMMENT '业务线id',
   `service_name` VARCHAR(60) NULL COMMENT '对应nacos服务名称',
+  `img_version`  VARCHAR(100) NULL COMMENT '对应镜像版本',
   `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),

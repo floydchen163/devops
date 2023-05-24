@@ -35,6 +35,19 @@ func (d *K8sDeployInfo) GetImagePath() string {
 	return result
 }
 
+func (d *K8sDeployInfo) GetImgVersion() string {
+	imageVersion := d.ImageVersion
+	if imageVersion == "" {
+		return ""
+	}
+	a := strings.Split(d.ImageVersion, ":")
+	if len(a) < 2 {
+		return ""
+	}
+
+	return a[1]
+}
+
 type OAuthToken struct {
 	AccessToken  string `json:"access_token"`
 	TokenType    string `json:"token_type"`
