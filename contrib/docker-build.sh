@@ -16,7 +16,7 @@ curl -sNH "PRIVATE-TOKEN: 2Vc6m4zxuzhiswymsR27" "http://gitlab.lyzh.com/api/v4/p
 cd ${BASEDIR}/../
 
 make all
-docker build -t 192.168.10.31/${PROFILE}/devops:${BUILD_BRANCH} -f ${BASEDIR}/Dockerfile
+docker build -t 192.168.10.31/${PROFILE}/devops:${BUILD_BRANCH} -f ${BASEDIR}/Dockerfile .
 
 source ${BASEDIR}/cci.sh
 login_to_harbor

@@ -14,4 +14,4 @@ COPY ../build/linux/devops /devops
 COPY startup.sh /devops
 
 RUN chmod a+x /devops/startup.sh
-CMD["/devops/startup.sh"]
+ENTRYPOINT ["/bin/bash","-c", "exec /devops/startup.sh"]
