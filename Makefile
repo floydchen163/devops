@@ -1,6 +1,6 @@
 BUILD_ENV := CGO_ENABLED=0
 BUILD=`date +%FT%T%z`
-BIN_NAME="devops"
+BIN_NAME=devops
 
 setup:
 	mkdir -p build/linux
