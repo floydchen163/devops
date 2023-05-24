@@ -9,4 +9,4 @@ ADD ./build/linux/devops /devops
 ADD contrib/startup.sh /devops
 
 RUN chmod a+x /devops/startup.sh
-ENTRYPOINT ["/bin/bash","-c", "/devops/startup.sh"]
+ENTRYPOINT ["/bin/bash","-c", "exec /devops/startup.sh"]
