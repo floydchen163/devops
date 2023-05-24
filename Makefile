@@ -12,6 +12,9 @@ clean:
 build-front:
 	cd console-fe && yarn build && cd ..
 
+setup:
+	go mod tidy
+
 build-linux: setup
 	${BUILD_ENV} GOARCH=amd64 GOOS=linux go build -o build/linux/${BIN_NAME} main.go
 	cp -rf dist build/linux
