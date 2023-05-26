@@ -177,6 +177,7 @@ func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) 
 	}
 
 	var appList []App
+	db.Order("id desc")
 	err = db.Scopes(service.PaginateHandler(&paginate)).Find(&appList).Error
 	if err != nil {
 		return nil, err
