@@ -302,15 +302,19 @@ func RejectDeploy(c *gin.Context) {
 		return
 	}
 
+	userId := c.GetUint(common.ContextUserId)
+
 	now := time.Now()
 	var rejectReason = sql.NullString{
 		Valid:  true,
 		String: reason,
 	}
+
 	deploy := model.DeployApply{
 		Id:           uint(id),
 		Status:       common.Reject,
 		RejectReason: rejectReason,
+		OperatorId:   userId,
 		GmtModified:  &now,
 	}
 
