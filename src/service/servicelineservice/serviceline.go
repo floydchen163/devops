@@ -96,6 +96,7 @@ func SearchServiceLines(name string, pageNo, pageSize int) (*common.Paginate, er
 	}
 
 	var serviceLineList []ServiceLine
+	db.Order("id desc")
 	err = db.Scopes(service.PaginateHandler(&paginate)).Find(&serviceLineList).Error
 	if err != nil {
 		return nil, err
