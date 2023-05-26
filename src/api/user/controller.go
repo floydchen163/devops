@@ -340,6 +340,7 @@ func ListUser(c *gin.Context) {
 		PageSize: pageSize,
 	}
 
+	db.Order("id desc")
 	db.Scopes(service.PaginateHandler(&paginate)).Find(&users)
 	if len(users) <= 0 {
 		paginate.SetList(users)
