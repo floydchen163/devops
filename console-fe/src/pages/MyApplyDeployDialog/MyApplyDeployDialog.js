@@ -46,7 +46,8 @@ class MyApplyDeployDialog extends React.Component {
     }
 
     show(_deployInfo = {}) {
-        this.setState({ deployInfo: {}, dialogVisible: true, errors: {}, imageVersions: [] });
+        let deployInfo = _deployInfo;
+        this.setState({ deployInfo, dialogVisible: true, errors: {}, imageVersions: [] });
     }
 
     getFormItemLayout = () => ({

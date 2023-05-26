@@ -524,6 +524,19 @@ func ModifyUser(c *gin.Context) {
 
 func ListApp(c *gin.Context) {
 	userId := c.GetUint(common.ContextUserId)
+	roleName := c.GetString(common.ContextRoleName)
+
+	// 管理员，显示全部
+	if roleName == common.DefaultAdmin {
+		apps, err := appservice.GetAllApp()
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+		c.JSON(http.StatusOK, common.SuccessData(apps))
+		return
+	}
+
 	serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))

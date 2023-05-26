@@ -133,6 +133,7 @@ const I18N_CONF = {
     deployRecordPrompt: '发布单',
     deployContentPrompt: '您确认发布该发布单？',
     create: '创建',
+    columnApprovalName: '审批人',
   },
   ApproveList: {
     appNameLabel: '应用名：',
@@ -154,6 +155,7 @@ const I18N_CONF = {
     columnStatusLabel: '状态',
     columnUpdateTime: '更新时间',
     columnApplyName: '申请人',
+    columnApprovalName: '审批人',
   },
   LineList: {
     lineManager: '业务线管理',

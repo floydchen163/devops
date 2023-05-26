@@ -166,6 +166,7 @@ class ApproveList extends React.Component {
             columnStatusLabel,
             columnUpdateTime,
             columnApplyName,
+            columnApprovalName,
         } = locale;
 
         const { appNameInput, statusInput, currentPage } = this.state;
@@ -266,6 +267,7 @@ class ApproveList extends React.Component {
                                 />
 
                                 <Column title={columnApplyName} dataIndex="applyName" />
+                                <Column title={columnApprovalName} dataIndex="approvalName" />
                                 <Column
                                   title={columnStatusLabel}
                                   cell={(value, index, record) => {

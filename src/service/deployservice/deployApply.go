@@ -155,7 +155,12 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 
 	var userIds []uint
 	for _, item := range deployList {
-		userIds = append(userIds, item.ApplyId)
+		applyId := item.ApplyId
+		userIds = append(userIds, applyId)
+		approvalId := item.OperatorId
+		if approvalId != 0 {
+			userIds = append(userIds, approvalId)
+		}
 	}
 
 	users, err := userservice.GetUserList(userIds)
@@ -171,6 +176,14 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 		var showName = ""
 		if exist {
 			showName = user.GetNickName()
+		}
+
+		var approvalName = ""
+		if item.OperatorId != 0 {
+			operater, exist := userMap[item.OperatorId]
+			if exist {
+				approvalName = operater.GetNickName()
+			}
 		}
 
 		rejectReason := item.RejectReason
@@ -196,6 +209,7 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 			LastModified:        item.GmtModified.Format(common.DefaultTimeFormat),
 			ApplyName:           showName,
 			RejectReason:        reason,
+			ApprovalName:        approvalName,
 		}
 		resultList = append(resultList, deploy)
 	}

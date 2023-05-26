@@ -33,6 +33,7 @@ type DeployVO struct {
 	GmtModified         *time.Time          `json:"gmtModified"`
 	LastModified        string              `json:"lastModified"`
 	ApplyName           string              `json:"applyName"`
+	ApprovalName        string              `json:"approvalName"`
 }
 
 type ServiceLineVO struct {

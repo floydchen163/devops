@@ -176,6 +176,7 @@ class DeployList extends React.Component {
 
     openApplyDeployDialog = () => {
         let deployInfo = {};
+        deployInfo.replicas = '-1';
         this.applyDeployDialog.current.getInstance().show(deployInfo);
     }
 
@@ -208,6 +209,7 @@ class DeployList extends React.Component {
             columnStatusLabel,
             columnUpdateTime,
             columnApplyName,
+            columnApprovalName,
             create,
         } = locale;
 
@@ -315,6 +317,7 @@ class DeployList extends React.Component {
                                 />
 
                                 <Column title={columnApplyName} dataIndex="applyName" />
+                                <Column title={columnApprovalName} dataIndex="approvalName" />
                                 <Column
                                   title={columnStatusLabel}
                                   cell={(value, index, record) => {

@@ -132,6 +132,7 @@ const I18N_CONF = {
     deployRecordPrompt: 'Deploy Confirm',
     deployContentPrompt: 'You Confirm Deploy This？',
     create: 'Create',
+    columnApprovalName: 'Approval Name',
   },
   ApproveList: {
     appNameLabel: 'App Name:',
@@ -156,6 +157,7 @@ const I18N_CONF = {
     columnApplyName: 'Apply Name',
     agreeLabel: 'Agree',
     rejectLabel: 'Reject',
+    columnApprovalName: 'Approval Name',
   },
   LineList: {
     lineManager: 'Service Line Manager',
