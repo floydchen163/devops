@@ -9,11 +9,10 @@ import (
 )
 
 type LocalConfig struct {
-	//Nacos       Nacos       `yaml:"nacos"`
-	//Application Application `yaml:"application"`
-	Service     Service     `yaml:"service"`
-	Kubesphere  Kubesphere  `yaml:"kubesphere"`
-	Health      Health      `yaml:"health"`
+	Service    Service    `yaml:"service"`
+	Kubesphere Kubesphere `yaml:"kubesphere"`
+	Health     Health     `yaml:"health"`
+	Ding       Ding       `yaml:"ding"`
 }
 
 type Kubesphere struct {
@@ -35,9 +34,9 @@ type Health struct {
 	Url string `yaml:"url"`
 }
 
-//type Application struct {
-//	Name string `yaml:"name"`
-//}
+type Ding struct {
+	Tokens []string `yaml:"tokens"`
+}
 
 type Service struct {
 	Port string `yaml:"port"`

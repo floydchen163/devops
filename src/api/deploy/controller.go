@@ -10,10 +10,12 @@ import (
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
+	"devops/src/service/noticeservice"
 	"devops/src/service/tagservice"
 	"devops/src/service/userservice"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
+	"math/rand"
 	"net/http"
 	"strconv"
 	"strings"
@@ -22,6 +24,7 @@ import (
 
 // 申请发布单
 func Apply(c *gin.Context) {
+	config := model.GetLocalConfigInstance()
 	rawData, err := c.GetRawData()
 	if err != nil {
 		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
@@ -107,6 +110,21 @@ func Apply(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
+	}
+
+	uu, err := userservice.GetUserInfoById(userId)
+	if err == nil {
+		tokens := config.Ding.Tokens
+		token := tokens[rand.Intn(len(tokens))]
+		nn := uu.GetNickName()
+		msgContent := deployApply.GetApplyMsg(nn)
+		msgVO := noticeservice.MsgVO{
+			Title: "健康检查-发布",
+			Msg:   msgContent,
+			Token: token,
+		}
+
+		noticeservice.AddMsg(msgVO)
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(success))
@@ -234,6 +252,7 @@ func ApproveSearch(c *gin.Context) {
 
 // 同意
 func ApproveDeploy(c *gin.Context) {
+	config := model.GetLocalConfigInstance()
 	val, ok := c.GetQuery("id")
 	if !ok {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
@@ -268,6 +287,21 @@ func ApproveDeploy(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
+	}
+
+	uu, err := userservice.GetUserInfoById(c.GetUint(common.ContextUserId))
+	if err == nil {
+		applyInfo.GmtModified = &now
+		tokens := config.Ding.Tokens
+		token := tokens[rand.Intn(len(tokens))]
+		msgContent := applyInfo.GetApprovalMsg(uu.GetNickName())
+		msgVO := noticeservice.MsgVO{
+			Title: "健康检查-发布",
+			Msg:   msgContent,
+			Token: token,
+		}
+
+		noticeservice.AddMsg(msgVO)
 	}
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }

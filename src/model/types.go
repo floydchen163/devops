@@ -169,6 +169,72 @@ type DeployApply struct {
 	GmtModified      *time.Time          `gorm:"type:datetime not null"`
 }
 
+func (d *DeployApply) GetApprovalMsg(approval string) string {
+	fromImage := d.FromImageVersion
+	idx := strings.Index(fromImage, "/")
+	if idx != -1 {
+		fromImage = fromImage[idx+1:]
+	}
+
+	toImage := d.ImageVersion
+	idx = strings.Index(toImage, "/")
+	if idx != -1 {
+		toImage = toImage[idx+1:]
+	}
+	var st strings.Builder
+	st.WriteString("## 发布审批信息")
+	st.WriteString("\r\n")
+	st.WriteString("#### 应用名称：")
+	st.WriteString(d.AppName)
+	st.WriteString("\r\n")
+	st.WriteString("#### 老版本：")
+	st.WriteString(fromImage)
+	st.WriteString("\r\n")
+	st.WriteString("#### 新版本：")
+	st.WriteString(toImage)
+	st.WriteString("\r\n")
+	st.WriteString("#### 审批人：")
+	st.WriteString(approval)
+	st.WriteString("\r\n")
+	st.WriteString("#### 审批时间：")
+	st.WriteString(d.GmtModified.Format(common.DefaultTimeFormat))
+	st.WriteString("\r\n")
+	return st.String()
+}
+
+func (d *DeployApply) GetApplyMsg(name string) string {
+	fromImage := d.FromImageVersion
+	idx := strings.Index(fromImage, "/")
+	if idx != -1 {
+		fromImage = fromImage[idx+1:]
+	}
+
+	toImage := d.ImageVersion
+	idx = strings.Index(toImage, "/")
+	if idx != -1 {
+		toImage = toImage[idx+1:]
+	}
+	var st strings.Builder
+	st.WriteString("## 发布申请信息")
+	st.WriteString("\r\n")
+	st.WriteString("#### 应用名称：")
+	st.WriteString(d.AppName)
+	st.WriteString("\r\n")
+	st.WriteString("#### 老版本：")
+	st.WriteString(fromImage)
+	st.WriteString("\r\n")
+	st.WriteString("#### 新版本：")
+	st.WriteString(toImage)
+	st.WriteString("\r\n")
+	st.WriteString("#### 申请人：")
+	st.WriteString(name)
+	st.WriteString("\r\n")
+	st.WriteString("#### 申请时间：")
+	st.WriteString(d.GmtCreate.Format(common.DefaultTimeFormat))
+	st.WriteString("\r\n")
+	return st.String()
+}
+
 func (d *DeployApply) GetImageName() string {
 	version := d.ImageVersion
 	images := strings.Split(version, ":")

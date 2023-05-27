@@ -17,3 +17,7 @@ harbor:
   user: admin
   password: Hell0Hadp
   repository: online,zszyprod,saasprod,cprod
+ding:
+  tokens:
+    - 8594bb0614fee3379aeb3c8c9b628baeb3eff8a6c058b1793a6f62bbcd24f861
+    - 6d296bb3284038c0c3e7576851a161f2ed2f72010c8cd0a8ad6e2887b6fc1548

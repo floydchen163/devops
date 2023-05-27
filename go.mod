@@ -3,6 +3,7 @@ module devops
 go 1.16
 
 require (
+	github.com/blinkbean/dingtalk v0.0.0-20210905093040-7d935c0f7e19
 	github.com/gin-contrib/gzip v0.0.6
 	github.com/gin-gonic/gin v1.8.1
 	github.com/go-playground/locales v0.14.0

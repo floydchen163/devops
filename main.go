@@ -6,6 +6,7 @@ import (
 	"devops/src/model"
 	"devops/src/router"
 	"devops/src/service/appservice"
+	"devops/src/service/noticeservice"
 	"fmt"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -23,6 +24,8 @@ func main() {
 	harbor.SyncHarborInfo()
 	// sync app info
 	appservice.SyncAppInfos()
+	// dingtalk
+	noticeservice.DoMsg()
 
 	log := logger.GetInstance()
 	config := model.GetLocalConfigInstance()
