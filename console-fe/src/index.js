@@ -44,6 +44,7 @@ import ApproveList from './pages/ApproveList';
 import LineList from './pages/LineList';
 import AppList from './pages/AppList';
 import DeployDetail from './pages/DeployDetail';
+import RuleList from './pages/RuleList';
 
 module.hot && module.hot.accept();
 
@@ -71,6 +72,7 @@ const MENU = [
   { path: '/approveList', component: (props) => <ApproveList {...props} /> },
   { path: '/serviceLine', component: (props) => <LineList {...props} /> },
   { path: '/appList', component: (props) => <AppList {...props} /> },
+  { path: '/RuleList', component: (props) => <RuleList {...props} /> },
   { path: '/deployDetail/:appName', component: (props) => <DeployDetail {...props} /> },
 ];
 

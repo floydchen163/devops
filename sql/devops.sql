@@ -85,6 +85,16 @@ CREATE TABLE IF NOT EXISTS `user_service_line` (
   PRIMARY KEY (`id`)
 ) ENGINE = InnoDB COMMENT = '用户业务线关系表';
 
+CREATE TABLE IF NOT EXISTS `deploy_forbidden_rule` (
+  `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `rule_name` VARCHAR(60) NOT NULL,
+  `from_date` DATETIME NOT NULL,
+  `end_date` DATETIME NOT NULL,
+  `gmt_create` DATETIME NOT NULL,
+  `gmt_modified` DATETIME NOT NULL,
+  PRIMARY KEY (`id`))
+ENGINE = InnoDB COMMENT = '发布禁止表';
+
 insert into role(id, role_name, gmt_create, gmt_modified) values (1, 'ADMIN', now(),now());
 insert into role(id, role_name, gmt_create, gmt_modified) values (2, 'RPM', now(),now());
 insert into role(id, role_name, gmt_create, gmt_modified) values (3, 'OPS', now(),now());

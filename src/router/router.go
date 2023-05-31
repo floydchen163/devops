@@ -5,6 +5,7 @@ import (
 	"devops/src/api/deploy"
 	"devops/src/api/harbor"
 	"devops/src/api/kubephere"
+	"devops/src/api/rule"
 	"devops/src/api/server"
 	"devops/src/api/serviceline"
 	"devops/src/api/user"
@@ -41,6 +42,9 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.POST("/ops/line/add", serviceline.Add)
 	adminAuthorized.POST("/ops/line/modify", serviceline.Modify)
 	adminAuthorized.GET("/ops/line/delete", serviceline.Delete)
+	adminAuthorized.POST("/ops/rule/search", rule.Search)
+	adminAuthorized.POST("/ops/rule/addRule", rule.AddRule)
+	adminAuthorized.GET("/ops/rule/delete", rule.DelRule)
 
 	baseAuthorized.GET("/ops/user/roles", user.ListRoles)
 	baseAuthorized.POST("/ops/user/list", user.ListUser)

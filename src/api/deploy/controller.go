@@ -11,6 +11,7 @@ import (
 	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
 	"devops/src/service/noticeservice"
+	"devops/src/service/ruleservice"
 	"devops/src/service/tagservice"
 	"devops/src/service/userservice"
 	"encoding/json"
@@ -273,6 +274,19 @@ func ApproveDeploy(c *gin.Context) {
 	if !applyInfo.IsApply() {
 		c.JSON(http.StatusOK, common.DefaultFail("当前发布单不是申请状态，无法审批，请检查!"))
 		return
+	}
+
+	roleName := c.GetString(common.ContextRoleName)
+	if common.DefaultAdmin != roleName {
+		forbidden, err := ruleservice.IsForbidden()
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+		if forbidden {
+			c.JSON(http.StatusOK, common.DefaultFail("当前时间禁止发布，如需紧急发布，请联系管理员审批！"))
+			return
+		}
 	}
 
 	now := time.Now()

@@ -40,6 +40,7 @@ const I18N_CONF = {
     approveList: '发布单审批',
     serviceLine: '业务线设置',
     appList: '应用管理',
+    ruleList: '禁止发布管理',
   },
   UserList: {
     userManager: '用户管理',
@@ -232,6 +233,28 @@ const I18N_CONF = {
     viewTitleLabel: '发布信息',
     deployDescLabel: '发布备注',
     rejectReasonLabel: '拒绝理由',
+  },
+  RuleList: {
+    ruleManager: '禁止发布规则管理',
+    ruleNameLabel: '规则名称',
+    ruleNamePlaceholder: '请输入规则名称',
+    query: '搜索',
+    pubNoData: '无数据',
+    columnRuleName: '禁止规则名称',
+    columnCreateTime: '创建时间',
+    columnModifiedTime: '修改时间',
+    columnFromDate: '禁止开始时间',
+    columnEndDate: '禁止结束时间',
+    operation: '操作',
+    deleteLabel: '删除',
+    deletePrompt: '用户删除',
+    deleteConfirm: '你确认删除 ',
+    create: '创建',
+  },
+  ForbiddenDialog: {
+    forbiddenRule: '添加禁止发布规则',
+    ruleNameLabel: '规则名称',
+    dateChooseLabel: '时间选择',
   },
 };
 

@@ -28,6 +28,10 @@ export default function(model) {
       key: 'appList',
       url: '/appList',
     },
+    {
+      key: 'ruleList',
+      url: '/ruleList',
+    },
   ];
 
   let menus = [

@@ -40,6 +40,7 @@ const I18N_CONF = {
     approveList: 'Approve List',
     serviceLine: 'Service Line Setting',
     appList: 'App Manager',
+    ruleList: 'Deploy Forbidden Manager',
   },
   UserList: {
     userManager: 'User Manager',
@@ -234,6 +235,28 @@ const I18N_CONF = {
     viewTitleLabel: 'Deploy Info',
     deployDescLabel: 'Deploy Remark',
     rejectReasonLabel: 'Reject Reason',
+  },
+  RuleList: {
+    ruleManager: 'Deploy Forbidden Rule Manager',
+    ruleNameLabel: 'Rule Name',
+    ruleNamePlaceholder: 'Please Input Rule Name',
+    query: 'Search',
+    pubNoData: 'No Data',
+    columnRuleName: 'Forbidden Rule Name',
+    columnCreateTime: 'Create Time',
+    columnModifiedTime: 'Modified Time',
+    columnFromDate: 'Forbidden Start Time',
+    columnEndDate: 'Forbidden End Time',
+    operation: 'Operation',
+    deleteLabel: 'Delete',
+    deletePrompt: 'User Delete',
+    deleteConfirm: 'You Confirm Delete ',
+    create: 'Create',
+  },
+  ForbiddenDialog: {
+    forbiddenRule: 'Add Deploy Forbidden Rule',
+    ruleNameLabel: 'Rule Name',
+    dateChooseLabel: 'Date Choose',
   },
 };
 
