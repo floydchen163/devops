@@ -256,7 +256,7 @@ func ApproveSearch(c *gin.Context) {
 	}
 
 	if endDateStr != "" {
-		end, err := time.ParseInLocation(common.DefaultTimeFormat, fromDateStr+" 23:59:59", time.Local)
+		end, err := time.ParseInLocation(common.DefaultTimeFormat, endDateStr+" 23:59:59", time.Local)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
