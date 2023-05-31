@@ -88,6 +88,8 @@ type DeployQuery struct {
 	PageSize int    `json:"pageSize"`
 	AppName  string `json:"appName"`
 	Status   int    `json:"status"`
+	FromDate string `json:"fromDate"`
+	EndDate  string `json:"endDate"`
 }
 
 type Account struct {

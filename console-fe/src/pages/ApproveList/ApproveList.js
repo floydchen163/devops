@@ -13,7 +13,9 @@ import {
     Pagination,
     Table,
     Dialog,
-    ConfigProvider, Select,
+    ConfigProvider,
+    Select,
+    DatePicker2,
 } from '@alifd/next';
 import RejectDialog from '../RejectDialog';
 import ViewDeployDialog from '../ViewDeployDialog';
@@ -39,6 +41,8 @@ class ApproveList extends React.Component {
             pageSize: 10,
             currentPage: 1,
             appNameInput: '',
+            fromDate: '',
+            endDate: '',
             statusInput: -1,
             dataSource: [],
         };
@@ -60,12 +64,14 @@ class ApproveList extends React.Component {
     }
 
     queryDeployList() {
-        const { currentPage, pageSize, appNameInput, statusInput } = this.state;
+        const { currentPage, pageSize, appNameInput, statusInput, fromDate, endDate } = this.state;
         let data = {};
         data.pageNum = currentPage;
         data.pageSize = pageSize;
         data.appName = appNameInput;
         data.status = statusInput;
+        data.fromDate = fromDate;
+        data.endDate = endDate;
         request({
             url: 'ops/deploy/approveSearch',
             method: 'POST',
@@ -147,6 +153,20 @@ class ApproveList extends React.Component {
         this.viewDialog.current.getInstance().show(deployInfo);
     }
 
+    rangePickerChange = (date, dateStr) => {
+        let fromDate = '';
+        let endDate = '';
+        if (dateStr.length > 1) {
+            fromDate = dateStr[0];
+            endDate = dateStr[1];
+        } else {
+            fromDate = '';
+            endDate = '';
+        }
+
+        this.setState({ fromDate, endDate });
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -167,12 +187,14 @@ class ApproveList extends React.Component {
             columnUpdateTime,
             columnApplyName,
             columnApprovalName,
+            dateChooseLabel,
         } = locale;
 
         const { appNameInput, statusInput, currentPage } = this.state;
         const { init, getValue } = this.field;
         this.init = init;
         this.getValue = getValue;
+        const { RangePicker } = DatePicker2;
         return (
             <div className="main-container deploy-management">
                 <Loading shape="flower" style={{ position: 'relative', width: '100%', }} visible={this.state.loading} tip="Loading..." color="#333">
@@ -201,6 +223,9 @@ class ApproveList extends React.Component {
                                         <Select.Option value={4}>取消</Select.Option>
                                         <Select.Option value={5}>关闭</Select.Option>
                                     </Select>
+                                </FormItem>
+                                <FormItem label={dateChooseLabel}>
+                                    <RangePicker onChange={this.rangePickerChange} />
                                 </FormItem>
                                 <FormItem label="">
                                     <Button

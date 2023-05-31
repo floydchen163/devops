@@ -189,7 +189,7 @@ func SearchDeploys(c *gin.Context) {
 		RoleName: common.DefaultOps,
 		RoleId:   roleId,
 	}
-	paginate, err := deployservice.SearchUserDeploys(userExt, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
+	paginate, err := deployservice.SearchUserDeploys(userExt, deployQuery.AppName, statusList, nil, nil, deployQuery.PageNum, deployQuery.PageSize)
 
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -241,7 +241,30 @@ func ApproveSearch(c *gin.Context) {
 		RoleName: roleName,
 	}
 
-	paginate, err := deployservice.SearchUserDeploys(userExt, deployQuery.AppName, statusList, deployQuery.PageNum, deployQuery.PageSize)
+	fromDateStr := deployQuery.FromDate
+	endDateStr := deployQuery.EndDate
+
+	var fromDate *time.Time = nil
+	var endDate *time.Time = nil
+	if fromDateStr != "" {
+		from, err := time.ParseInLocation(common.DefaultTimeFormat, fromDateStr+" 00:00:00", time.Local)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+		fromDate = &from
+	}
+
+	if endDateStr != "" {
+		end, err := time.ParseInLocation(common.DefaultTimeFormat, fromDateStr+" 23:59:59", time.Local)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+		endDate = &end
+	}
+
+	paginate, err := deployservice.SearchUserDeploys(userExt, deployQuery.AppName, statusList, fromDate, endDate, deployQuery.PageNum, deployQuery.PageSize)
 
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))

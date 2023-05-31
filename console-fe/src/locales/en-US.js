@@ -159,6 +159,7 @@ const I18N_CONF = {
     agreeLabel: 'Agree',
     rejectLabel: 'Reject',
     columnApprovalName: 'Approval Name',
+    dateChooseLabel: 'Date Choose',
   },
   LineList: {
     lineManager: 'Service Line Manager',

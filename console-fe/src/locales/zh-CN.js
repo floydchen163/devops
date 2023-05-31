@@ -157,6 +157,7 @@ const I18N_CONF = {
     columnUpdateTime: '更新时间',
     columnApplyName: '申请人',
     columnApprovalName: '审批人',
+    dateChooseLabel: '时间选择',
   },
   LineList: {
     lineManager: '业务线管理',

@@ -51,7 +51,7 @@ func LoadDeployApplyByCondition(appName, imageVersion string, statusList []commo
 	return &deployApply, nil
 }
 
-func CountDeploys(userId uint, statusList []common.DeployStatus, appNames []string, appName string) (int64, error) {
+func CountDeploys(userId uint, statusList []common.DeployStatus, appNames []string, appName string, fromDate, endDate *time.Time) (int64, error) {
 	var count int64
 	db := service.GetPool().Table(ApplyDeployTab)
 	whereClause := gorm.Expr("1=1")
@@ -71,6 +71,10 @@ func CountDeploys(userId uint, statusList []common.DeployStatus, appNames []stri
 		whereClause = gorm.Expr("? and app_name like ?", whereClause, appName+"%")
 	}
 
+	if fromDate != nil && endDate != nil {
+		whereClause = gorm.Expr("? and gmt_modified >= ? and gmt_modified <= ?", whereClause, fromDate, endDate)
+	}
+
 	db = db.Clauses(whereClause)
 	err := db.Count(&count).Error
 	if err != nil {
@@ -80,7 +84,7 @@ func CountDeploys(userId uint, statusList []common.DeployStatus, appNames []stri
 	return count, nil
 }
 
-func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []common.DeployStatus, pageNo, pageSize int) (*common.Paginate, error) {
+func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []common.DeployStatus, fromDate, endDate *time.Time, pageNo, pageSize int) (*common.Paginate, error) {
 	inputUserId := ext.UserId
 	roleName := ext.RoleName
 	var userId uint
@@ -114,7 +118,7 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 		}
 	}
 
-	count, err := CountDeploys(userId, statusList, appNames, appName)
+	count, err := CountDeploys(userId, statusList, appNames, appName, fromDate, endDate)
 	if err != nil {
 		return nil, err
 	}
@@ -145,6 +149,11 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 	if appName != "" {
 		whereClause = gorm.Expr("? and app_name like ?", whereClause, appName+"%")
 	}
+
+	if fromDate != nil && endDate != nil {
+		whereClause = gorm.Expr("? and gmt_modified >= ? and gmt_modified <= ?", whereClause, fromDate, endDate)
+	}
+
 	db.Clauses(whereClause).Order("id desc")
 	db.Scopes(service.PaginateHandler(&paginate)).Find(&deployList)
 	var resultList []model.DeployVO
