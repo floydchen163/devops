@@ -128,9 +128,9 @@ func fetchDockerImages(user, password, host, repository string) []AppInfo {
 			shortName := url.QueryEscape(url.QueryEscape(v.GetShortName()))
 			idx := i
 			go func() {
-				t1 := time.Now()
+				//t1 := time.Now()
 				appTags := FetchAppTags(authInfo, host, repository, shortName)
-				log.Info("fetch " + shortName + " spent time:" + time.Now().Sub(t1).String())
+				//log.Info("fetch " + shortName + " spent time:" + time.Now().Sub(t1).String())
 				if appTags != nil {
 					appInfos[idx].Tags = appTags
 				}
