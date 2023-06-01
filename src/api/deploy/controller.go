@@ -43,6 +43,7 @@ func Apply(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(msg))
 	}
 
+	// 输入校验，并提示
 	if valid := service.Validate(deployForm, errorCallback); !valid {
 		return
 	}
@@ -81,6 +82,7 @@ func Apply(c *gin.Context) {
 	}
 
 	if dbApply != nil {
+		// 校验如果发布相同应用版本的审核记录，如果有提示
 		applyId := dbApply.ApplyId
 		applyUser, err := userservice.GetUserInfoById(applyId)
 		if err != nil {
@@ -125,6 +127,7 @@ func Apply(c *gin.Context) {
 			Token: token,
 		}
 
+		// 发送钉钉提醒
 		noticeservice.AddMsg(msgVO)
 	}
 
@@ -144,6 +147,7 @@ func CloseDeploy(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
+	// 更新发布状态为取消
 	success, err := deployservice.CloseDeploy(id)
 
 	if err != nil {
@@ -199,7 +203,7 @@ func SearchDeploys(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(paginate))
 }
 
-// 审批查询
+// 审批列表查询
 func ApproveSearch(c *gin.Context) {
 	rawData, err := c.GetRawData()
 	if err != nil {
@@ -300,6 +304,7 @@ func ApproveDeploy(c *gin.Context) {
 	}
 
 	roleName := c.GetString(common.ContextRoleName)
+	// 紧急发布，rpm不需要审批
 	if common.DefaultAdmin != roleName {
 		forbidden, err := ruleservice.IsForbidden()
 		if err != nil {
@@ -338,6 +343,7 @@ func ApproveDeploy(c *gin.Context) {
 			Token: token,
 		}
 
+		// 发布钉钉提醒
 		noticeservice.AddMsg(msgVO)
 	}
 	c.JSON(http.StatusOK, common.SuccessData(success))
