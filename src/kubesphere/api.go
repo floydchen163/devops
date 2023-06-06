@@ -237,14 +237,15 @@ func OAuth(info OAuthInfo) {
 		resetTime(time.Duration(time.Second * 60), info)
 		return
 	}
-	authToken = &OAuthToken{}
-	err = json.Unmarshal(bytes, authToken)
+	tmpAuthToken := &OAuthToken{}
+	err = json.Unmarshal(bytes, tmpAuthToken)
 	if err != nil {
 		log.Error("parse token cause error:" + err.Error() + "---token:" + string(bytes))
 		resetTime(time.Duration(time.Second * 60), info)
 		return
 	}
 
+	authToken = tmpAuthToken
 	//定时去更新token
 	duration := time.Millisecond * time.Duration(authToken.ExpiresIn) * 250
 	resetTime(duration, info)
