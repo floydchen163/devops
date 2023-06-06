@@ -233,18 +233,24 @@ func OAuth(info OAuthInfo) {
 
 	bytes, err := requestInfo.DoRequest()
 	if err != nil {
-		log.Error("fetch kubeSphere token cause error:" + err.Error())
+		log.Error("fetch kubeSphere token cause error:" + err.Error() + "---token:" + string(bytes))
+		resetTime(time.Duration(time.Second * 60), info)
 		return
 	}
 	authToken = &OAuthToken{}
 	err = json.Unmarshal(bytes, authToken)
 	if err != nil {
-		log.Error("parse token cause error:" + err.Error())
+		log.Error("parse token cause error:" + err.Error() + "---token:" + string(bytes))
+		resetTime(time.Duration(time.Second * 60), info)
 		return
 	}
 
 	//定时去更新token
 	duration := time.Millisecond * time.Duration(authToken.ExpiresIn) * 250
+	resetTime(duration, info)
+}
+
+func resetTime(duration time.Duration, info OAuthInfo) {
 	if timer != nil {
 		timer.Stop()
 		timer = nil
@@ -259,7 +265,6 @@ func OAuth(info OAuthInfo) {
 		}
 	}()
 }
-
 // 获取name的pod实例的监控
 func GetPodMetricsInfos(namespace string, name string) {
 	localConfig := model.GetLocalConfigInstance()
