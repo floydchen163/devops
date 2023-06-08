@@ -234,14 +234,14 @@ func OAuth(info OAuthInfo) {
 	bytes, err := requestInfo.DoRequest()
 	if err != nil {
 		log.Error("fetch kubeSphere token cause error:" + err.Error() + "---token:" + string(bytes))
-		resetTime(time.Duration(time.Second * 60), info)
+		resetTime(time.Second * 60, info)
 		return
 	}
 	tmpAuthToken := &OAuthToken{}
 	err = json.Unmarshal(bytes, tmpAuthToken)
 	if err != nil {
 		log.Error("parse token cause error:" + err.Error() + "---token:" + string(bytes))
-		resetTime(time.Duration(time.Second * 60), info)
+		resetTime(time.Second * 60, info)
 		return
 	}
 
