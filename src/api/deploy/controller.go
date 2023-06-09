@@ -304,7 +304,7 @@ func ApproveDeploy(c *gin.Context) {
 	}
 
 	roleName := c.GetString(common.ContextRoleName)
-	// 紧急发布，rpm不需要审批
+	// 紧急发布，仅admin能审批
 	if common.DefaultAdmin != roleName {
 		forbidden, err := ruleservice.IsForbidden()
 		if err != nil {

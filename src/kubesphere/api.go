@@ -474,7 +474,7 @@ func GetResourceInfo(resources, name string) (*ResourceInfo, error) {
 	resourceInfo := ResourceInfo{}
 	err = json.Unmarshal(bytes, &resourceInfo)
 	if err != nil {
-		log.Error(fmt.Sprintf("parse json namespace:%s,resource:%s,name:%s cause error:%s", namespace, resources, name, err.Error()))
+		log.Error(fmt.Sprintf("parse json namespace:%s,resource:%s,name:%s cause error:%s---with bytes:%s", namespace, resources, name, err.Error(), string(bytes)))
 		return nil, err
 	}
 
