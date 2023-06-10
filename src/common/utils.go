@@ -157,7 +157,11 @@ func GetHttpClientInstance() *http.Client {
 	newResolver := dnscache.New(time.Minute * 5)
 	newDial := func(ctx context.Context, network, address string) (net.Conn, error) {
 		separator := strings.LastIndex(address, ":")
-		ip, _ := newResolver.FetchOneString(address[:separator])
+		ip, err := newResolver.FetchOneString(address[:separator])
+		if err != nil {
+			fmt.Println(fmt.Sprintf("parse address:%s--cause error:%s", address, err.Error()))
+			return net.Dial(network, address)
+		}
 		return net.Dial(network, ip+address[separator:])
 	}
 
