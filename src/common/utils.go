@@ -1,10 +1,12 @@
 package common
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/tls"
 	"encoding/base64"
 	"fmt"
+	"github.com/viki-org/dnscache"
 	"go.uber.org/zap/buffer"
 	"io"
 	"io/ioutil"
@@ -152,6 +154,17 @@ func GetHttpClientInstance() *http.Client {
 	if httpClient != nil {
 		return httpClient
 	}
+	newResolver := dnscache.New(time.Minute * 5)
+	newDial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		separator := strings.LastIndex(address, ":")
+		ip, _ := newResolver.FetchOneString(address[:separator])
+		return net.Dial(network, ip+address[separator:])
+	}
+
+	resolver := &net.Resolver{
+		PreferGo: true,
+		Dial:     newDial,
+	}
 
 	tr := &http.Transport{
 		Proxy:           http.ProxyFromEnvironment,
@@ -159,6 +172,7 @@ func GetHttpClientInstance() *http.Client {
 		DialContext: (&net.Dialer{
 			Timeout:   30 * time.Second,
 			KeepAlive: 40 * time.Second,
+			Resolver:  resolver,
 		}).DialContext,
 		MaxIdleConns:        200,
 		IdleConnTimeout:     60 * time.Second,
