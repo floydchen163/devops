@@ -14,6 +14,7 @@ type App struct {
 	ImgVersion    sql.NullString `gorm:"type:varchar(100)" json:"imgVersion"`
 	GmtCreate     *time.Time     `gorm:"type:datetime not null" json:"gmtCreate"`
 	GmtModified   *time.Time     `gorm:"type:datetime not null" json:"gmtModified"`
+	AppStatus     uint           `gorm:"type:tinyint(2)" json:"appStatus"`
 }
 
 func (a *App) GetServiceName() string {

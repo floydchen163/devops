@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS `app` (
   INDEX `idx_app_name` (`app_name` ASC)
 ) ENGINE = InnoDB COMMENT = '应用';
 
+alter table app add column `app_status` tinyint(2) not null default 1;
+
 CREATE TABLE IF NOT EXISTS `user_service_line` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
   `user_id` BIGINT(20) NOT NULL COMMENT '用户ID',

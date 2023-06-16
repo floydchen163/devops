@@ -52,10 +52,16 @@ func doSyncApp() error {
 
 		imagePath := ""
 		imgVersion := ""
+		var appStatus uint = 0
 		di := e.GetDeployInfo()
 		if di != nil {
 			imagePath = di.GetImagePath()
 			imgVersion = di.GetImgVersion()
+			if di.Replicas > 0 {
+				appStatus = 1
+			} else {
+				appStatus = 0
+			}
 		}
 
 		dbApp, exists := dbAppMap[appName]
@@ -63,6 +69,7 @@ func doSyncApp() error {
 			app := App{
 				AppName:     appName,
 				ImagePath:   imagePath,
+				AppStatus:   appStatus,
 				GmtModified: &now,
 				GmtCreate:   &now,
 			}
@@ -79,6 +86,7 @@ func doSyncApp() error {
 				ServiceLineId: dbApp.ServiceLineId,
 				ImagePath:     imagePath,
 				ImgVersion:    imgVersionNull,
+				AppStatus:     appStatus,
 				GmtCreate:     &now,
 				GmtModified:   &now,
 			}
@@ -150,7 +158,7 @@ func UpdateApps(apps []App) (bool, error) {
 
 	err := db.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"image_path", "img_version", "gmt_modified"}),
+		DoUpdates: clause.AssignmentColumns([]string{"image_path", "img_version", "app_status", "gmt_modified"}),
 	}).Create(&apps).Error
 
 	if err != nil {
