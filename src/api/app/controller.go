@@ -3,11 +3,13 @@ package app
 import (
 	"database/sql"
 	"devops/src/common"
+	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service/appservice"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"strconv"
 	"time"
 )
 
@@ -89,6 +91,29 @@ func Modify(c *gin.Context) {
 	success, err := appservice.ModifyApp(&app)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+func Delete(c *gin.Context) {
+	log := logger.GetInstance()
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	success, err := appservice.DelApp(id)
+	if err != nil {
+		log.Error("delete app cause error:" + err.Error())
+		c.JSON(http.StatusOK, common.DefaultFail("删除应用出错！"))
 		return
 	}
 

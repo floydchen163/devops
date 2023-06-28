@@ -194,6 +194,9 @@ const I18N_CONF = {
     columnModifiedTime: '修改时间',
     operation: '操作',
     editLabel: '编辑',
+    deleteLabel: '删除',
+    deletePrompt: '应用删除',
+    deleteConfirm: '你确认删除 ',
   },
   EditAppDialog: {
     modifyApp: '修改应用',

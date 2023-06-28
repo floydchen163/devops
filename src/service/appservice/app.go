@@ -30,8 +30,8 @@ func doSyncApp() error {
 	}
 
 	dbAppMap := make(map[string]App)
-	for _, app := range apps {
-		dbAppMap[app.AppName] = app
+	for i, app := range apps {
+		dbAppMap[app.AppName] = apps[i]
 	}
 
 	pageNo := "1"
@@ -135,7 +135,7 @@ func ModifyApp(app *App) (bool, error) {
 	return true, nil
 }
 
-func DelApp(id uint) (bool, error) {
+func DelApp(id uint64) (bool, error) {
 	db := service.GetPool()
 	err := db.Exec("delete from app where id=?", id).Error
 	if err != nil {

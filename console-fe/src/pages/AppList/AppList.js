@@ -95,6 +95,36 @@ class AppList extends React.Component {
         });
     }
 
+    deleteApp = (record) => {
+        const { deletePrompt, deleteConfirm } = this.props.locale;
+        const parameter = [
+            `id=${record.id}`,
+        ];
+        let deleteContent = deleteConfirm + record.appName;
+        Dialog.confirm({
+            title: deletePrompt,
+            content: deleteContent,
+            onOk: () => {
+                request({
+                    url: `/ops/app/delete?${parameter.join('&')}`,
+                    method: 'GET',
+                    success: (res) => {
+                        if (!res.success) {
+                            Message.error(res.msg);
+                            return;
+                        }
+
+                        this.queryAppList();
+                    },
+
+                    error: (e) => {
+                        Message.error(e);
+                    }
+                });
+            },
+        });
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -110,6 +140,7 @@ class AppList extends React.Component {
             columnModifiedTime,
             operation,
             editLabel,
+            deleteLabel,
         } = locale;
 
         const { appInput, currentPage } = this.state;
@@ -175,6 +206,9 @@ class AppList extends React.Component {
                                         <div>
                                             <a onClick={() => this.openEditAppDialog(app)} style={{ marginRight: 5 }}>
                                                 {editLabel}
+                                            </a>
+                                            <a onClick={() => this.deleteApp(app)} style={{ marginRight: 5 }}>
+                                                {deleteLabel}
                                             </a>
                                         </div>
                                     );

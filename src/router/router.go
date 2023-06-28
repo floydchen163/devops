@@ -38,6 +38,7 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.GET("/ops/user/delete", user.DelUser)
 	adminAuthorized.POST("/ops/app/search", app.SearchApp)
 	adminAuthorized.POST("/ops/app/modify", app.Modify)
+	adminAuthorized.GET("/ops/app/delete", app.Delete)
 	adminAuthorized.POST("/ops/line/search", serviceline.SearchServiceLine)
 	adminAuthorized.POST("/ops/line/add", serviceline.Add)
 	adminAuthorized.POST("/ops/line/modify", serviceline.Modify)

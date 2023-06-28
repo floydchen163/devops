@@ -196,6 +196,9 @@ const I18N_CONF = {
     columnModifiedTime: 'Modified Time',
     operation: 'Operation',
     editLabel: 'Edit',
+    deleteLabel: 'Delete',
+    deletePrompt: 'App Delete',
+    deleteConfirm: 'You Confirm Delete This App',
   },
   EditAppDialog: {
     modifyApp: 'Modify App',
