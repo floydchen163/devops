@@ -148,7 +148,7 @@ class UserList extends React.Component {
             editLabel,
         } = locale;
 
-        const { userNameInput } = this.state;
+        const { userNameInput, currentPage } = this.state;
         const { init, getValue } = this.field;
         this.init = init;
         this.getValue = getValue;
@@ -244,7 +244,7 @@ class UserList extends React.Component {
                   ref={this.editUserDialog}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
-                  queryUserList={() => this.setState({ currentPage: 1 }, () => this.queryUserList())}
+                  queryUserList={() => this.setState({ currentPage }, () => this.queryUserList())}
                 />
             </div>
         );

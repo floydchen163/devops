@@ -24,7 +24,7 @@ func SyncHarborInfo() {
 	go func() {
 		webConfig := model.GetWebConfigInstance()
 		timeTicker := common.TimeTicker{
-			Ticker: time.NewTicker(3 * time.Minute),
+			Ticker: time.NewTicker(2 * time.Minute),
 			Runner: func() error {
 				user := webConfig.GetHarborUser()
 				password := webConfig.GetHarborPassword()
