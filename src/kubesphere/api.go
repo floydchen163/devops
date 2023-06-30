@@ -6,11 +6,17 @@ import (
 	"devops/src/model"
 	"encoding/json"
 	"fmt"
+	"github.com/gorilla/websocket"
 	"math"
+	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"time"
+)
+
+const (
+	CONTAINER_SHELL_FORMAT string = "ws://%s/kapis/terminal.kubesphere.io/v1alpha2/namespaces/%s/pods/%s/exec?container=%s&shell=sh"
 )
 
 type OAuthInfo struct {
@@ -207,7 +213,7 @@ const (
 
 	// 启动
 	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/deployments/%s"
-	LogPathFormat = "%s/api/v1/namespaces/%s/pods/%s/log"
+	LogPathFormat    = "%s/api/v1/namespaces/%s/pods/%s/log"
 )
 
 // 登录授权
@@ -234,14 +240,14 @@ func OAuth(info OAuthInfo) {
 	bytes, err := requestInfo.DoRequest()
 	if err != nil {
 		log.Error("fetch kubeSphere token cause error:" + err.Error() + "---token:" + string(bytes))
-		resetTime(time.Second * 60, info)
+		resetTime(time.Second*60, info)
 		return
 	}
 	tmpAuthToken := &OAuthToken{}
 	err = json.Unmarshal(bytes, tmpAuthToken)
 	if err != nil {
 		log.Error("parse token cause error:" + err.Error() + "---token:" + string(bytes))
-		resetTime(time.Second * 60, info)
+		resetTime(time.Second*60, info)
 		return
 	}
 
@@ -266,6 +272,7 @@ func resetTime(duration time.Duration, info OAuthInfo) {
 		}
 	}()
 }
+
 // 获取name的pod实例的监控
 func GetPodMetricsInfos(namespace string, name string) {
 	localConfig := model.GetLocalConfigInstance()
@@ -688,4 +695,27 @@ func GetPodsLogs(podName, containerName, tailLine, follow string) ([]byte, error
 	}
 
 	return requestInfo.DoRequest()
+}
+
+func ExecContainerShell(podName, containerName string) (*websocket.Conn, *http.Response, error) {
+	config := model.GetLocalConfigInstance()
+	url := config.Kubesphere.Url
+	host := strings.ReplaceAll(url, "http://", "")
+	host = strings.ReplaceAll(host, "https://", "")
+	targetWs := fmt.Sprintf(CONTAINER_SHELL_FORMAT, host, config.Kubesphere.Namespace, podName, containerName)
+	authToken := GetTokenInstance()
+
+	headers := map[string][]string{
+		common.AUTHORIZATION: []string{authToken.GetOAuthToken()},
+	}
+
+	dialer := websocket.Dialer{
+		Proxy:             http.ProxyFromEnvironment,
+		EnableCompression: true,
+	}
+	targetConn, resp, err := dialer.Dial(targetWs, headers)
+	if err != nil {
+		return nil, nil, err
+	}
+	return targetConn, resp, nil
 }

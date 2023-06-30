@@ -227,6 +227,7 @@ class Deployments extends React.Component {
                                   align={'center'}
                                   cell={(value, index, record) => {
                                       let ops = [];
+                                      let permission = record.permission;
                                       ops.push(
                                           <a onClick={() => this.viewApp(record)} style={{ marginRight: 5 }} key={index + '-v'}>
                                               {viewApp}
@@ -243,6 +244,30 @@ class Deployments extends React.Component {
                                                   {scaleApp}
                                               </a>
                                           );
+                                      } else if (roleName === 'RPM') {
+                                          if (permission) {
+                                              ops.push(
+                                                  <a onClick={() => this.restartApp(record)} style={{ marginRight: 5 }} key={index + '-r'}>
+                                                      {restartApp}
+                                                  </a>
+                                              );
+                                              ops.push(
+                                                  <a onClick={() => this.scaleApp(record)} style={{ marginRight: 5 }} key={index + '-s'}>
+                                                      {scaleApp}
+                                                  </a>
+                                              );
+                                          } else {
+                                              ops.push(
+                                                  <span style={{ marginRight: 5 }} key={index + '-r'}>
+                                                      {restartApp}
+                                                  </span>
+                                              );
+                                              ops.push(
+                                                  <span style={{ marginRight: 5 }} key={index + '-s'}>
+                                                      {scaleApp}
+                                                  </span>
+                                              );
+                                          }
                                       }
                                       return (
                                           <div>

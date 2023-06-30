@@ -7,11 +7,33 @@ import (
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service/appservice"
+	"devops/src/service/userlineservice"
 	"encoding/json"
+	"fmt"
 	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
 	"net/http"
 	"strconv"
+	"time"
 )
+
+const (
+	writeErr = 2
+)
+
+type ResourceInfoVO struct {
+	Kind       string                  `json:"kind"`
+	ApiVersion string                  `json:"apiVersion"`
+	Metadata   kubesphere.ResourceMeta `json:"metadata"`
+	Status     map[string]interface{}  `json:"status"`
+	Spec       map[string]interface{}  `json:"spec"`
+	Permission bool                    `json:"permission"`
+}
+
+type ResourceInfosVO struct {
+	Items      []ResourceInfoVO `json:"items"`
+	TotalItems int              `json:"totalItems"`
+}
 
 func GetK8sResources(c *gin.Context) {
 	appName := c.Query("appName")
@@ -37,7 +59,60 @@ func GetK8sResources(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
-	c.JSON(http.StatusOK, common.SuccessData(*resources))
+
+	result := ResourceInfosVO{}
+	resourceInfos := resources.Items
+	if resourceInfos == nil || len(resourceInfos) <= 0 {
+		result.TotalItems = resources.TotalItems
+		c.JSON(http.StatusOK, common.SuccessData(result))
+		return
+	}
+
+	userId := c.GetUint(common.ContextUserId)
+	serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	appMap := make(map[string]string, len(appNames))
+	if len(appNames) > 0 {
+		for i, e := range appNames {
+			appMap[e] = appNames[i]
+		}
+	}
+
+	resourceInfoVOs := []ResourceInfoVO{}
+	for _, e := range resourceInfos {
+		metaInfo := e.Metadata
+		resourceVO := ResourceInfoVO{
+			Kind:       e.Kind,
+			ApiVersion: e.ApiVersion,
+			Metadata:   metaInfo,
+			Status:     e.Status,
+			Spec:       e.Spec,
+		}
+
+		appName := metaInfo.Name
+		_, ok := appMap[appName]
+		if ok {
+			resourceVO.Permission = true
+		} else {
+			resourceVO.Permission = false
+		}
+
+		resourceInfoVOs = append(resourceInfoVOs, resourceVO)
+	}
+
+	result.TotalItems = resources.TotalItems
+	result.Items = resourceInfoVOs
+	c.JSON(http.StatusOK, common.SuccessData(result))
 }
 
 func GetK8sPods(c *gin.Context) {
@@ -53,12 +128,49 @@ func GetK8sPods(c *gin.Context) {
 
 //重启应用
 func RestartDeploy(c *gin.Context) {
+	log := logger.GetInstance()
 	appName := c.Query("appName")
+	roleName := c.GetString(common.ContextRoleName)
+	userId := c.GetUint(common.ContextUserId)
+	permission := false
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
+	} else {
+		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appMap := make(map[string]string, len(appNames))
+		if len(appNames) > 0 {
+			for i, e := range appNames {
+				appMap[e] = appNames[i]
+			}
+		}
+
+		_, permission = appMap[appName]
+	}
+
+	if !permission {
+		c.JSON(http.StatusOK, common.DefaultFail("当前用户没有重启应用["+appName+"]的权限"))
+		return
+	}
+
 	resource, err := kubesphere.Restart(appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
+	log.Info(fmt.Sprintf("userId:%d execute restart app:%s at time:%s", userId, appName, time.Now().Format(common.DefaultTimeFormat)))
 	c.JSON(http.StatusOK, common.SuccessData(*resource))
 }
 
@@ -77,6 +189,42 @@ func DeployApp(c *gin.Context) {
 		return
 	}
 
+	appName := deployForm.AppName
+	roleName := c.GetString(common.ContextRoleName)
+	userId := c.GetUint(common.ContextUserId)
+	permission := false
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
+	} else {
+		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appMap := make(map[string]string, len(appNames))
+		if len(appNames) > 0 {
+			for i, e := range appNames {
+				appMap[e] = appNames[i]
+			}
+		}
+
+		_, permission = appMap[appName]
+	}
+
+	if !permission {
+		c.JSON(http.StatusOK, common.DefaultFail("当前用户没有扩容["+appName+"]的权限"))
+		return
+	}
+
 	var replicas int64 = -1
 	replicasInput := deployForm.Replicas
 	if replicasInput != "" && common.IsNum(replicasInput) {
@@ -86,7 +234,6 @@ func DeployApp(c *gin.Context) {
 		}
 	}
 
-	appName := deployForm.AppName
 	callback := func(num int) {
 		app, err := appservice.GetAppByName(appName)
 		if err != nil {
@@ -106,5 +253,78 @@ func DeployApp(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
+	log.Info(fmt.Sprintf("userId:%s execute scale app:%s at time:%s", userId, appName, time.Now().Format(common.DefaultTimeFormat)))
 	c.JSON(http.StatusOK, common.SuccessData(*resource))
+}
+
+func Exec(c *gin.Context) {
+	podName := c.Param("podName")
+	containerName := c.Param("containerName")
+	log := logger.GetInstance()
+	var upGrader = websocket.Upgrader{
+		ReadBufferSize:  1024,
+		WriteBufferSize: 1024,
+		CheckOrigin: func(r *http.Request) bool {
+			return true
+		},
+	}
+
+	conn, err := upGrader.Upgrade(c.Writer, c.Request, nil)
+	if err != nil {
+		log.Error("upgrade cause error:" + err.Error())
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	defer conn.Close()
+	targetConn, _, err := kubesphere.ExecContainerShell(podName, containerName)
+	if err != nil {
+		log.Error("conn target websocket " + err.Error())
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	defer targetConn.Close()
+	errChan := make(chan int)
+	go readMsg(targetConn, c.Writer)
+	go writeMsg(conn, targetConn, errChan)
+	<-errChan
+}
+
+func writeMsg(conn *websocket.Conn, targetConn *websocket.Conn, ch chan<- int) {
+	log := logger.GetInstance()
+	for {
+		messageType, p, err := conn.ReadMessage()
+		if err != nil {
+			log.Error("web read1 cause error:" + err.Error())
+			ch <- writeErr
+			log.Error("web read2 cause error:" + err.Error())
+			break
+		}
+
+		if messageType != websocket.TextMessage {
+			continue
+		}
+
+		log.Info("read content" + string(p))
+		err = targetConn.WriteMessage(messageType, p)
+		if err != nil {
+			log.Error("write1 message target cause error:" + err.Error())
+			break
+		}
+	}
+}
+
+func readMsg(conn *websocket.Conn, writer gin.ResponseWriter) {
+	log := logger.GetInstance()
+	for {
+		_, pt, err := conn.ReadMessage()
+		if err != nil {
+			log.Error("read mesage target cause error:" + err.Error())
+			break
+		}
+
+		log.Info("read from kubesphere data:" + string(pt))
+		writer.Write(pt)
+	}
 }
