@@ -285,20 +285,16 @@ func Exec(c *gin.Context) {
 	}
 
 	defer targetConn.Close()
-	errChan := make(chan int)
-	go readMsg(targetConn, c.Writer)
-	go writeMsg(conn, targetConn, errChan)
-	<-errChan
+	go readMsg(conn, targetConn)
+	writeMsg(conn, targetConn)
 }
 
-func writeMsg(conn *websocket.Conn, targetConn *websocket.Conn, ch chan<- int) {
+func writeMsg(conn *websocket.Conn, targetConn *websocket.Conn) {
 	log := logger.GetInstance()
 	for {
 		messageType, p, err := conn.ReadMessage()
 		if err != nil {
-			log.Error("web read1 cause error:" + err.Error())
-			ch <- writeErr
-			log.Error("web read2 cause error:" + err.Error())
+			log.Error("web read cause error:" + err.Error())
 			break
 		}
 
@@ -315,16 +311,22 @@ func writeMsg(conn *websocket.Conn, targetConn *websocket.Conn, ch chan<- int) {
 	}
 }
 
-func readMsg(conn *websocket.Conn, writer gin.ResponseWriter) {
+func readMsg(conn *websocket.Conn, targetConn *websocket.Conn) {
+	defer conn.Close()
+	defer targetConn.Close()
 	log := logger.GetInstance()
 	for {
-		_, pt, err := conn.ReadMessage()
+		msgType, pt, err := targetConn.ReadMessage()
 		if err != nil {
 			log.Error("read mesage target cause error:" + err.Error())
 			break
 		}
 
 		log.Info("read from kubesphere data:" + string(pt))
-		writer.Write(pt)
+		err = conn.WriteMessage(msgType, pt)
+		if err != nil {
+			log.Info("write cause error:" + err.Error())
+			break
+		}
 	}
 }

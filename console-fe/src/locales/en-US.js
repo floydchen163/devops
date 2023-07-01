@@ -230,6 +230,7 @@ const I18N_CONF = {
     operationLabel: 'Operation',
     viewLogLabel: 'View Log',
     columnTimeLabel: 'During',
+    openTermLabel: 'Open Terminal',
   },
   RejectDialog: {
     rejectTitleLabel: 'Reject Tip',

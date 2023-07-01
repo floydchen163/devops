@@ -45,6 +45,7 @@ import LineList from './pages/LineList';
 import AppList from './pages/AppList';
 import DeployDetail from './pages/DeployDetail';
 import RuleList from './pages/RuleList';
+import TermDialog from './pages/Terminal';
 
 module.hot && module.hot.accept();
 
@@ -102,6 +103,7 @@ class App extends React.Component {
       <HashRouter>
         <Switch>
           <Route path="/login" component={Login} />
+          <Route path="/termDialog/:podName/:containerName" component={TermDialog} />
           <Layout>
             {MENU.map(item => (
               <Route key={item.path} {...item} />

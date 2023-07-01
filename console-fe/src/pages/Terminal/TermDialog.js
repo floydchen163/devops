@@ -1,0 +1,116 @@
+import { Terminal } from 'xterm';
+import { FitAddon } from 'xterm-addon-fit';
+import { WebLinksAddon } from 'xterm-addon-web-links';
+import 'xterm/css/xterm.css';
+import { ConfigProvider } from '@alifd/next';
+import React from 'react';
+
+@ConfigProvider.config
+class TermDialog extends React.Component {
+
+    static displayName = 'TermDialog';
+
+    constructor(props) {
+        super(props);
+        this.podName = props.match.params.podName;
+        this.containerName = props.match.params.containerName;
+        this.xterm = new Terminal({
+            fontFamily: 'Menlo, Monaco, "Courier New", monospace',
+            fontWeight: 400,
+            fontSize: 14,
+            rows: 32,
+            rendererType: 'canvas',
+            cursorStyle: 'underline',
+            cursorBlink: true,
+            theme: {
+                foreground: '#88ff88',
+                cursor: 'gray'
+            },
+            windowsMode: true
+        });
+        this.terminalContainerRef = null;
+    }
+
+    componentDidMount() {
+        this.initTerminal();
+    }
+
+    componentWillMount() {
+        if (this.socket) {
+            this.socket.close();
+        }
+    }
+
+    initTerminal = () => {
+        this.connect(); // 连接websocket
+        this.fitAddon = new FitAddon();
+        this.xterm.loadAddon(this.fitAddon);
+        this.fitAddon.fit();
+        this.xterm.open(this.terminalContainerRef);
+        this.xterm.onData(data => {
+            let dataWrapper = data;
+            if (dataWrapper === '\r') {
+                dataWrapper = '\n';
+            } else if (dataWrapper === '\u0003') {
+                dataWrapper += '\n';
+            }
+            this.socket.send(JSON.stringify({ Op: 'stdin', data: dataWrapper }));
+        });
+
+        // this.xterm.onResize(({ cols, rows }) => {
+        //     console.info(JSON.stringify({ resize: [cols, rows] }));
+        // });
+        window.onresize = () => this.fitAddon.fit();
+    }
+
+    connect = () => {
+        let podName = this.props.match.params.podName;
+        let containerName = this.props.match.params.containerName;
+        let url = `ws://${window.location.host}/ops/shell/${podName}/${containerName}`;
+        // let url = `ws://127.0.0.1:8080/ops/shell/${podName}/${containerName}`;
+        this.socket = new WebSocket(url);
+        this.socket.onopen = this.onConnectionOpen.bind(this);
+        this.socket.onmessage = this.onConnectionMessage.bind(this);
+        this.socket.onclose = this.onConnectionClose.bind(this);
+    }
+
+    onConnectionOpen() {
+        this.xterm.loadAddon(new WebLinksAddon());
+        this.xterm.focus();
+        this.fitAddon.fit();
+    }
+
+    onConnectionClose(evt) {
+        this.xterm.writeln('Connection closed');
+    }
+
+    onConnectionMessage(evt) {
+        try {
+            let d = evt.data;
+            if (typeof d === 'string') {
+                const op = JSON.parse(d);
+                this.xterm.write(op.Data);
+            }
+        } catch (e) {
+            console.error(e);
+            console.log('parse json error.', evt.data);
+        }
+    }
+
+    render() {
+        let podName = this.podName;
+        let containerName = this.containerName;
+        return (
+            <div>
+                <div style={{ width: '100%', height: '100vh', background: '#000' }}>
+                    <div style={{ background: '#cecece', height: '32px', lineHeight: '32px', fontSize: '14px', paddingLeft: '10px' }}>
+                        <div>Pod名称:{podName} 容器名：{containerName}</div>
+                    </div>
+                    <div style={{ paddingLeft: '10px', paddingTop: '10px' }} ref={ref => this.terminalContainerRef = ref} />
+                </div>
+            </div>
+        );
+    }
+}
+
+export default TermDialog;

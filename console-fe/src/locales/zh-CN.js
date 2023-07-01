@@ -228,6 +228,7 @@ const I18N_CONF = {
     operationLabel: '操作',
     viewLogLabel: '查看日志',
     columnTimeLabel: '时长',
+    openTermLabel: '打开容器',
   },
   RejectDialog: {
     rejectTitleLabel: '拒绝提示',

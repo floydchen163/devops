@@ -12,7 +12,6 @@ import {
     ConfigProvider,
 } from '@alifd/next';
 
-const FormItem = Form.Item;
 const { Row, Col } = Grid;
 const { Column } = Table;
 
@@ -87,6 +86,15 @@ class DeployDetail extends React.Component {
         this.deployLogDialog.current.getInstance().show(containerInfo);
     }
 
+    openTerm = (record) => {
+        let podName = record.metadata.name;
+        let containerName = '';
+        if (record.status.containerStatuses !== undefined) {
+            containerName = record.status.containerStatuses[0].name;
+        }
+        window.open('#/termDialog/' + podName + '/' + containerName, '_blank', 'toolbar=no,location=no,directories=no,menubar=no,scrollbars=no,resizable=no,status=no,width=800,height=600');
+    }
+
     render() {
         const { locale } = this.props;
         const {
@@ -101,6 +109,7 @@ class DeployDetail extends React.Component {
             operationLabel,
             viewLogLabel,
             columnTimeLabel,
+            openTermLabel,
         } = locale;
 
         return (
@@ -232,9 +241,14 @@ class DeployDetail extends React.Component {
                                   align="center"
                                   cell={(value, index, record) => {
                                       return (
-                                          <a onClick={() => this.viewLogs(record)} style={{ marginRight: 5 }} >
-                                              {viewLogLabel}
-                                          </a>
+                                          <div>
+                                              <a onClick={() => this.viewLogs(record)} style={{ marginRight: 5 }} >
+                                                  {viewLogLabel}
+                                              </a>
+                                              <a onClick={() => this.openTerm(record)} style={{ marginRight: 5 }} >
+                                                  {openTermLabel}
+                                              </a>
+                                          </div>
                                       );
                                   }
                                   }
