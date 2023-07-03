@@ -4,6 +4,7 @@ import { WebLinksAddon } from 'xterm-addon-web-links';
 import 'xterm/css/xterm.css';
 import { ConfigProvider } from '@alifd/next';
 import React from 'react';
+import { goLogin } from '../../globalLib';
 
 @ConfigProvider.config
 class TermDialog extends React.Component {
@@ -12,6 +13,7 @@ class TermDialog extends React.Component {
 
     constructor(props) {
         super(props);
+        this.appName = props.match.params.appName;
         this.podName = props.match.params.podName;
         this.containerName = props.match.params.containerName;
         this.xterm = new Terminal({
@@ -64,11 +66,24 @@ class TermDialog extends React.Component {
     }
 
     connect = () => {
-        let podName = this.props.match.params.podName;
-        let containerName = this.props.match.params.containerName;
-        let url = `ws://${window.location.host}/ops/shell/${podName}/${containerName}`;
-        // let url = `ws://127.0.0.1:8080/ops/shell/${podName}/${containerName}`;
-        this.socket = new WebSocket(url);
+        let url = `ws://${window.location.host}/ops/shell/${this.appName}/${this.podName}/${this.containerName}`;
+        // let url = `ws://127.0.0.1:8080/ops/shell/${this.appName}/${this.podName}/${this.containerName}`;
+        let token = {};
+        let tokenStr = localStorage.getItem('token');
+        if (tokenStr === undefined || tokenStr == null) {
+            goLogin();
+            return;
+        }
+        try {
+            token = JSON.parse(tokenStr);
+        } catch (e) {
+            console.log(e);
+            goLogin();
+            return;
+        }
+
+        let Authorization = encodeURIComponent(token.data.Authorization);
+        this.socket = new WebSocket(url, Authorization);
         this.socket.onopen = this.onConnectionOpen.bind(this);
         this.socket.onmessage = this.onConnectionMessage.bind(this);
         this.socket.onclose = this.onConnectionClose.bind(this);

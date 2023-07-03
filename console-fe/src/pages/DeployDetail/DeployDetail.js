@@ -87,12 +87,13 @@ class DeployDetail extends React.Component {
     }
 
     openTerm = (record) => {
+        const appName = this.props.match.params.appName;
         let podName = record.metadata.name;
         let containerName = '';
         if (record.status.containerStatuses !== undefined) {
             containerName = record.status.containerStatuses[0].name;
         }
-        window.open('#/termDialog/' + podName + '/' + containerName, '_blank', 'toolbar=no,location=no,directories=no,menubar=no,scrollbars=no,resizable=no,status=no,width=800,height=600');
+        window.open('#/termDialog/' + appName + '/' + podName + '/' + containerName, '_blank', 'toolbar=no,location=no,directories=no,menubar=no,scrollbars=no,resizable=no,status=no,width=800,height=600');
     }
 
     render() {
@@ -243,7 +244,7 @@ class DeployDetail extends React.Component {
                                       let ops = [];
                                       let permission = record.permission;
                                       ops.push(
-                                          <a onClick={() => this.viewLogs(record)} style={{ marginRight: 5 }} title={viewLogLabel} >
+                                          <a onClick={() => this.viewLogs(record)} style={{ marginRight: 5 }} title={viewLogLabel} key={index + '-log'} >
                                               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-file-earmark-text" viewBox="0 0 16 16">
                                                   <path d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5z" />
                                                   <path d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5L9.5 0zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z" />
@@ -253,7 +254,7 @@ class DeployDetail extends React.Component {
 
                                       if (permission) {
                                           ops.push(
-                                              <a onClick={() => this.openTerm(record)} style={{ marginRight: 5 }} title={openTermLabel}>
+                                              <a onClick={() => this.openTerm(record)} style={{ marginRight: 5 }} title={openTermLabel} key={index + '-console'} >
                                                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-terminal" viewBox="0 0 16 16">
                                                       <path d="M6 9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3A.5.5 0 0 1 6 9zM3.854 4.146a.5.5 0 1 0-.708.708L4.793 6.5 3.146 8.146a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708l-2-2z" />
                                                       <path d="M2 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2H2zm12 1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h12z" />

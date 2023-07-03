@@ -120,14 +120,14 @@ func GetK8sResources(c *gin.Context) {
 }
 
 func GetK8sPods(c *gin.Context) {
+	log := logger.GetInstance()
 	appName := c.Query("appName")
 	app, err := appservice.GetAppByName(appName)
+	var permission = false
 	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-		return
+		log.Info("get app by name cause error:" + err.Error())
 	}
 
-	var permission = false
 	roleName := c.GetString(common.ContextRoleName)
 	if roleName == common.DefaultAdmin {
 		permission = true
@@ -312,9 +312,42 @@ func DeployApp(c *gin.Context) {
 }
 
 func Exec(c *gin.Context) {
+	appName := c.Param("appName")
 	podName := c.Param("podName")
 	containerName := c.Param("containerName")
 	log := logger.GetInstance()
+
+	permission := false
+	roleName := c.GetString(common.ContextRoleName)
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
+	} else {
+		app, err := appservice.GetAppByName(appName)
+		if err != nil {
+			log.Error("get app by name cause error:" + err.Error())
+			permission = false
+		}
+
+		if app == nil {
+			permission = false
+		} else {
+			serviceLineId := app.ServiceLineId
+			userId := c.GetUint(common.ContextUserId)
+			permission, err = userlineservice.Exist(userId, serviceLineId)
+			if err != nil {
+				c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+				return
+			}
+		}
+	}
+
+	if !permission {
+		c.JSON(http.StatusOK, common.DefaultFail("你无权限打开容器，请检查"))
+		return
+	}
+
 	var upGrader = websocket.Upgrader{
 		ReadBufferSize:  1024,
 		WriteBufferSize: 1024,

@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -45,7 +46,10 @@ func BasicAuth(c *gin.Context) {
 	log := logger.GetInstance()
 	authInfo := c.Request.Header.Get(common.AUTHORIZATION)
 	if authInfo == "" {
-		authInfo = c.Request.Header.Get("Sec-WebSocket-Protocol")
+		protocol := c.Request.Header.Get("Sec-WebSocket-Protocol")
+		if protocol != "" {
+			authInfo, _ = url.QueryUnescape(protocol)
+		}
 	}
 	if authInfo == "" {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
