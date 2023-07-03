@@ -354,6 +354,7 @@ func Exec(c *gin.Context) {
 		CheckOrigin: func(r *http.Request) bool {
 			return true
 		},
+		Subprotocols: []string{c.Request.Header.Get("Sec-WebSocket-Protocol")},
 	}
 
 	conn, err := upGrader.Upgrade(c.Writer, c.Request, nil)
