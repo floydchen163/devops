@@ -61,6 +61,7 @@ func GetK8sResources(c *gin.Context) {
 	resourceInfos := resources.Items
 	if resourceInfos == nil || len(resourceInfos) <= 0 {
 		result.TotalItems = resources.TotalItems
+		result.Items = []ResourceInfoVO{}
 		c.JSON(http.StatusOK, common.SuccessData(result))
 		return
 	}
@@ -157,6 +158,7 @@ func GetK8sPods(c *gin.Context) {
 	resourceInfos := resources.Items
 	if resourceInfos == nil || len(resourceInfos) <= 0 {
 		result.TotalItems = resources.TotalItems
+		result.Items = []ResourceInfoVO{}
 		c.JSON(http.StatusOK, common.SuccessData(result))
 		return
 	}
