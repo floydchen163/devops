@@ -374,14 +374,21 @@ func GetPodInfos(appName, sortBy string) (*ResourceInfos, error) {
 	}
 
 	labelSelector := ""
-
-	if len(resource.Metadata.Labels) > 0 {
-		labels := resource.Metadata.Labels
-		for k, v := range labels {
-			labelSelector = labelSelector + k + "=" + v.(string) + ","
+	spec := resource.Spec
+	if spec != nil {
+		selectLabels, exists := spec["selector"]
+		if exists {
+			selectMap := selectLabels.(map[string]interface{})
+			labelObjs, exists := selectMap["matchLabels"]
+			if exists {
+				labels := labelObjs.(map[string]interface{})
+				for k, v := range labels {
+					labelSelector = labelSelector + k + "=" + v.(string) + ","
+				}
+				size := len([]byte(labelSelector))
+				labelSelector = labelSelector[0 : size-1]
+			}
 		}
-		size := len([]byte(labelSelector))
-		labelSelector = labelSelector[0 : size-1]
 	}
 
 	return GetResourceInfos(common.DefaultPods, "", labelSelector, "1", "100", sortBy)
