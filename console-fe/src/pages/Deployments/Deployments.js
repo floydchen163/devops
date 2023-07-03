@@ -229,42 +229,36 @@ class Deployments extends React.Component {
                                       let ops = [];
                                       let permission = record.permission;
                                       ops.push(
-                                          <a onClick={() => this.viewApp(record)} style={{ marginRight: 5 }} key={index + '-v'}>
-                                              {viewApp}
+                                          <a onClick={() => this.viewApp(record)} style={{ marginRight: 5 }} key={index + '-v'} title={viewApp}>
+                                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-file-earmark-text" viewBox="0 0 16 16">
+                                                  <path d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5z" />
+                                                  <path d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5L9.5 0zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z" />
+                                              </svg>
                                           </a>
                                       );
                                       if (roleName === 'ADMIN') {
                                           ops.push(
-                                              <a onClick={() => this.restartApp(record)} style={{ marginRight: 5 }} key={index + '-r'}>
-                                                  {restartApp}
-                                              </a>
-                                          );
-                                          ops.push(
-                                              <a onClick={() => this.scaleApp(record)} style={{ marginRight: 5 }} key={index + '-s'}>
-                                                  {scaleApp}
+                                              <a onClick={() => this.restartApp(record)} style={{ marginRight: 5 }} key={index + '-r'} title={restartApp}>
+                                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-arrow-counterclockwise" viewBox="0 0 16 16">
+                                                      <path fillRule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z" />
+                                                      <path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z" />
+                                                  </svg>
                                               </a>
                                           );
                                       } else if (roleName === 'RPM') {
                                           if (permission) {
                                               ops.push(
-                                                  <a onClick={() => this.restartApp(record)} style={{ marginRight: 5 }} key={index + '-r'}>
-                                                      {restartApp}
-                                                  </a>
-                                              );
-                                              ops.push(
-                                                  <a onClick={() => this.scaleApp(record)} style={{ marginRight: 5 }} key={index + '-s'}>
-                                                      {scaleApp}
+                                                  <a onClick={() => this.restartApp(record)} style={{ marginRight: 5 }} key={index + '-r'} title={restartApp}>
+                                                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-arrow-counterclockwise" viewBox="0 0 16 16">
+                                                          <path fillRule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z" />
+                                                          <path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z" />
+                                                      </svg>
                                                   </a>
                                               );
                                           } else {
                                               ops.push(
-                                                  <span style={{ marginRight: 5 }} key={index + '-r'}>
-                                                      {restartApp}
-                                                  </span>
-                                              );
-                                              ops.push(
-                                                  <span style={{ marginRight: 5 }} key={index + '-s'}>
-                                                      {scaleApp}
+                                                  <span style={{ marginRight: 21 }} key={index + '-r'} title={restartApp}>
+                                                      &nbsp;
                                                   </span>
                                               );
                                           }
@@ -274,7 +268,8 @@ class Deployments extends React.Component {
                                               {ops}
                                           </div>
                                       );
-                                  }}
+                                  }
+                                  }
                                 />
                             </Table>
                         </Col>
