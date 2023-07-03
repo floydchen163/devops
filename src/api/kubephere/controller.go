@@ -17,10 +17,6 @@ import (
 	"time"
 )
 
-const (
-	writeErr = 2
-)
-
 type ResourceInfoVO struct {
 	Kind       string                  `json:"kind"`
 	ApiVersion string                  `json:"apiVersion"`
@@ -69,22 +65,26 @@ func GetK8sResources(c *gin.Context) {
 	}
 
 	userId := c.GetUint(common.ContextUserId)
-	serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-		return
-	}
+	roleName := c.GetString(common.ContextRoleName)
 
-	appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-		return
-	}
+	appMap := make(map[string]string)
+	if roleName != common.DefaultAdmin {
+		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
 
-	appMap := make(map[string]string, len(appNames))
-	if len(appNames) > 0 {
-		for i, e := range appNames {
-			appMap[e] = appNames[i]
+		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		if len(appNames) > 0 {
+			for i, e := range appNames {
+				appMap[e] = appNames[i]
+			}
 		}
 	}
 
@@ -99,12 +99,16 @@ func GetK8sResources(c *gin.Context) {
 			Spec:       e.Spec,
 		}
 
-		appName := metaInfo.Name
-		_, ok := appMap[appName]
-		if ok {
-			resourceVO.Permission = true
+		if roleName != common.DefaultAdmin {
+			appName := metaInfo.Name
+			_, ok := appMap[appName]
+			if ok {
+				resourceVO.Permission = true
+			} else {
+				resourceVO.Permission = false
+			}
 		} else {
-			resourceVO.Permission = false
+			resourceVO.Permission = true
 		}
 
 		resourceInfoVOs = append(resourceInfoVOs, resourceVO)
@@ -117,13 +121,63 @@ func GetK8sResources(c *gin.Context) {
 
 func GetK8sPods(c *gin.Context) {
 	appName := c.Query("appName")
+	app, err := appservice.GetAppByName(appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	var permission = false
+	roleName := c.GetString(common.ContextRoleName)
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else {
+		if app == nil {
+			permission = false
+		} else {
+			serviceLineId := app.ServiceLineId
+			userId := c.GetUint(common.ContextUserId)
+			permission, err = userlineservice.Exist(userId, serviceLineId)
+			if err != nil {
+				c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+				return
+			}
+		}
+	}
+
 	sortBy := c.Query("sortBy")
 	resources, err := kubesphere.GetPodInfos(appName, sortBy)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
-	c.JSON(http.StatusOK, common.SuccessData(*resources))
+
+	result := ResourceInfosVO{}
+	resourceInfos := resources.Items
+	if resourceInfos == nil || len(resourceInfos) <= 0 {
+		result.TotalItems = resources.TotalItems
+		c.JSON(http.StatusOK, common.SuccessData(result))
+		return
+	}
+
+	resourceInfoVOs := []ResourceInfoVO{}
+	for _, e := range resourceInfos {
+		metaInfo := e.Metadata
+		resourceVO := ResourceInfoVO{
+			Kind:       e.Kind,
+			ApiVersion: e.ApiVersion,
+			Metadata:   metaInfo,
+			Status:     e.Status,
+			Spec:       e.Spec,
+		}
+
+		resourceVO.Permission = permission
+		resourceInfoVOs = append(resourceInfoVOs, resourceVO)
+	}
+
+	result.TotalItems = resources.TotalItems
+	result.Items = resourceInfoVOs
+	c.JSON(http.StatusOK, common.SuccessData(result))
 }
 
 //重启应用

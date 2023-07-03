@@ -48,6 +48,17 @@ func GetUserServiceLines(userIds []uint) (map[uint][]uint, error) {
 	return resultMap, nil
 }
 
+func Exist(userId, serviceLineId uint) (bool, error) {
+	db := service.GetPool().Table(UserServiceLineTab)
+	var count int64
+	err := db.Raw("select count(*) from "+UserServiceLineTab+" where user_id = ? and service_line_id = ?", userId, serviceLineId).Find(&count).Error
+	if err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
 func DeleteByUserId(userId uint) (bool, error) {
 	db := service.GetPool()
 	err := db.Exec("delete from "+UserServiceLineTab+" where user_id=?", userId).Error
