@@ -14,6 +14,7 @@ import (
 	"github.com/gorilla/websocket"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -315,8 +316,12 @@ func Exec(c *gin.Context) {
 	appName := c.Param("appName")
 	podName := c.Param("podName")
 	containerName := c.Param("containerName")
-	log := logger.GetInstance()
 
+	if strings.Index(podName, appName) == -1 {
+		c.JSON(http.StatusOK, common.DefaultFail("pod名称跟应用名称不匹配，请检查"))
+		return
+	}
+	log := logger.GetInstance()
 	permission := false
 	roleName := c.GetString(common.ContextRoleName)
 	if roleName == common.DefaultAdmin {
