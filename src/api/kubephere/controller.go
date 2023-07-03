@@ -397,7 +397,7 @@ func writeMsg(conn *websocket.Conn, targetConn *websocket.Conn) {
 			continue
 		}
 
-		log.Info("read content" + string(p))
+		//log.Info("read content" + string(p))
 		err = targetConn.WriteMessage(messageType, p)
 		if err != nil {
 			log.Error("write1 message target cause error:" + err.Error())
@@ -417,7 +417,7 @@ func readMsg(conn *websocket.Conn, targetConn *websocket.Conn) {
 			break
 		}
 
-		log.Info("read from kubesphere data:" + string(pt))
+		//log.Info("read from kubesphere data:" + string(pt))
 		err = conn.WriteMessage(msgType, pt)
 		if err != nil {
 			log.Info("write cause error:" + err.Error())
