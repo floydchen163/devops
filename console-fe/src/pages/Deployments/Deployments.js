@@ -7,7 +7,8 @@ import {
     Input,
     Loading,
     Pagination,
-    Table
+    Table,
+    Tab
 } from '@alifd/next';
 import React from 'react';
 import PropTypes from 'prop-types';
@@ -15,13 +16,15 @@ import { request } from '../../globalLib';
 import './Deployments.scss';
 import { isJsonString } from '../../utils/nacosutil';
 import ScaleAppDialog from '../Scaling';
-
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
 const { Column } = Table;
 
 const { token = '{}' } = localStorage;
 const { roleName } = isJsonString(token) ? JSON.parse(token).data || {} : {};
+
+const defaultDeployments = 'deployments';
+const defaultStatefulSets = 'statefulsets';
 
 @ConfigProvider.config
 class Deployments extends React.Component {
@@ -35,55 +38,71 @@ class Deployments extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
-            loading: false,
+            loading: true,
             total: 0,
             pageSize: 10,
             currentPage: 1,
             appInput: '',
             dataSource: [],
+            resources: defaultDeployments,
         };
         this.field = new Field(this);
         this.scaleAppDialog = React.createRef();
     }
 
-    queryAppList = () => {
+    queryAppList = (resources) => {
         const { currentPage, pageSize, appInput } = this.state;
         let data = {};
         data.pageNo = currentPage;
         data.pageSize = pageSize;
         data.appName = appInput;
-        data.resource = 'deployments';
-        data.sortBy = 'updateTime';
+        data.resource = resources;
+
+        let sortBy = 'updateTime';
+        if (resources == defaultStatefulSets) {
+            sortBy = 'createTime';
+        }
+        data.sortBy = sortBy;
         request({
             url: 'ops/kubephere/resources',
             method: 'GET',
             data,
             success: (res) => {
                 if (!res.success) {
+                    this.setState({ loading: false, resources });
                     return;
                 }
 
                 let pageData = res.data;
                 this.setState({
+                    loading: false,
                     dataSource: pageData.items,
+                    resources,
                     total: pageData.totalItems,
                 });
             },
             error: () =>
                 this.setState({
+                    loading: false,
                     dataSource: [],
                     total: 0,
+                    resources,
                     currentPage: 1,
                 }),
         });
     }
 
     componentDidMount() {
-        this.queryAppList();
+        this.queryAppList(defaultDeployments);
+    }
+
+    componentWillUnmount() {
+        this.setState({ loading: false });
     }
 
     viewApp = (record) => {
-        location.href = '#/deployDetail/' + record.metadata.name;
+        const { resources } = this.state;
+        location.href = '#/deployDetail/' + resources + '/' + record.metadata.name;
     }
 
     applyDeployApp = (record) => {
@@ -102,9 +121,11 @@ class Deployments extends React.Component {
 
     restartApp = (record) => {
         const { restartPrompt, restartContent, errorPrompt } = this.props.locale;
+        const { resources } = this.state;
 
         const parameter = [
             `appName=${record.metadata.name}`,
+            `resources=${resources}`,
         ];
 
         let content = restartContent + record.metadata.name;
@@ -128,10 +149,23 @@ class Deployments extends React.Component {
         });
     }
 
+    onTabChange = (key) => {
+        this.setState({
+            total: 0,
+            pageSize: 10,
+            currentPage: 1,
+            appInput: '',
+            dataSource: [],
+        });
+        let resources = key;
+        setTimeout(() => {
+            this.queryAppList(resources);
+        }, 50);
+    }
+
     render() {
         const { locale } = this.props;
-        const { appInput } = this.state;
-
+        const { appInput, resources } = this.state;
         const {
             payload,
             appLabel,
@@ -145,14 +179,24 @@ class Deployments extends React.Component {
             viewApp,
             restartApp,
             scaleApp,
+            deploymentLabel,
+            statesetLabel
         } = locale;
         const { init, getValue } = this.field;
         this.init = init;
         this.getValue = getValue;
 
+        const tabs = [
+            { tab: deploymentLabel, key: defaultDeployments, content: deploymentLabel },
+            { tab: statesetLabel, key: defaultStatefulSets, content: statesetLabel },
+        ];
+
         return (
             <div className="main-container deployments">
                 <Loading shape="flower" style={{ position: 'relative', width: '100%', }} visible={this.state.loading} tip="Loading..." color="#333">
+                    <Tab shape={'pure'} onChange={this.onTabChange} lazyLoad={false}>
+                        {tabs.map(item => <Tab.Item key={item.key} title={item.tab}>{item.content}</Tab.Item>)}
+                    </Tab>
                     <h3 className="page-title">
                         <span className="title-item">{payload}</span>
                     </h3>
@@ -165,15 +209,15 @@ class Deployments extends React.Component {
                                     style={{ width: 200 }}
                                     value={appInput}
                                     onChange={appInput => this.setState({ appInput })}
-                                    onPressEnter={() => this.setState({ currentPage: 1 },
-                                        () => this.queryAppList())}
+                                    onPressEnter={() => this.setState({ currentPage: 1, resources },
+                                        () => this.queryAppList(resources))}
                                   />
                                 </FormItem>
                                 <FormItem label="">
                                   <Button
                                     type="primary"
-                                    onClick={() => this.setState({ currentPage: 1 },
-                                        () => this.queryAppList())}
+                                    onClick={() => this.setState({ currentPage: 1, resources },
+                                        () => this.queryAppList(resources))}
                                     style={{ marginRight: 10 }}
                                   >
                                         {query}
@@ -187,7 +231,6 @@ class Deployments extends React.Component {
                             <Table
                               dataSource={this.state.dataSource}
                               locale={{ empty: pubNoData }}
-                                // rowProps={row => this.rowColor(row)}
                             >
                                 <Column title={columnAppName} dataIndex="metadata.name" />
                                 <Column
@@ -215,10 +258,17 @@ class Deployments extends React.Component {
                                 <Column
                                   title={columnUpdate}
                                   cell={(value, index, record) => {
-                                      let conditions = record.status.conditions;
-                                      let len = conditions.length;
-                                      let lastTime = conditions[len - 1].lastUpdateTime;
-                                      let time = new Date(lastTime).toLocaleString();
+                                      let time = '';
+                                      if (resources == defaultDeployments) {
+                                          let conditions = record.status.conditions;
+                                          let len = conditions.length;
+                                          let lastTime = conditions[len - 1].lastUpdateTime;
+                                          time = new Date(lastTime).toLocaleString();
+                                      } else if (resources == defaultStatefulSets) {
+                                          let metaInfo = record.metadata;
+                                          let createTime = metaInfo.creationTimestamp;
+                                          time = new Date(createTime).toLocaleString();
+                                      }
                                       return (<div>{time}</div>);
                                   }}
                                 />
@@ -286,7 +336,7 @@ class Deployments extends React.Component {
                               total={this.state.total}
                               pageSize={this.state.pageSize}
                               onChange={currentPage =>
-                                  this.setState({ currentPage }, () => this.queryAppList())
+                                  this.setState({ currentPage, resources }, () => this.queryAppList(resources))
                               }
                             />
                         </div>

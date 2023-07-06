@@ -50,6 +50,11 @@ func Apply(c *gin.Context) {
 
 	userId := c.GetUint(common.ContextUserId)
 	appName := deployForm.AppName
+	app, err := appservice.GetAppByName(appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
 	imageVersion := deployForm.ImageVersion
 	var replicas int64 = -1
 	replicasInput := deployForm.Replicas
@@ -69,7 +74,7 @@ func Apply(c *gin.Context) {
 		return
 	}
 
-	resource, err := kubesphere.GetResourceInfo(common.DefaultDeployments, appName)
+	resource, err := kubesphere.GetResourceInfo(app.Resources, appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -107,6 +112,7 @@ func Apply(c *gin.Context) {
 		ApplyId:          userId,
 		GmtModified:      &now,
 		GmtCreate:        &now,
+		Resources:        app.Resources,
 	}
 
 	success, err := deployservice.SaveDeployApply(&deployApply)
@@ -432,7 +438,7 @@ func Deploy(c *gin.Context) {
 	fromImageVersion := applyInfo.FromImageVersion
 	imageVersion := applyInfo.ImageVersion
 
-	resource, err := kubesphere.GetResourceInfo(common.DefaultDeployments, appName)
+	resource, err := kubesphere.GetResourceInfo(applyInfo.Resources, appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -494,7 +500,7 @@ func Deploy(c *gin.Context) {
 		}
 	}
 
-	resource, err = kubesphere.DeployApp(appName, imageVersion, replicas, callback)
+	resource, err = kubesphere.DeployApp(applyInfo.Resources, appName, imageVersion, replicas, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

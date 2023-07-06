@@ -129,6 +129,7 @@ class DeployList extends React.Component {
     deploy = record => {
 
         const { deployRecordPrompt, deployContentPrompt } = this.props.locale;
+        let resources = record.resources;
         let id = record.id;
         const params = [
             `id=${id}`,
@@ -149,8 +150,7 @@ class DeployList extends React.Component {
                             });
                             return;
                         }
-                        // this.queryDeployList();
-                        location.href = '#/deployDetail/' + record.appName;
+                        location.href = '#/deployDetail/' + resources + '/' + record.appName;
                     },
 
                     error: res => {

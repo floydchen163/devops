@@ -86,7 +86,9 @@ const I18N_CONF = {
     restartPrompt: 'Restart Confirm',
     restartContent: 'You Confirm Restart App：',
     errorPrompt: 'Error',
-    scaleApp: 'Scaling'
+    scaleApp: 'Scaling',
+    statesetLabel: 'statefulSets',
+    deploymentLabel: 'Deployment',
   },
   ScaleAppDialog: {
     helpTip: 'Scaling App',

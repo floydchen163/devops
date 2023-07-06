@@ -209,10 +209,10 @@ const (
 	ResourceInfoPathFormat = "%s/kapis/resources.kubesphere.io/v1alpha3/namespaces/%s/%s/%s"
 
 	//重启发布
-	RestartInfoPathFormat = "%s/apis/apps/v1/namespaces/%s/deployments/%s"
+	RestartInfoPathFormat = "%s/apis/apps/v1/namespaces/%s/%s/%s"
 
 	// 启动
-	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/deployments/%s"
+	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/%s/%s"
 	LogPathFormat    = "%s/api/v1/namespaces/%s/pods/%s/log"
 )
 
@@ -367,8 +367,8 @@ func GetResourceInfos(resources, name, labelSelect, page, limit, sortBy string) 
 	return &resourceInfos, nil
 }
 
-func GetPodInfos(appName, sortBy string) (*ResourceInfos, error) {
-	resource, err := GetResourceInfo(common.DefaultDeployments, appName)
+func GetPodInfos(resources, appName, sortBy string) (*ResourceInfos, error) {
+	resource, err := GetResourceInfo(resources, appName)
 	if err != nil {
 		return nil, err
 	}
@@ -394,11 +394,11 @@ func GetPodInfos(appName, sortBy string) (*ResourceInfos, error) {
 	return GetResourceInfos(common.DefaultPods, "", labelSelector, "1", "100", sortBy)
 }
 
-func Restart(appName string) (*ResourceInfo, error) {
+func Restart(resources, appName string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
-	url := fmt.Sprintf(RestartInfoPathFormat, localConfig.Kubesphere.Url, namespace, appName)
+	url := fmt.Sprintf(RestartInfoPathFormat, localConfig.Kubesphere.Url, namespace, resources, appName)
 	authToken := GetTokenInstance()
 	headers := map[string]string{
 		common.ContentType:   common.ApplicationPatchJson,
@@ -495,10 +495,10 @@ func GetResourceInfo(resources, name string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func GetDeployInfo(namespace, name string) (*ResourceInfo, error) {
+func GetDeployInfo(namespace, resources, name string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
-	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, name)
+	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
 
 	headers := map[string]string{
@@ -537,10 +537,10 @@ func GetDeployInfo(namespace, name string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func deploy(namespace, name, jsonData string) (*ResourceInfo, error) {
+func deploy(namespace, resources, name, jsonData string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
-	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, name)
+	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
 
 	headers := map[string]string{
@@ -572,14 +572,14 @@ func deploy(namespace, name, jsonData string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func DeployApp(appName, imageVersion string, replicas int64, callback DeployCallback) (*ResourceInfo, error) {
+func DeployApp(resources, appName, imageVersion string, replicas int64, callback DeployCallback) (*ResourceInfo, error) {
 	localConfig := model.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	if appName == "" {
 		return nil, common.OpsError("应用名称为空")
 	}
 
-	resourceInfo, err := GetDeployInfo(namespace, appName)
+	resourceInfo, err := GetDeployInfo(namespace, resources, appName)
 	if err != nil {
 		return nil, err
 	}
@@ -661,7 +661,7 @@ func DeployApp(appName, imageVersion string, replicas int64, callback DeployCall
 		return nil, err
 	}
 
-	r, e := deploy(namespace, appName, string(jsonData))
+	r, e := deploy(namespace, resources, appName, string(jsonData))
 
 	if e != nil {
 		return nil, e

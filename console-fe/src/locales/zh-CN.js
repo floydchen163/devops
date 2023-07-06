@@ -88,6 +88,8 @@ const I18N_CONF = {
     restartContent: '您确认重启应用：',
     errorPrompt: '错误提示',
     scaleApp: '扩缩',
+    statesetLabel: '有状态集',
+    deploymentLabel: '部署',
   },
   ScaleAppDialog: {
     helpTip: '扩缩应用',

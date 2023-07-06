@@ -74,7 +74,7 @@ const MENU = [
   { path: '/serviceLine', component: (props) => <LineList {...props} /> },
   { path: '/appList', component: (props) => <AppList {...props} /> },
   { path: '/RuleList', component: (props) => <RuleList {...props} /> },
-  { path: '/deployDetail/:appName', component: (props) => <DeployDetail {...props} /> },
+  { path: '/deployDetail/:resources/:appName', component: (props) => <DeployDetail {...props} /> },
 ];
 
 @connect(state => ({ ...state.locale }), { changeLanguage })

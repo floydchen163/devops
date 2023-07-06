@@ -6,6 +6,7 @@ import (
 	"devops/src/kubesphere"
 	"devops/src/logger"
 	"devops/src/model"
+	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/userlineservice"
 	"encoding/json"
@@ -123,6 +124,7 @@ func GetK8sResources(c *gin.Context) {
 
 func GetK8sPods(c *gin.Context) {
 	log := logger.GetInstance()
+	resourcesStr := c.Query("resources")
 	appName := c.Query("appName")
 	app, err := appservice.GetAppByName(appName)
 	var permission = false
@@ -148,7 +150,7 @@ func GetK8sPods(c *gin.Context) {
 	}
 
 	sortBy := c.Query("sortBy")
-	resources, err := kubesphere.GetPodInfos(appName, sortBy)
+	resources, err := kubesphere.GetPodInfos(resourcesStr, appName, sortBy)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -187,6 +189,7 @@ func GetK8sPods(c *gin.Context) {
 func RestartDeploy(c *gin.Context) {
 	log := logger.GetInstance()
 	appName := c.Query("appName")
+	resources := c.Query("resources")
 	roleName := c.GetString(common.ContextRoleName)
 	userId := c.GetUint(common.ContextUserId)
 	permission := false
@@ -222,7 +225,7 @@ func RestartDeploy(c *gin.Context) {
 		return
 	}
 
-	resource, err := kubesphere.Restart(appName)
+	resource, err := kubesphere.Restart(resources, appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -246,7 +249,18 @@ func DeployApp(c *gin.Context) {
 		return
 	}
 
+	errorCallback := func(msg string) {
+		c.JSON(http.StatusOK, common.DefaultFail(msg))
+		return
+	}
+
+	service.Validate(deployForm, errorCallback)
 	appName := deployForm.AppName
+	app, _ := appservice.GetAppByName(appName)
+	if app == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("App:"+appName+"不存在，请检查"))
+		return
+	}
 	roleName := c.GetString(common.ContextRoleName)
 	userId := c.GetUint(common.ContextUserId)
 	permission := false
@@ -305,7 +319,7 @@ func DeployApp(c *gin.Context) {
 		}
 	}
 
-	resource, err := kubesphere.DeployApp(appName, deployForm.ImageVersion, replicas, callback)
+	resource, err := kubesphere.DeployApp(app.Resources, appName, deployForm.ImageVersion, replicas, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

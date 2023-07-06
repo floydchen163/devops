@@ -45,8 +45,10 @@ class DeployDetail extends React.Component {
     }
 
     queryDeployDetail = () => {
+        const resources = this.props.match.params.resources;
         const appName = this.props.match.params.appName;
         let data = {};
+        data.resources = resources;
         data.appName = appName;
         data.sortBy = 'startTime';
 

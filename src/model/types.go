@@ -169,6 +169,7 @@ type DeployApply struct {
 	RejectReason     sql.NullString      `gorm:"type:text"`
 	GmtCreate        *time.Time          `gorm:"type:datetime not null"`
 	GmtModified      *time.Time          `gorm:"type:datetime not null"`
+	Resources        string              `gorm:"type:varchar(30) not null"`
 }
 
 func (d *DeployApply) GetApprovalMsg(approval string) string {

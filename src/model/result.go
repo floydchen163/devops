@@ -18,6 +18,7 @@ type UserVO struct {
 type DeployVO struct {
 	Id                  uint                `json:"id"`
 	AppName             string              `json:"appName"`
+	Resources           string              `json:"resources"`
 	ImageVersion        string              `json:"imageVersion"`
 	CurrentImageVersion string              `json:"currentImageVersion"`
 	Replicas            int64               `json:"replicas"`

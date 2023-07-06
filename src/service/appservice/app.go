@@ -36,7 +36,7 @@ func doSyncApp() error {
 
 	pageNo := "1"
 	pageSize := common.DefaultOnePageSize
-	resources, err := kubesphere.GetResourceInfos(common.DefaultDeployments, "", "", pageNo, pageSize, "")
+	resources1, err := kubesphere.GetResourceInfos(common.DefaultDeployments, "", "", pageNo, pageSize, "")
 	if err != nil {
 		return err
 	}
@@ -44,7 +44,7 @@ func doSyncApp() error {
 	addList := make([]App, 0)
 	updateList := make([]App, 0)
 	now := time.Now()
-	for _, e := range resources.Items {
+	for _, e := range resources1.Items {
 		appName := e.GetDeployName()
 		if appName == "" {
 			continue
@@ -72,6 +72,65 @@ func doSyncApp() error {
 				AppStatus:   appStatus,
 				GmtModified: &now,
 				GmtCreate:   &now,
+				Resources:   common.DefaultDeployments,
+			}
+			addList = append(addList, app)
+		} else {
+			imgVersionNull := sql.NullString{
+				Valid:  imgVersion != "",
+				String: imgVersion,
+			}
+
+			app := App{
+				Id:            dbApp.Id,
+				AppName:       dbApp.AppName,
+				ServiceLineId: dbApp.ServiceLineId,
+				ImagePath:     imagePath,
+				ImgVersion:    imgVersionNull,
+				AppStatus:     appStatus,
+				Resources:     common.DefaultDeployments,
+				GmtCreate:     &now,
+				GmtModified:   &now,
+			}
+
+			updateList = append(updateList, app)
+		}
+	}
+
+	resources2, err := kubesphere.GetResourceInfos(common.DefaultStatefulSets, "", "", pageNo, pageSize, "")
+	if err != nil {
+		return err
+	}
+
+	for _, e := range resources2.Items {
+		appName := e.GetDeployName()
+		if appName == "" {
+			continue
+		}
+
+		imagePath := ""
+		imgVersion := ""
+		var appStatus uint = 0
+		di := e.GetDeployInfo()
+		if di != nil {
+			imagePath = di.GetImagePath()
+			imgVersion = di.GetImgVersion()
+			if di.Replicas > 0 {
+				appStatus = 1
+			} else {
+				appStatus = 0
+			}
+		}
+
+		dbApp, exists := dbAppMap[appName]
+		if !exists {
+			app := App{
+				AppName:     appName,
+				ImagePath:   imagePath,
+				AppStatus:   appStatus,
+				GmtModified: &now,
+				GmtCreate:   &now,
+				Resources:   common.DefaultStatefulSets,
 			}
 			addList = append(addList, app)
 		} else {
@@ -89,6 +148,7 @@ func doSyncApp() error {
 				AppStatus:     appStatus,
 				GmtCreate:     &now,
 				GmtModified:   &now,
+				Resources:     common.DefaultStatefulSets,
 			}
 
 			updateList = append(updateList, app)
@@ -158,7 +218,7 @@ func UpdateApps(apps []App) (bool, error) {
 
 	err := db.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"image_path", "img_version", "app_status", "gmt_modified"}),
+		DoUpdates: clause.AssignmentColumns([]string{"image_path", "img_version", "app_status", "gmt_modified", "resources"}),
 	}).Create(&apps).Error
 
 	if err != nil {

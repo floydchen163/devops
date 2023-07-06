@@ -88,7 +88,7 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 	inputUserId := ext.UserId
 	roleName := ext.RoleName
 	var userId uint
-	var appNames = make([]string, 0)
+	appNames := make([]string, 0)
 	if roleName == common.DefaultAdmin {
 		userId = 0
 		appNames = nil
@@ -181,6 +181,7 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 	}
 
 	for _, item := range deployList {
+		appName := item.AppName
 		user, exist := userMap[item.ApplyId]
 		var showName = ""
 		if exist {
@@ -200,9 +201,10 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 		if rejectReason.Valid {
 			reason = rejectReason.String
 		}
+
 		deploy := model.DeployVO{
 			Id:                  item.Id,
-			AppName:             item.AppName,
+			AppName:             appName,
 			ImageVersion:        item.ImageVersion,
 			Replicas:            item.Replicas,
 			ApplyId:             item.ApplyId,
@@ -219,6 +221,7 @@ func SearchUserDeploys(ext model.UserRoleExt, appName string, statusList []commo
 			ApplyName:           showName,
 			RejectReason:        reason,
 			ApprovalName:        approvalName,
+			Resources:           item.Resources,
 		}
 		resultList = append(resultList, deploy)
 	}

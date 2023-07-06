@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS `apply_deploy` (
   INDEX `idx_app_name_version` (`app_name` ASC, `image_version` ASC)
 ) ENGINE = InnoDB COMMENT = '申请发布';
 
+alter table apply_deploy add column `resources` varchar(30) not null default 'deployments';
+
 CREATE TABLE IF NOT EXISTS `service_line` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT 'id',
   `service_line_name` VARCHAR(100) NOT NULL COMMENT '业务线名称',
@@ -77,6 +79,7 @@ CREATE TABLE IF NOT EXISTS `app` (
 ) ENGINE = InnoDB COMMENT = '应用';
 
 alter table app add column `app_status` tinyint(2) not null default 1;
+alter table app add column `resources` varchar(30) not null default 'deployments';
 
 CREATE TABLE IF NOT EXISTS `user_service_line` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
