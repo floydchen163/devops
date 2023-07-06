@@ -197,9 +197,6 @@ class Deployments extends React.Component {
                     <Tab shape={'pure'} onChange={this.onTabChange} lazyLoad={false}>
                         {tabs.map(item => <Tab.Item key={item.key} title={item.tab}>{item.content}</Tab.Item>)}
                     </Tab>
-                    <h3 className="page-title">
-                        <span className="title-item">{payload}</span>
-                    </h3>
                     <Row className="demo-row" style={{ marginBottom: 10, padding: 0, }}>
                         <Col span="24">
                             <Form inline field={this.field}>
