@@ -231,6 +231,7 @@ const I18N_CONF = {
     viewLogLabel: '查看日志',
     columnTimeLabel: '时长',
     openTermLabel: '打开容器',
+    deletePodLabel: '删除容器',
   },
   RejectDialog: {
     rejectTitleLabel: '拒绝提示',
@@ -262,6 +263,11 @@ const I18N_CONF = {
     forbiddenRule: '添加禁止发布规则',
     ruleNameLabel: '规则名称',
     dateChooseLabel: '时间选择',
+  },
+  PodDeleteDialog: {
+    podDeleteConfirmLabel: '提交',
+    podDeleteCancelLabel: '取消',
+    podLabel: 'Pod名称',
   },
 };
 

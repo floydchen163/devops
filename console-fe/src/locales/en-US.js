@@ -233,6 +233,7 @@ const I18N_CONF = {
     viewLogLabel: 'View Log',
     columnTimeLabel: 'During',
     openTermLabel: 'Open Terminal',
+    deletePodLabel: 'Delete Pod',
   },
   RejectDialog: {
     rejectTitleLabel: 'Reject Tip',
@@ -264,6 +265,11 @@ const I18N_CONF = {
     forbiddenRule: 'Add Deploy Forbidden Rule',
     ruleNameLabel: 'Rule Name',
     dateChooseLabel: 'Date Choose',
+  },
+  PodDeleteDialog: {
+    podDeleteConfirmLabel: 'Submit',
+    podDeleteCancelLabel: 'Cancel',
+    podLabel: 'Pod Name',
   },
 };
 

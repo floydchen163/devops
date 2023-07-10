@@ -439,3 +439,60 @@ func readMsg(conn *websocket.Conn, targetConn *websocket.Conn) {
 		}
 	}
 }
+
+func DeletePod(c *gin.Context) {
+	appName := c.Param("appName")
+	podName := c.Param("podName")
+	if podName == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入podName！"))
+		return
+	}
+
+	if strings.Index(podName, appName) == -1 {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称与pod名称不匹配，请检查！"))
+		return
+	}
+
+	roleName := c.GetString(common.ContextRoleName)
+	userId := c.GetUint(common.ContextUserId)
+	permission := false
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
+	} else {
+		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appMap := make(map[string]string, len(appNames))
+		if len(appNames) > 0 {
+			for i, e := range appNames {
+				appMap[e] = appNames[i]
+			}
+		}
+
+		_, permission = appMap[appName]
+	}
+
+	if !permission {
+		c.JSON(http.StatusOK, common.DefaultFail("当前用户没有删除应用["+appName+"]的权限"))
+		return
+	}
+
+	_, err := kubesphere.DeletePod(podName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
+}

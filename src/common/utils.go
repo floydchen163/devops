@@ -130,6 +130,7 @@ const (
 	POST  HttpMethod = "POST"
 	PUT   HttpMethod = "PUT"
 	PATCH HttpMethod = "PATCH"
+	DELETE HttpMethod = "DELETE"
 )
 
 var (
@@ -138,6 +139,7 @@ var (
 		POST:  "POST",
 		PATCH: "PATCH",
 		PUT:   "PUT",
+		DELETE: "DELETE",
 	}
 
 	httpClient *http.Client

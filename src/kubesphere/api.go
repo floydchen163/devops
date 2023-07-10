@@ -214,6 +214,7 @@ const (
 	// 启动
 	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/%s/%s"
 	LogPathFormat    = "%s/api/v1/namespaces/%s/pods/%s/log"
+	DeletePodFormat = "%s/api/v1/namespaces/%s/pods/%s"
 )
 
 // 登录授权
@@ -702,6 +703,44 @@ func GetPodsLogs(podName, containerName, tailLine, follow string) ([]byte, error
 	}
 
 	return requestInfo.DoRequest()
+}
+
+
+func DeletePod(podName string) (*ResourceInfo, error) {
+	log := logger.GetInstance()
+	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
+	url := fmt.Sprintf(DeletePodFormat, localConfig.Kubesphere.Url, namespace, podName)
+
+	authToken := GetTokenInstance()
+
+	headers := map[string]string{
+		common.ContentType:   common.ApplicationJson,
+		common.Accept:        common.ApplicationJson,
+		common.AUTHORIZATION: authToken.GetOAuthToken(),
+	}
+
+	requestInfo := common.DefaultRequestInfo{
+		Url:     url,
+		Method:  common.DELETE,
+		Headers: headers,
+	}
+
+	bytes, err:= requestInfo.DoRequest()
+
+	if err != nil {
+		log.Error(fmt.Sprintf("delete pods namespace:%s,podName:%s cause error:%s", namespace, podName, err.Error()))
+		return nil, err
+	}
+
+	resourceInfo := ResourceInfo{}
+	err = json.Unmarshal(bytes, &resourceInfo)
+	if err != nil {
+		log.Error(fmt.Sprintf("parse json for delete pods namespace:%s,podName:%s cause error:%s", namespace, podName, err.Error()))
+		return nil, err
+	}
+
+	return &resourceInfo, nil
 }
 
 func ExecContainerShell(podName, containerName string) (*websocket.Conn, *http.Response, error) {
