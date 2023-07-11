@@ -2,12 +2,15 @@ package deployservice
 
 import (
 	"devops/src/common"
+	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/userlineservice"
 	"devops/src/service/userservice"
+	"github.com/robfig/cron"
 	"gorm.io/gorm"
+	"strconv"
 	"time"
 )
 
@@ -246,6 +249,12 @@ func ModifyDeployInfo(deploy *model.DeployApply) (bool, error) {
 	return true, nil
 }
 
+func BatchUpdateStatus(status common.DeployStatus, reason string, ids []uint) int64 {
+	db := service.GetPool()
+	db = db.Exec("update apply_deploy set status=?, reject_reason = ?, gmt_modified = now() where id in ?", status, reason, ids)
+	return db.RowsAffected
+}
+
 func CloseDeploy(id uint64) (bool, error) {
 	applyInfo, err := LoadById(id)
 	if err != nil {
@@ -280,4 +289,56 @@ func CountApplyDeployByUserId(userId uint64) (int, error) {
 	}
 
 	return int(count), nil
+}
+
+func CronProcessApproveStatus() {
+	log := logger.GetInstance()
+	c := cron.New()
+	spec := "0 30 0 * * ?"
+	err := c.AddFunc(spec, func() {
+		processApproveStatus()
+	})
+	if err != nil {
+		log.Errorf("AddFunc error : %v", err)
+		return
+	}
+	c.Start()
+}
+
+func processApproveStatus() {
+	log := logger.GetInstance()
+	ext := model.UserRoleExt{
+		UserId:   0,
+		RoleId:   1,
+		RoleName: common.DefaultAdmin,
+	}
+
+	statusList := []common.DeployStatus{common.Approve}
+	now := time.Now()
+	oneYearBefore := now.AddDate(-1, 0, 0)
+	sevenDayBefore := now.AddDate(0, 0, -7)
+	paginate, err := SearchUserDeploys(ext, "", statusList, &oneYearBefore, &sevenDayBefore, 1, 2000)
+	if err != nil {
+		log.Error("cron process cause error:" + err.Error())
+		return
+	}
+
+	if paginate.Total <= 0 {
+		log.Info("get deploy record is empty")
+		return
+	}
+	list := paginate.List
+	array := list.([]model.DeployVO)
+	ids := make([]uint, 0)
+	for _, r := range array {
+		id := r.Id
+		ids = append(ids, id)
+	}
+
+	if len(ids) <= 0 {
+		return
+	}
+
+	num := BatchUpdateStatus(common.Cancel, "系统自动关闭", ids)
+	log.Info("batch cancel approve num:" + strconv.FormatInt(num, 10))
 }

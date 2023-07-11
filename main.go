@@ -6,6 +6,7 @@ import (
 	"devops/src/model"
 	"devops/src/router"
 	"devops/src/service/appservice"
+	"devops/src/service/deployservice"
 	"devops/src/service/noticeservice"
 	"fmt"
 	"github.com/gin-contrib/gzip"
@@ -26,6 +27,8 @@ func main() {
 	appservice.SyncAppInfos()
 	// dingtalk
 	noticeservice.DoMsg()
+	// 处理未处理的申请
+	deployservice.CronProcessApproveStatus()
 
 	log := logger.GetInstance()
 	config := model.GetLocalConfigInstance()
