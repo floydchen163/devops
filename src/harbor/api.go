@@ -21,29 +21,29 @@ const (
 )
 
 func SyncHarborInfo() {
+	webConfig := model.GetWebConfigInstance()
+	timeTicker := common.TimeTicker{
+		Ticker: time.NewTicker(2 * time.Minute),
+		Runner: func() error {
+			user := webConfig.GetHarborUser()
+			password := webConfig.GetHarborPassword()
+			url := webConfig.GetHarborUrl()
+			repository := webConfig.GetHarborRepository()
+			repositories := strings.Split(repository, ",")
+			var appInfos []AppInfo
+			for _, rep := range repositories {
+				infos := fetchDockerImages(user, password, url, rep)
+				if infos != nil && len(infos) > 0 {
+					appInfos = append(appInfos, infos...)
+				}
+			}
+			if appInfos != nil && len(appInfos) > 0 {
+				saveOrUpdateAppInfos(appInfos)
+			}
+			return nil
+		},
+	}
 	go func() {
-		webConfig := model.GetWebConfigInstance()
-		timeTicker := common.TimeTicker{
-			Ticker: time.NewTicker(2 * time.Minute),
-			Runner: func() error {
-				user := webConfig.GetHarborUser()
-				password := webConfig.GetHarborPassword()
-				url := webConfig.GetHarborUrl()
-				repository := webConfig.GetHarborRepository()
-				repositories := strings.Split(repository, ",")
-				var appInfos []AppInfo
-				for _, rep := range repositories {
-					infos := fetchDockerImages(user, password, url, rep)
-					if infos != nil && len(infos) > 0 {
-						appInfos = append(appInfos, infos...)
-					}
-				}
-				if appInfos != nil && len(appInfos) > 0 {
-					saveOrUpdateAppInfos(appInfos)
-				}
-				return nil
-			},
-		}
 		timeTicker.Start()
 	}()
 }

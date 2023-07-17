@@ -175,6 +175,7 @@ var (
 	authToken *OAuthToken
 	lock      sync.Mutex
 	timer     *time.Timer
+	stopChan  chan bool
 )
 
 func GetTokenInstance() *OAuthToken {
@@ -194,6 +195,14 @@ func GetTokenInstance() *OAuthToken {
 	}
 
 	OAuth(info)
+	go func() {
+		for {
+			select {
+			case <-timer.C:
+				OAuth(info)
+			}
+		}
+	}()
 	return authToken
 }
 
@@ -214,12 +223,13 @@ const (
 	// 启动
 	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/%s/%s"
 	LogPathFormat    = "%s/api/v1/namespaces/%s/pods/%s/log"
-	DeletePodFormat = "%s/api/v1/namespaces/%s/pods/%s"
+	DeletePodFormat  = "%s/api/v1/namespaces/%s/pods/%s"
 )
 
 // 登录授权
 func OAuth(info OAuthInfo) {
 	log := logger.GetInstance()
+	log.Info("refresh kubesphere token")
 	urlPath := fmt.Sprintf(OauthTokenPathFormat, info.Url)
 	data := map[string]string{
 		"grant_type": "password",
@@ -241,37 +251,35 @@ func OAuth(info OAuthInfo) {
 	bytes, err := requestInfo.DoRequest()
 	if err != nil {
 		log.Error("fetch kubeSphere token cause error:" + err.Error() + "---token:" + string(bytes))
-		resetTime(time.Second*60, info)
+		resetTime(time.Second * 60)
 		return
 	}
 	tmpAuthToken := &OAuthToken{}
 	err = json.Unmarshal(bytes, tmpAuthToken)
 	if err != nil {
 		log.Error("parse token cause error:" + err.Error() + "---token:" + string(bytes))
-		resetTime(time.Second*60, info)
+		resetTime(time.Second * 60)
 		return
 	}
 
 	authToken = tmpAuthToken
-	//定时去更新token
-	duration := time.Millisecond * time.Duration(authToken.ExpiresIn) * 250
-	resetTime(duration, info)
+	var duration time.Duration
+	if tmpAuthToken != nil && tmpAuthToken.ExpiresIn > 0 {
+		//定时去更新token
+		duration = time.Millisecond * time.Duration(authToken.ExpiresIn) * 250
+	} else {
+		duration = time.Second * 60 * 60 * 24
+	}
+
+	resetTime(duration)
 }
 
-func resetTime(duration time.Duration, info OAuthInfo) {
+func resetTime(duration time.Duration) {
 	if timer != nil {
-		timer.Stop()
-		timer = nil
+		timer.Reset(duration)
+	} else {
+		timer = time.NewTimer(duration)
 	}
-	timer = time.NewTimer(duration)
-	go func() {
-		for {
-			select {
-			case <-timer.C:
-				OAuth(info)
-			}
-		}
-	}()
 }
 
 // 获取name的pod实例的监控
@@ -705,7 +713,6 @@ func GetPodsLogs(podName, containerName, tailLine, follow string) ([]byte, error
 	return requestInfo.DoRequest()
 }
 
-
 func DeletePod(podName string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
@@ -726,7 +733,7 @@ func DeletePod(podName string) (*ResourceInfo, error) {
 		Headers: headers,
 	}
 
-	bytes, err:= requestInfo.DoRequest()
+	bytes, err := requestInfo.DoRequest()
 
 	if err != nil {
 		log.Error(fmt.Sprintf("delete pods namespace:%s,podName:%s cause error:%s", namespace, podName, err.Error()))

@@ -14,11 +14,11 @@ import (
 const AppTab = "app"
 
 func SyncAppInfos() {
+	timeTicker := common.TimeTicker{
+		Ticker: time.NewTicker(5 * time.Minute),
+		Runner: doSyncApp,
+	}
 	go func() {
-		timeTicker := common.TimeTicker{
-			Ticker: time.NewTicker(5 * time.Minute),
-			Runner: doSyncApp,
-		}
 		timeTicker.Start()
 	}()
 }
