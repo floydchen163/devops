@@ -77,7 +77,9 @@ class PodDeleteDialog extends React.Component {
         const { info = {} } = this.state;
         let podName = info.podName;
         if (podName == e.podName) {
-           this.setState({ buttonDisabled: false });
+            this.setState({ buttonDisabled: false });
+        } else {
+            this.setState({ buttonDisabled: true });
         }
     }
 

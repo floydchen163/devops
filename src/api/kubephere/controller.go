@@ -234,6 +234,100 @@ func RestartDeploy(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(*resource))
 }
 
+func ScaleApp(c *gin.Context) {
+	log := logger.GetInstance()
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+
+	deployForm := model.ScaleAppForm{}
+	err = json.Unmarshal(rawData, &deployForm)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	errorCallback := func(msg string) {
+		c.JSON(http.StatusOK, common.DefaultFail(msg))
+		return
+	}
+
+	service.Validate(deployForm, errorCallback)
+	appName := deployForm.AppName
+	app, _ := appservice.GetAppByName(appName)
+	if app == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("App:"+appName+"不存在，请检查"))
+		return
+	}
+	roleName := c.GetString(common.ContextRoleName)
+	userId := c.GetUint(common.ContextUserId)
+	permission := false
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
+	} else {
+		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appMap := make(map[string]string, len(appNames))
+		if len(appNames) > 0 {
+			for i, e := range appNames {
+				appMap[e] = appNames[i]
+			}
+		}
+
+		_, permission = appMap[appName]
+	}
+
+	if !permission {
+		c.JSON(http.StatusOK, common.DefaultFail("当前用户没有扩容["+appName+"]的权限"))
+		return
+	}
+
+	var replicas int64 = -1
+	replicasInput := deployForm.Replicas
+	if replicasInput != "" && common.IsNum(replicasInput) {
+		repNum, _ := strconv.ParseInt(replicasInput, 0, 64)
+		if repNum >= 0 {
+			replicas = repNum
+		}
+	}
+
+	callback := func(num int) {
+		app, err := appservice.GetAppByName(appName)
+		if err != nil {
+			log.Error("fetch data cause error:" + err.Error())
+			return
+		}
+		serviceName := app.GetServiceName()
+		if serviceName != "" {
+			health.DelayAlarm(serviceName, num)
+		} else {
+			log.Info("serviceName is empty for:" + appName)
+		}
+	}
+
+	resource, err := kubesphere.DeployApp(app.Resources, appName, "", replicas, callback)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	log.Info(fmt.Sprintf("userId:%s execute scale app:%s at time:%s", userId, appName, time.Now().Format(common.DefaultTimeFormat)))
+	c.JSON(http.StatusOK, common.SuccessData(*resource))
+}
+
 func DeployApp(c *gin.Context) {
 	log := logger.GetInstance()
 	rawData, err := c.GetRawData()

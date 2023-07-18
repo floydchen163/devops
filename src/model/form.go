@@ -12,6 +12,11 @@ type DeployForm struct {
 	Description  string `json:"description" validate:"required,max=500"`
 }
 
+type ScaleAppForm struct {
+	AppName      string `json:"appName" validate:"required"`
+	Replicas     string `json:"replicas" validate:"required"`
+}
+
 type UserForm struct {
 	Id         uint   `json:"id"`
 	UserName   string `json:"userName" validate:"required,min=6,max=60"`
