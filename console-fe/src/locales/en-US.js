@@ -136,6 +136,7 @@ const I18N_CONF = {
     deployContentPrompt: 'You Confirm Deploy This？',
     create: 'Create',
     columnApprovalName: 'Approval Name',
+    containerInfoLabel: 'Container',
   },
   ApproveList: {
     appNameLabel: 'App Name:',

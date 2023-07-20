@@ -137,6 +137,7 @@ const I18N_CONF = {
     deployContentPrompt: '您确认发布该发布单？',
     create: '创建',
     columnApprovalName: '审批人',
+    containerInfoLabel: '容器',
   },
   ApproveList: {
     appNameLabel: '应用名：',

@@ -126,6 +126,10 @@ class DeployList extends React.Component {
         });
     }
 
+    containerInfo = (record) => {
+        location.href = '#/deployDetail/' + record.resources + '/' + record.appName;
+    }
+
     deploy = record => {
 
         const { deployRecordPrompt, deployContentPrompt } = this.props.locale;
@@ -201,6 +205,7 @@ class DeployList extends React.Component {
             operation,
             deleteLabel,
             closeLabel,
+            containerInfoLabel,
             deployLabel,
             viewLabel,
             myDeployListLabel,
@@ -375,6 +380,12 @@ class DeployList extends React.Component {
                                               </span>
                                           );
                                       }
+
+                                      ops.push(
+                                          <a onClick={() => this.containerInfo(record)} style={{ marginRight: 5 }} key={record.id + '-ii'}>
+                                              {containerInfoLabel}
+                                          </a>
+                                      );
 
                                       return (
                                             <div>
