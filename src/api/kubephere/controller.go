@@ -325,11 +325,41 @@ func ScaleApp(c *gin.Context) {
 		}
 	}
 
-	resource, err := kubesphere.DeployApp(app.Resources, appName, "", replicas, callback)
+	resource, err := kubesphere.GetDeployInfo(app.Resources, appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
+
+	dd := resource.GetDeployInfo()
+	now := time.Now()
+	apply := model.DeployApply{
+		AppName:          appName,
+		FromImageVersion: app.GetFullImage(),
+		ImageVersion:     app.GetFullImage(),
+		Replicas:         replicas,
+		FromReplicas:     dd.Replicas,
+		ApplyId:          userId,
+		Description:      "系统扩缩容",
+		Status:           common.Close,
+		OperatorId:       userId,
+		GmtCreate:        &now,
+		GmtModified:      &now,
+		Resources:        app.Resources,
+	}
+
+	_, err = deployservice.SaveDeployApply(&apply)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	resource, err = kubesphere.DeployApp(app.Resources, appName, "", replicas, callback)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
 	log.Info(fmt.Sprintf("userId:%s execute scale app:%s at time:%s", userId, appName, time.Now().Format(common.DefaultTimeFormat)))
 	c.JSON(http.StatusOK, common.SuccessData(*resource))
 }
@@ -663,8 +693,6 @@ func DeletePod(c *gin.Context) {
 }
 
 func GetAppTags(c *gin.Context) {
-	localConfig := model.GetLocalConfigInstance()
-	namespace := localConfig.Kubesphere.Namespace
 	appName, ok := c.GetQuery("appName")
 	if !ok {
 		c.JSON(http.StatusOK, common.DefaultFail("应用名称"))
@@ -681,7 +709,7 @@ func GetAppTags(c *gin.Context) {
 		return
 	}
 
-	resourceInfo, err := kubesphere.GetDeployInfo(namespace, app.Resources, appName)
+	resourceInfo, err := kubesphere.GetDeployInfo(app.Resources, appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

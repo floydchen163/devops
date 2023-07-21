@@ -504,9 +504,10 @@ func GetResourceInfo(resources, name string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func GetDeployInfo(namespace, resources, name string) (*ResourceInfo, error) {
+func GetDeployInfo(resources, name string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
 
@@ -546,9 +547,10 @@ func GetDeployInfo(namespace, resources, name string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func deploy(namespace, resources, name, jsonData string) (*ResourceInfo, error) {
+func deploy(resources, name, jsonData string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
 
@@ -582,13 +584,10 @@ func deploy(namespace, resources, name, jsonData string) (*ResourceInfo, error) 
 }
 
 func DeployApp(resources, appName, imageVersion string, replicas int64, callback DeployCallback) (*ResourceInfo, error) {
-	localConfig := model.GetLocalConfigInstance()
-	namespace := localConfig.Kubesphere.Namespace
 	if appName == "" {
 		return nil, common.OpsError("应用名称为空")
 	}
-
-	resourceInfo, err := GetDeployInfo(namespace, resources, appName)
+	resourceInfo, err := GetDeployInfo(resources, appName)
 	if err != nil {
 		return nil, err
 	}
@@ -670,7 +669,7 @@ func DeployApp(resources, appName, imageVersion string, replicas int64, callback
 		return nil, err
 	}
 
-	r, e := deploy(namespace, resources, appName, string(jsonData))
+	r, e := deploy(resources, appName, string(jsonData))
 
 	if e != nil {
 		return nil, e
