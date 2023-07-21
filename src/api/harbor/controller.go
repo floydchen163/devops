@@ -22,3 +22,4 @@ func GetAppInfo(c *gin.Context) {
 
 	c.JSON(http.StatusOK, common.SuccessData(*appInfoPoint))
 }
+

@@ -2,6 +2,7 @@ package appservice
 
 import (
 	"database/sql"
+	"strings"
 	"time"
 )
 
@@ -24,4 +25,20 @@ func (a *App) GetServiceName() string {
 		return sn.String
 	}
 	return ""
+}
+
+func (a *App) GetShortImage() string {
+	s := a.ImagePath
+	idx := strings.Index(s, "/")
+	return s[idx+1:]
+}
+
+func (a *App) GetFullImage() string {
+	result := a.ImagePath
+	v := a.ImgVersion
+	if v.Valid {
+		result = result + ":" + v.String
+	}
+
+	return result
 }

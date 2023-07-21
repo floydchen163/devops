@@ -16,6 +16,7 @@ import { request } from '../../globalLib';
 import './Deployments.scss';
 import { isJsonString } from '../../utils/nacosutil';
 import ScaleAppDialog from '../Scaling';
+import RollbackDialog from '../RollbackDialog';
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
 const { Column } = Table;
@@ -48,6 +49,7 @@ class Deployments extends React.Component {
         };
         this.field = new Field(this);
         this.scaleAppDialog = React.createRef();
+        this.rollbackDialog = React.createRef();
     }
 
     queryAppList = (resources) => {
@@ -119,6 +121,12 @@ class Deployments extends React.Component {
         this.scaleAppDialog.current.getInstance().show(app);
     }
 
+    rollback = (record) => {
+        let app = {};
+        app.appName = record.metadata.name;
+        this.rollbackDialog.current.getInstance().show(app);
+    }
+
     restartApp = (record) => {
         const { restartPrompt, restartContent, errorPrompt } = this.props.locale;
         const { resources } = this.state;
@@ -180,7 +188,8 @@ class Deployments extends React.Component {
             restartApp,
             scaleApp,
             deploymentLabel,
-            statesetLabel
+            statesetLabel,
+            rollback,
         } = locale;
         const { init, getValue } = this.field;
         this.init = init;
@@ -295,10 +304,16 @@ class Deployments extends React.Component {
 
                                           ops.push(
                                               <a onClick={() => this.scaleApp(record)} style={{ marginRight: 5 }} key={index + '-s'} title={scaleApp}>
-                                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-zoom-in" viewBox="0 0 16 16">
-                                                      <path fillRule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z" />
-                                                      <path d="M10.344 11.742c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1 6.538 6.538 0 0 1-1.398 1.4z" />
-                                                      <path fillRule="evenodd" d="M6.5 3a.5.5 0 0 1 .5.5V6h2.5a.5.5 0 0 1 0 1H7v2.5a.5.5 0 0 1-1 0V7H3.5a.5.5 0 0 1 0-1H6V3.5a.5.5 0 0 1 .5-.5z" />
+                                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-aspect-ratio" viewBox="0 0 16 16">
+                                                      <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h13A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 12.5v-9zM1.5 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-13z" />
+                                                      <path d="M2 4.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1H3v2.5a.5.5 0 0 1-1 0v-3zm12 7a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1 0-1H13V8.5a.5.5 0 0 1 1 0v3z" />
+                                                  </svg>
+                                              </a>
+                                          );
+                                          ops.push(
+                                              <a onClick={() => this.rollback(record)} style={{ marginRight: 5 }} key={index + '-rollback'} title={rollback}>
+                                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-repeat" viewBox="0 0 16 16">
+                                                      <path d="M11 5.466V4H5a4 4 0 0 0-3.584 5.777.5.5 0 1 1-.896.446A5 5 0 0 1 5 3h6V1.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192Zm3.81.086a.5.5 0 0 1 .67.225A5 5 0 0 1 11 13H5v1.466a.25.25 0 0 1-.41.192l-2.36-1.966a.25.25 0 0 1 0-.384l2.36-1.966a.25.25 0 0 1 .41.192V12h6a4 4 0 0 0 3.585-5.777.5.5 0 0 1 .225-.67Z" />
                                                   </svg>
                                               </a>
                                           );
@@ -315,16 +330,23 @@ class Deployments extends React.Component {
 
                                               ops.push(
                                                   <a onClick={() => this.scaleApp(record)} style={{ marginRight: 5 }} key={index + '-s'} title={scaleApp}>
-                                                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-zoom-in" viewBox="0 0 16 16">
-                                                          <path fillRule="evenodd" d="M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM13 6.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0z" />
-                                                          <path d="M10.344 11.742c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1 6.538 6.538 0 0 1-1.398 1.4z" />
-                                                          <path fillRule="evenodd" d="M6.5 3a.5.5 0 0 1 .5.5V6h2.5a.5.5 0 0 1 0 1H7v2.5a.5.5 0 0 1-1 0V7H3.5a.5.5 0 0 1 0-1H6V3.5a.5.5 0 0 1 .5-.5z" />
+                                                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-aspect-ratio" viewBox="0 0 16 16">
+                                                          <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h13A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 12.5v-9zM1.5 3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-13z" />
+                                                          <path d="M2 4.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1H3v2.5a.5.5 0 0 1-1 0v-3zm12 7a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1 0-1H13V8.5a.5.5 0 0 1 1 0v3z" />
+                                                      </svg>
+                                                  </a>
+                                              );
+
+                                              ops.push(
+                                                  <a onClick={() => this.rollback(record)} style={{ marginRight: 5 }} key={index + '-rollback'} title={rollback}>
+                                                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-repeat" viewBox="0 0 16 16">
+                                                          <path d="M11 5.466V4H5a4 4 0 0 0-3.584 5.777.5.5 0 1 1-.896.446A5 5 0 0 1 5 3h6V1.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192Zm3.81.086a.5.5 0 0 1 .67.225A5 5 0 0 1 11 13H5v1.466a.25.25 0 0 1-.41.192l-2.36-1.966a.25.25 0 0 1 0-.384l2.36-1.966a.25.25 0 0 1 .41.192V12h6a4 4 0 0 0 3.585-5.777.5.5 0 0 1 .225-.67Z" />
                                                       </svg>
                                                   </a>
                                               );
                                           } else {
                                               ops.push(
-                                                  <span style={{ marginRight: 37 }} key={index + '-r'} title={restartApp}>
+                                                  <span style={{ marginRight: 58 }} key={index + '-r'} title={restartApp}>
                                                       &nbsp;
                                                   </span>
                                               );
@@ -361,6 +383,11 @@ class Deployments extends React.Component {
                 </Loading>
                 <ScaleAppDialog
                   ref={this.scaleAppDialog}
+                  openLoading={() => this.openLoading()}
+                  closeLoading={() => this.closeLoading()}
+                />
+                <RollbackDialog
+                  ref={this.rollbackDialog}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
                 />

@@ -90,6 +90,7 @@ const I18N_CONF = {
     scaleApp: '扩缩',
     statesetLabel: '有状态集',
     deploymentLabel: '部署',
+    rollback: '回滚',
   },
   ScaleAppDialog: {
     helpTip: '扩缩应用',
@@ -269,6 +270,11 @@ const I18N_CONF = {
     podDeleteConfirmLabel: '提交',
     podDeleteCancelLabel: '取消',
     podLabel: 'Pod名称',
+  },
+  RollbackDialog: {
+    helpTip: '版本回滚',
+    appLabel: '应用名',
+    appVersionLabel: '镜像版本',
   },
 };
 

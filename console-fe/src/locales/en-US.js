@@ -89,6 +89,7 @@ const I18N_CONF = {
     scaleApp: 'Scaling',
     statesetLabel: 'statefulSets',
     deploymentLabel: 'Deployment',
+    rollback: 'Rollback',
   },
   ScaleAppDialog: {
     helpTip: 'Scaling App',
@@ -271,6 +272,11 @@ const I18N_CONF = {
     podDeleteConfirmLabel: 'Submit',
     podDeleteCancelLabel: 'Cancel',
     podLabel: 'Pod Name',
+  },
+  RollbackDialog: {
+    helpTip: 'Version Rollback',
+    appLabel: 'App Name',
+    appVersionLabel: 'Image Version',
   },
 };
 

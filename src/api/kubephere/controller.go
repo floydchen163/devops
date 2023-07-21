@@ -2,18 +2,21 @@ package kubephere
 
 import (
 	"devops/src/common"
+	"devops/src/harbor"
 	"devops/src/health"
 	"devops/src/kubesphere"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/appservice"
+	"devops/src/service/deployservice"
 	"devops/src/service/userlineservice"
 	"encoding/json"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -254,7 +257,10 @@ func ScaleApp(c *gin.Context) {
 		return
 	}
 
-	service.Validate(deployForm, errorCallback)
+	if valid := service.Validate(deployForm, errorCallback); !valid {
+		return
+	}
+
 	appName := deployForm.AppName
 	app, _ := appservice.GetAppByName(appName)
 	if app == nil {
@@ -328,7 +334,8 @@ func ScaleApp(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(*resource))
 }
 
-func DeployApp(c *gin.Context) {
+// 回滚
+func Rollback(c *gin.Context) {
 	log := logger.GetInstance()
 	rawData, err := c.GetRawData()
 	if err != nil {
@@ -348,8 +355,12 @@ func DeployApp(c *gin.Context) {
 		return
 	}
 
-	service.Validate(deployForm, errorCallback)
+	if valid := service.Validate(deployForm, errorCallback); !valid {
+		return
+	}
+
 	appName := deployForm.AppName
+	imageVersion := deployForm.ImageVersion
 	app, _ := appservice.GetAppByName(appName)
 	if app == nil {
 		c.JSON(http.StatusOK, common.DefaultFail("App:"+appName+"不存在，请检查"))
@@ -386,7 +397,44 @@ func DeployApp(c *gin.Context) {
 	}
 
 	if !permission {
-		c.JSON(http.StatusOK, common.DefaultFail("当前用户没有扩容["+appName+"]的权限"))
+		c.JSON(http.StatusOK, common.DefaultFail("当前用户没有回滚["+appName+"]的权限"))
+		return
+	}
+
+	appPath := app.GetShortImage()
+	currentVersion := app.ImgVersion.String
+	appInfo := harbor.FetchAppInfo(appPath)
+	tagsMap := make(map[string]harbor.AppTag)
+	if appInfo != nil && len(appInfo.Tags) > 0 {
+		tags := appInfo.Tags
+		for i, e := range tags {
+			name := e.Name
+			_, exists := tagsMap[name]
+			if exists {
+				continue
+			}
+			tagsMap[name] = tags[i]
+		}
+	}
+
+	if splitSign := strings.Index(imageVersion, ":"); splitSign == -1 {
+		c.JSON(http.StatusOK, common.DefaultFail("版本信息格式不符合要求，请检查！"))
+		return
+	}
+
+	chooseVersion := strings.Split(imageVersion, ":")[1]
+	chooseTag, exists := tagsMap[chooseVersion]
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("当前版本["+imageVersion+"]不存在，请检查！"))
+		return
+	}
+	currentTag, exists := tagsMap[currentVersion]
+
+	o := chooseTag.PushTime
+	p := currentTag.PushTime
+	// 选择的版本比当前晚
+	if o.Sub(*p) > 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("无法现在更新版本回滚！"))
 		return
 	}
 
@@ -418,7 +466,30 @@ func DeployApp(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
-	log.Info(fmt.Sprintf("userId:%s execute scale app:%s at time:%s", userId, appName, time.Now().Format(common.DefaultTimeFormat)))
+
+	now := time.Now()
+	apply := model.DeployApply{
+		AppName:          appName,
+		FromImageVersion: app.GetFullImage(),
+		ImageVersion:     imageVersion,
+		Replicas:         -1,
+		FromReplicas:     resource.GetDeployInfo().Replicas,
+		ApplyId:          userId,
+		Description:      deployForm.Description,
+		Status:           common.Close,
+		OperatorId:       userId,
+		GmtCreate:        &now,
+		GmtModified:      &now,
+		Resources:        app.Resources,
+	}
+
+	_, err = deployservice.SaveDeployApply(&apply)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	log.Info(fmt.Sprintf("userId:%s rollup app:%s at time:%s", userId, appName, time.Now().Format(common.DefaultTimeFormat)))
 	c.JSON(http.StatusOK, common.SuccessData(*resource))
 }
 
@@ -589,4 +660,70 @@ func DeletePod(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func GetAppTags(c *gin.Context) {
+	localConfig := model.GetLocalConfigInstance()
+	namespace := localConfig.Kubesphere.Namespace
+	appName, ok := c.GetQuery("appName")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称"))
+		return
+	}
+	if appName == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称不能为空!"))
+		return
+	}
+
+	app, _ := appservice.GetAppByName(appName)
+	if app == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("应用不存在，请检查!"))
+		return
+	}
+
+	resourceInfo, err := kubesphere.GetDeployInfo(namespace, app.Resources, appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	deployInfo := resourceInfo.GetDeployInfo()
+	if deployInfo == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("获取发布信息出错了。"))
+		return
+	}
+	imgVersion := deployInfo.GetImgVersion()
+	appInfo := harbor.FetchAppInfo(app.GetShortImage())
+	if appInfo == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("应用版本获取出错了"))
+		return
+	}
+
+	tags := appInfo.Tags
+	if len(tags) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("应用版本信息为空，请检查"))
+		return
+	}
+
+	sort.SliceStable(tags, func(i, j int) bool {
+		return tags[i].PushTime.Sub(*tags[j].PushTime) > 0
+	})
+
+	newTags := make([]harbor.AppTag, 0)
+	k := -1
+	for i, e := range tags {
+		if e.Name == imgVersion {
+			k = i
+		}
+
+		if k != -1 && i > k {
+			newTags = append(newTags, tags[i])
+		}
+
+		if len(newTags) >= 5 {
+			break
+		}
+	}
+
+	appInfo.Tags = newTags
+	c.JSON(http.StatusOK, common.SuccessData(appInfo))
 }
