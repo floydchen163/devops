@@ -311,6 +311,11 @@ func ScaleApp(c *gin.Context) {
 		}
 	}
 
+	if replicas > 8 {
+		c.JSON(http.StatusOK, common.DefaultFail("实例数不能超过8个"))
+		return
+	}
+
 	callback := func(num int) {
 		app, err := appservice.GetAppByName(appName)
 		if err != nil {
