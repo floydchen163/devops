@@ -348,11 +348,15 @@ func processApproveStatus() {
 
 func DeployApp(resources, appName, imageVersion string, replicas int64, callback kubesphere.DeployCallback) (*kubesphere.ResourceInfo, error) {
 	r, err := kubesphere.DeployApp(resources, appName, imageVersion, replicas, callback)
-	app, err := appservice.GetAppByName(appName)
 	if err != nil {
+		return nil, err
+	}
+
+	if imageVersion == "" {
 		return r, nil
 	}
 
+	app, err := appservice.GetAppByName(appName)
 	chooseVersion := strings.Split(imageVersion, ":")[1]
 	dImageVersion := sql.NullString{
 		String: chooseVersion,

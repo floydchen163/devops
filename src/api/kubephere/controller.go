@@ -309,6 +309,9 @@ func ScaleApp(c *gin.Context) {
 		if repNum >= 0 {
 			replicas = repNum
 		}
+	} else {
+		c.JSON(http.StatusOK, common.DefaultFail("实例数格式不正确，请检查!"))
+		return
 	}
 
 	if replicas > 8 {
@@ -335,8 +338,12 @@ func ScaleApp(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
-
 	dd := resource.GetDeployInfo()
+
+	if dd.Replicas == replicas {
+		c.JSON(http.StatusOK, common.DefaultFail("当前实例数未变更，请检查！"))
+		return
+	}
 	now := time.Now()
 	apply := model.DeployApply{
 		AppName:          appName,
