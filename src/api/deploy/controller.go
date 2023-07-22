@@ -500,7 +500,7 @@ func Deploy(c *gin.Context) {
 		}
 	}
 
-	resource, err = kubesphere.DeployApp(applyInfo.Resources, appName, imageVersion, replicas, callback)
+	resource, err = deployservice.DeployApp(applyInfo.Resources, appName, imageVersion, replicas, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

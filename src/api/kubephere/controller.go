@@ -354,7 +354,7 @@ func ScaleApp(c *gin.Context) {
 		return
 	}
 
-	resource, err = kubesphere.DeployApp(app.Resources, appName, "", replicas, callback)
+	resource, err = deployservice.DeployApp(app.Resources, appName, "", replicas, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -478,7 +478,6 @@ func Rollback(c *gin.Context) {
 	}
 
 	callback := func(num int) {
-		app, err := appservice.GetAppByName(appName)
 		if err != nil {
 			log.Error("fetch data cause error:" + err.Error())
 			return
@@ -491,7 +490,7 @@ func Rollback(c *gin.Context) {
 		}
 	}
 
-	resource, err := kubesphere.DeployApp(app.Resources, appName, deployForm.ImageVersion, replicas, callback)
+	resource, err := deployservice.DeployApp(app.Resources, appName, deployForm.ImageVersion, replicas, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

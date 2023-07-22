@@ -1,7 +1,9 @@
 package deployservice
 
 import (
+	"database/sql"
 	"devops/src/common"
+	"devops/src/kubesphere"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
@@ -11,6 +13,7 @@ import (
 	"github.com/robfig/cron"
 	"gorm.io/gorm"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -341,4 +344,27 @@ func processApproveStatus() {
 
 	num := BatchUpdateStatus(common.Cancel, "系统自动关闭", ids)
 	log.Info("batch cancel approve num:" + strconv.FormatInt(num, 10))
+}
+
+func DeployApp(resources, appName, imageVersion string, replicas int64, callback kubesphere.DeployCallback) (*kubesphere.ResourceInfo, error) {
+	r, err := kubesphere.DeployApp(resources, appName, imageVersion, replicas, callback)
+	app, err := appservice.GetAppByName(appName)
+	if err != nil {
+		return r, nil
+	}
+
+	chooseVersion := strings.Split(imageVersion, ":")[1]
+	dImageVersion := sql.NullString{
+		String: chooseVersion,
+		Valid:  true,
+	}
+
+	now := time.Now()
+	mApp := appservice.App{
+		Id:          app.Id,
+		ImgVersion:  dImageVersion,
+		GmtModified: &now,
+	}
+	appservice.ModifyApp(&mApp)
+	return r, err
 }
