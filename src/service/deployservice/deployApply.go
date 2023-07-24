@@ -10,14 +10,20 @@ import (
 	"devops/src/service/appservice"
 	"devops/src/service/userlineservice"
 	"devops/src/service/userservice"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/robfig/cron"
 	"gorm.io/gorm"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 const ApplyDeployTab = "apply_deploy"
+
+var (
+	appDeployCounterMap = sync.Map{}
+)
 
 func SaveDeployApply(apply *model.DeployApply) (bool, error) {
 	db := service.GetPool()
@@ -352,6 +358,20 @@ func DeployApp(resources, appName, imageVersion string, replicas int64, callback
 		return nil, err
 	}
 
+	appCounter := prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Namespace: "devops",
+			Name:      "app_deploy_counter",
+			ConstLabels: map[string]string{
+				"appName": appName,
+			},
+		})
+	counter, loaded := appDeployCounterMap.LoadOrStore(appName, appCounter)
+	prometheusCounter := counter.(prometheus.Counter)
+	if !loaded {
+		prometheus.MustRegister(prometheusCounter)
+	}
+	prometheusCounter.Inc()
 	if imageVersion == "" {
 		return r, nil
 	}

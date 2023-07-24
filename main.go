@@ -1,6 +1,7 @@
 package main
 
 import (
+	"devops/src/common"
 	"devops/src/harbor"
 	"devops/src/logger"
 	"devops/src/model"
@@ -54,7 +55,8 @@ func main() {
 
 	r.Use(gin.LoggerWithConfig(logConfig))
 	// 进行压缩
-	r.Use(gzip.Gzip(gzip.DefaultCompression))
+	excludedPaths := []string{common.PrometheusMetricsPath}
+	r.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPaths(excludedPaths)))
 	router.AddRouter(r)
 	address := fmt.Sprintf(":%s", config.Service.Port)
 	server := &http.Server{

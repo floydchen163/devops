@@ -5,11 +5,14 @@ import (
 	"devops/src/api/deploy"
 	"devops/src/api/harbor"
 	"devops/src/api/kubephere"
+	"devops/src/api/metrics"
 	"devops/src/api/rule"
 	"devops/src/api/server"
 	"devops/src/api/serviceline"
 	"devops/src/api/user"
+	"devops/src/common"
 	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func AddRouter(r *gin.Engine) {
@@ -20,48 +23,49 @@ func AddRouter(r *gin.Engine) {
 	r.Static("/img", "./dist/img")
 	r.Static("/icons", "./dist/icons")
 
-	r.POST("/ops/user/login", user.Login)
-	r.GET("/ops/server/state", server.State)
-	r.POST("/ops/user/logout", user.Logout)
+	r.POST(common.LoginPath, user.Login)
+	r.GET(common.StateInfoPath, server.State)
+	r.POST(common.LogoutPath, user.Logout)
+	r.GET(common.PrometheusMetricsPath, metrics.PromHandler(promhttp.Handler()))
 
 	baseAuthorized := r.Group("", user.BasicAuth)
 	rpmAuthorized := baseAuthorized.Group("", user.RpmAuth)
 	adminAuthorized := baseAuthorized.Group("", user.AdminAuth)
 
-	rpmAuthorized.GET("/ops/deploy/approve", deploy.ApproveDeploy)
-	rpmAuthorized.GET("/ops/deploy/reject", deploy.RejectDeploy)
-	rpmAuthorized.GET("/ops/shell/:appName/:podName/:containerName", kubephere.Exec)
-	rpmAuthorized.PATCH("/ops/kubephere/restart", kubephere.RestartDeploy)
-	rpmAuthorized.POST("/ops/kubephere/scale", kubephere.ScaleApp)
-	rpmAuthorized.POST("/ops/kubephere/rollback", kubephere.Rollback)
-	rpmAuthorized.GET("/ops/kubephere/getRollbackTags", kubephere.GetAppTags)
-	rpmAuthorized.DELETE("/ops/kubephere/pod/delete/:appName/:podName", kubephere.DeletePod)
+	rpmAuthorized.GET(common.DeployApprovePath, deploy.ApproveDeploy)
+	rpmAuthorized.GET(common.DeployRejectPath, deploy.RejectDeploy)
+	rpmAuthorized.GET(common.ContainerShellPath, kubephere.Exec)
+	rpmAuthorized.PATCH(common.ContainerRestartPath, kubephere.RestartDeploy)
+	rpmAuthorized.POST(common.ContainerScalePath, kubephere.ScaleApp)
+	rpmAuthorized.POST(common.ContainerRollbackPath, kubephere.Rollback)
+	rpmAuthorized.GET(common.RollbackTagPath, kubephere.GetAppTags)
+	rpmAuthorized.DELETE(common.ContainerDeletePath, kubephere.DeletePod)
 
-	adminAuthorized.POST("/ops/user/add", user.AddUser)
-	adminAuthorized.POST("/ops/user/modify", user.ModifyUser)
-	adminAuthorized.GET("/ops/user/delete", user.DelUser)
-	adminAuthorized.POST("/ops/app/search", app.SearchApp)
-	adminAuthorized.POST("/ops/app/modify", app.Modify)
-	adminAuthorized.GET("/ops/app/delete", app.Delete)
-	adminAuthorized.POST("/ops/line/search", serviceline.SearchServiceLine)
-	adminAuthorized.POST("/ops/line/add", serviceline.Add)
-	adminAuthorized.POST("/ops/line/modify", serviceline.Modify)
-	adminAuthorized.GET("/ops/line/delete", serviceline.Delete)
-	adminAuthorized.POST("/ops/rule/search", rule.Search)
-	adminAuthorized.POST("/ops/rule/addRule", rule.AddRule)
-	adminAuthorized.GET("/ops/rule/delete", rule.DelRule)
+	adminAuthorized.POST(common.UserAddPath, user.AddUser)
+	adminAuthorized.POST(common.UserUpdatePath, user.ModifyUser)
+	adminAuthorized.GET(common.UserDeletePath, user.DelUser)
+	adminAuthorized.POST(common.UserSearchPath, app.SearchApp)
+	adminAuthorized.POST(common.AppUpdatePath, app.Modify)
+	adminAuthorized.GET(common.AppDeletePath, app.Delete)
+	adminAuthorized.POST(common.LineSearchPath, serviceline.SearchServiceLine)
+	adminAuthorized.POST(common.LineAddPath, serviceline.Add)
+	adminAuthorized.POST(common.LineUpdatePath, serviceline.Modify)
+	adminAuthorized.GET(common.LineDeletePath, serviceline.Delete)
+	adminAuthorized.POST(common.RuleSearchPath, rule.Search)
+	adminAuthorized.POST(common.RuleAddPath, rule.AddRule)
+	adminAuthorized.GET(common.RuleDeletePath, rule.DelRule)
 
-	baseAuthorized.GET("/ops/user/roles", user.ListRoles)
-	baseAuthorized.POST("/ops/user/list", user.ListUser)
-	baseAuthorized.GET("/ops/app/userList", user.ListApp)
-	baseAuthorized.POST("/ops/user/changePassword", user.ChangePassword)
-	baseAuthorized.GET("/ops/harbor/appInfo", harbor.GetAppInfo)
-	baseAuthorized.GET("/ops/kubephere/resources", kubephere.GetK8sResources)
-	baseAuthorized.GET("/ops/kubephere/pods", kubephere.GetK8sPods)
-	baseAuthorized.POST("/ops/deploy/apply", deploy.Apply)
-	baseAuthorized.POST("/ops/deploy/list", deploy.SearchDeploys)
-	baseAuthorized.POST("/ops/deploy/approveSearch", deploy.ApproveSearch)
-	baseAuthorized.GET("/ops/deploy/close", deploy.CloseDeploy)
-	baseAuthorized.GET("/ops/deploy/deploy", deploy.Deploy)
-	baseAuthorized.GET("/ops/kubephere/log", deploy.GetLogs)
+	baseAuthorized.GET(common.UserRolePath, user.ListRoles)
+	baseAuthorized.POST(common.UserListPath, user.ListUser)
+	baseAuthorized.GET(common.AppListPath, user.ListApp)
+	baseAuthorized.POST(common.UserChangePasswordPath, user.ChangePassword)
+	baseAuthorized.GET(common.HarborAppInfoPath, harbor.GetAppInfo)
+	baseAuthorized.GET(common.DeployResourcesPath, kubephere.GetK8sResources)
+	baseAuthorized.GET(common.DeployPodsPath, kubephere.GetK8sPods)
+	baseAuthorized.POST(common.UserDeployApplyPath, deploy.Apply)
+	baseAuthorized.POST(common.UserDeployListPath, deploy.SearchDeploys)
+	baseAuthorized.POST(common.UserDeploySearchPath, deploy.ApproveSearch)
+	baseAuthorized.GET(common.UserDeployClosePath, deploy.CloseDeploy)
+	baseAuthorized.GET(common.UserDeployPath, deploy.Deploy)
+	baseAuthorized.GET(common.ContainerLogPath, deploy.GetLogs)
 }
