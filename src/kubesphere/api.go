@@ -403,7 +403,7 @@ func GetPodInfos(resources, appName, sortBy string) (*ResourceInfos, error) {
 	return GetResourceInfos(common.DefaultPods, "", labelSelector, "1", "100", sortBy)
 }
 
-func Restart(resources, appName string) (*ResourceInfo, error) {
+func Restart(resources, appName string, callback DeployCallback) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
@@ -458,6 +458,10 @@ func Restart(resources, appName string) (*ResourceInfo, error) {
 	if err != nil {
 		log.Error(fmt.Sprintf("parse for Restart namespace:%s,name:%s cause error:%s", namespace, appName, err.Error()))
 		return nil, err
+	}
+
+	if callback != nil {
+		go callback(3)
 	}
 
 	return &resourceInfo, nil

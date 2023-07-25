@@ -228,7 +228,21 @@ func RestartDeploy(c *gin.Context) {
 		return
 	}
 
-	resource, err := kubesphere.Restart(resources, appName)
+	callback := func(num int) {
+		app, err := appservice.GetAppByName(appName)
+		if err != nil {
+			log.Error("fetch data cause error:" + err.Error())
+			return
+		}
+		serviceName := app.GetServiceName()
+		if serviceName != "" {
+			health.DelayAlarm(serviceName, num)
+		} else {
+			log.Info("serviceName is empty for:" + appName)
+		}
+	}
+
+	resource, err := kubesphere.Restart(resources, appName, callback)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
