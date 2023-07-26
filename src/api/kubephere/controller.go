@@ -13,8 +13,10 @@ import (
 	"devops/src/service/userlineservice"
 	"encoding/json"
 	"fmt"
+	y2j "github.com/ghodss/yaml"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
+	"gopkg.in/yaml.v2"
 	"net/http"
 	"sort"
 	"strconv"
@@ -779,4 +781,142 @@ func GetAppTags(c *gin.Context) {
 
 	appInfo.Tags = newTags
 	c.JSON(http.StatusOK, common.SuccessData(appInfo))
+}
+
+//获取发布yml
+func GetYmlInfo(c *gin.Context) {
+	appName, exist := c.GetQuery("appName")
+	if !exist {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入应用名称！"))
+		return
+	}
+	if appName == "" || strings.Trim(appName, " ") == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称不能为空"))
+		return
+	}
+
+	resources, exist := c.GetQuery("resources")
+	if !exist {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入发布类型！"))
+		return
+	}
+
+	resourceInfo, err := kubesphere.GetDeployInfo(resources, appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	ymlContent, err := yaml.Marshal(resourceInfo)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(string(ymlContent)))
+}
+
+func YmlDeploy(c *gin.Context) {
+	log := logger.GetInstance()
+	content, exists := c.GetPostForm("ymlContent")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入yml内容！"))
+		return
+	}
+
+	appName, exists := c.GetPostForm("appName")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入应用名称！"))
+		return
+	}
+
+	jsonStr, err := y2j.YAMLToJSON([]byte(content))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	submitResourceInfo := kubesphere.ResourceInfo{}
+	err = json.Unmarshal(jsonStr, &submitResourceInfo)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	app, _ := appservice.GetAppByName(appName)
+	if app == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("App:"+appName+"不存在，请检查"))
+		return
+	}
+	roleName := c.GetString(common.ContextRoleName)
+	userId := c.GetUint(common.ContextUserId)
+	permission := false
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
+	} else {
+		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		appMap := make(map[string]string, len(appNames))
+		if len(appNames) > 0 {
+			for i, e := range appNames {
+				appMap[e] = appNames[i]
+			}
+		}
+
+		_, permission = appMap[appName]
+	}
+
+	if !permission {
+		c.JSON(http.StatusOK, common.DefaultFail("当前用户没有修改["+appName+"]的权限"))
+		return
+	}
+
+	currentResourceInfo, err := kubesphere.GetDeployInfo(app.Resources, appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("获取当前应用["+appName+"]出错："+err.Error()))
+		log.Info("获取当前应用[" + appName + "]出错" + err.Error())
+		return
+	}
+
+	if currentResourceInfo == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("获取当前应用["+appName+"]信息为空"))
+		log.Info("获取当前应用[" + appName + "]出错" + err.Error())
+		return
+	}
+
+	san := submitResourceInfo.Metadata.Name
+	can := currentResourceInfo.Metadata.Name
+	if san != can {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称不能被修改！"))
+		return
+	}
+	si := submitResourceInfo.GetDeployInfo()
+	ci := currentResourceInfo.GetDeployInfo()
+	if si.Replicas != ci.Replicas {
+		c.JSON(http.StatusOK, common.DefaultFail("应用副本不能被修改！"))
+		return
+	}
+
+	if si.ImageVersion != ci.ImageVersion {
+		c.JSON(http.StatusOK, common.DefaultFail("应用镜像不能被修改！"))
+		return
+	}
+
+	r, err := kubesphere.Deploy(app.Resources, appName, string(jsonStr))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(r))
 }

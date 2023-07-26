@@ -39,6 +39,8 @@ const (
 	HarborAppInfoPath      = "/ops/harbor/appInfo"
 	DeployResourcesPath    = "/ops/kubephere/resources"
 	DeployPodsPath         = "/ops/kubephere/pods"
+	DeployYmlInfoPath      = "/ops/deploy/yml"
+	YmlDeployPath          = "/ops/yml/deploy"
 )
 
 const (

@@ -91,6 +91,7 @@ const I18N_CONF = {
     statesetLabel: '有状态集',
     deploymentLabel: '部署',
     rollback: '回滚',
+    editLabel: 'Yml配置修改',
   },
   ScaleAppDialog: {
     helpTip: '扩缩应用',
@@ -275,6 +276,9 @@ const I18N_CONF = {
     helpTip: '版本回滚',
     appLabel: '应用名',
     appVersionLabel: '镜像版本',
+  },
+  YmlEditDialog: {
+    ymlEditLabel: '发布Yml设置',
   },
 };
 

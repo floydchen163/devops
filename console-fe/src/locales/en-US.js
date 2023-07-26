@@ -90,6 +90,7 @@ const I18N_CONF = {
     statesetLabel: 'statefulSets',
     deploymentLabel: 'Deployment',
     rollback: 'Rollback',
+    editLabel: 'Yml Edit Config',
   },
   ScaleAppDialog: {
     helpTip: 'Scaling App',
@@ -277,6 +278,9 @@ const I18N_CONF = {
     helpTip: 'Version Rollback',
     appLabel: 'App Name',
     appVersionLabel: 'Image Version',
+  },
+  YmlEditDialog: {
+    ymlEditLabel: 'Deploy Yml Config',
   },
 };
 

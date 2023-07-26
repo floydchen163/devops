@@ -126,19 +126,19 @@ type DefaultRequestInfo struct {
 type HttpMethod string
 
 const (
-	GET   HttpMethod = "GET"
-	POST  HttpMethod = "POST"
-	PUT   HttpMethod = "PUT"
-	PATCH HttpMethod = "PATCH"
+	GET    HttpMethod = "GET"
+	POST   HttpMethod = "POST"
+	PUT    HttpMethod = "PUT"
+	PATCH  HttpMethod = "PATCH"
 	DELETE HttpMethod = "DELETE"
 )
 
 var (
 	MethodMap = map[HttpMethod]string{
-		GET:   "GET",
-		POST:  "POST",
-		PATCH: "PATCH",
-		PUT:   "PUT",
+		GET:    "GET",
+		POST:   "POST",
+		PATCH:  "PATCH",
+		PUT:    "PUT",
 		DELETE: "DELETE",
 	}
 
@@ -333,4 +333,56 @@ func (r *RawRequestInfo) DoRequest() ([]byte, error) {
 func IsNum(str string) bool {
 	_, err := strconv.ParseInt(str, 0, 64)
 	return err == nil
+}
+
+func ToString(value interface{}) string {
+	var key string
+	if value == nil {
+		return key
+	}
+
+	switch value.(type) {
+	case float64:
+		ft := value.(float64)
+		key = strconv.FormatFloat(ft, 'f', -1, 64)
+	case float32:
+		ft := value.(float32)
+		key = strconv.FormatFloat(float64(ft), 'f', -1, 64)
+	case int:
+		it := value.(int)
+		key = strconv.Itoa(it)
+	case uint:
+		it := value.(uint)
+		key = strconv.Itoa(int(it))
+	case int8:
+		it := value.(int8)
+		key = strconv.Itoa(int(it))
+	case uint8:
+		it := value.(uint8)
+		key = strconv.Itoa(int(it))
+	case int16:
+		it := value.(int16)
+		key = strconv.Itoa(int(it))
+	case uint16:
+		it := value.(uint16)
+		key = strconv.Itoa(int(it))
+	case int32:
+		it := value.(int32)
+		key = strconv.Itoa(int(it))
+	case uint32:
+		it := value.(uint32)
+		key = strconv.Itoa(int(it))
+	case int64:
+		it := value.(int64)
+		key = strconv.FormatInt(it, 10)
+	case uint64:
+		it := value.(uint64)
+		key = strconv.FormatUint(it, 10)
+	case string:
+		key = value.(string)
+	case []byte:
+		key = string(value.([]byte))
+	}
+
+	return key
 }

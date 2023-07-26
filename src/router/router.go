@@ -40,6 +40,8 @@ func AddRouter(r *gin.Engine) {
 	rpmAuthorized.POST(common.ContainerRollbackPath, kubephere.Rollback)
 	rpmAuthorized.GET(common.RollbackTagPath, kubephere.GetAppTags)
 	rpmAuthorized.DELETE(common.ContainerDeletePath, kubephere.DeletePod)
+	rpmAuthorized.GET(common.DeployYmlInfoPath, kubephere.GetYmlInfo)
+	rpmAuthorized.POST(common.YmlDeployPath, kubephere.YmlDeploy)
 
 	adminAuthorized.POST(common.UserAddPath, user.AddUser)
 	adminAuthorized.POST(common.UserUpdatePath, user.ModifyUser)

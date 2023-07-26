@@ -10,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -87,8 +88,9 @@ func (r *ResourceInfo) GetDeployInfo() *K8sDeployInfo {
 		return nil
 	}
 
-	n, ok := num.(float64)
-	if !ok {
+	numStr := common.ToString(num)
+	n, err := strconv.ParseFloat(numStr, 32)
+	if err != nil {
 		return nil
 	}
 
@@ -551,7 +553,7 @@ func GetDeployInfo(resources, name string) (*ResourceInfo, error) {
 	return &resourceInfo, nil
 }
 
-func deploy(resources, name, jsonData string) (*ResourceInfo, error) {
+func Deploy(resources, name, jsonData string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
 	localConfig := model.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
@@ -673,7 +675,7 @@ func DeployApp(resources, appName, imageVersion string, replicas int64, callback
 		return nil, err
 	}
 
-	r, e := deploy(resources, appName, string(jsonData))
+	r, e := Deploy(resources, appName, string(jsonData))
 
 	if e != nil {
 		return nil, e
