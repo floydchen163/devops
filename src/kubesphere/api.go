@@ -75,6 +75,20 @@ type ResourceInfo struct {
 	Spec       map[string]interface{} `json:"spec"`
 }
 
+type YmlResourceInfo struct {
+	Kind       string                 `yaml:"kind"`
+	ApiVersion string                 `yaml:"apiVersion"`
+	Metadata   YmlResourceMeta        `yaml:"metadata"`
+	Spec       map[string]interface{} `yaml:"spec"`
+}
+
+type YmlResourceMeta struct {
+	Name        string                 `yaml:"name"`
+	Namespace   string                 `yaml:"namespace"`
+	Labels      map[string]interface{} `yaml:"labels"`
+	Annotations map[string]interface{} `yaml:"annotations"`
+}
+
 func (r *ResourceInfo) GetDeployName() string {
 	return r.Metadata.Name
 }

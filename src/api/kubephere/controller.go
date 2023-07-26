@@ -807,7 +807,22 @@ func GetYmlInfo(c *gin.Context) {
 		return
 	}
 
-	ymlContent, err := yaml.Marshal(resourceInfo)
+	metadata := resourceInfo.Metadata
+	ymlMetaData := kubesphere.YmlResourceMeta{
+		Name:        metadata.Name,
+		Namespace:   metadata.Namespace,
+		Labels:      metadata.Labels,
+		Annotations: metadata.Annotations,
+	}
+
+	ymlResource := kubesphere.YmlResourceInfo{
+		Kind:       resourceInfo.Kind,
+		Metadata:   ymlMetaData,
+		Spec:       resourceInfo.Spec,
+		ApiVersion: resourceInfo.ApiVersion,
+	}
+
+	ymlContent, err := yaml.Marshal(ymlResource)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
