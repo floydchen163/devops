@@ -254,7 +254,9 @@ class Deployments extends React.Component {
                                       if (all > 0) {
                                           let readyNum = record.status.readyReplicas === undefined ? 0 : record.status.readyReplicas;
                                           status = '运行(' + readyNum + '/' + all + ')';
-                                          style = 'bi-circle-fill';
+                                          if (readyNum > 0) {
+                                              style = 'bi-circle-fill';
+                                          }
                                       }
                                       return (
                                           <div className="deploy-status">
