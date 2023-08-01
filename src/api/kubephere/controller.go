@@ -140,6 +140,8 @@ func GetK8sPods(c *gin.Context) {
 	roleName := c.GetString(common.ContextRoleName)
 	if roleName == common.DefaultAdmin {
 		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
 	} else {
 		if app == nil {
 			permission = false
