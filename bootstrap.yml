@@ -1,17 +1,17 @@
 service:
   port: 8080
 kubesphere:
-  url: http://kubesphere.lyzh.com:32244
-  username: chenxiaofeng
-  password: Hell0Hadp
-  namespace: saas
+  url: http://pre-k8s-apiservice.proxy.com
+  username: pre-project-admin
+  password: 7LvawGGLS93jj08
+  namespace: lyzh
 health:
-  url: http://health.lyzh.com:8877
+  url: http://pre-health.proxy.com
 mysql:
-  address: 192.168.10.11:3306
+  address: 192.168.8.245:3306
   user: root
-  password: Lenovo@@7788
-  dbName: devops2
+  password: Hell0Hadp
+  dbName: devops
 harbor:
   url: http://harbor.lyzh.com
   user: admin

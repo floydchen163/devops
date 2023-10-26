@@ -13,6 +13,10 @@ export default function(model) {
 
   const adminMenu = [
     {
+      key: 'nodeList',
+      url: '/nodeList',
+    },
+    {
       key: 'approveList',
       url: '/approveList',
     },

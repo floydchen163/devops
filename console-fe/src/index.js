@@ -46,6 +46,7 @@ import AppList from './pages/AppList';
 import DeployDetail from './pages/DeployDetail';
 import RuleList from './pages/RuleList';
 import TermDialog from './pages/Terminal';
+import NodeList from './pages/NodeList';
 
 module.hot && module.hot.accept();
 
@@ -66,6 +67,7 @@ const store = createStore(
 const MENU = [
   { path: '/', exact: true, render: () => <Redirect to="/welcome" /> },
   { path: '/welcome', component: (props) => <Welcome {...props} /> },
+  { path: '/nodeList', component: (props) => <NodeList {...props} /> },
   { path: '/welcomePage', component: (props) => <WelcomePage {...props} /> },
   { path: '/userList', component: (props) => <UserList {...props} /> },
   { path: '/deployments', component: (props) => <Deployments {...props} /> },

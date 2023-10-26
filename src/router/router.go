@@ -3,6 +3,7 @@ package router
 import (
 	"devops/src/api/app"
 	"devops/src/api/deploy"
+	"devops/src/api/docker"
 	"devops/src/api/harbor"
 	"devops/src/api/kubephere"
 	"devops/src/api/metrics"
@@ -56,6 +57,10 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.POST(common.RuleSearchPath, rule.Search)
 	adminAuthorized.POST(common.RuleAddPath, rule.AddRule)
 	adminAuthorized.GET(common.RuleDeletePath, rule.DelRule)
+
+	adminAuthorized.POST(common.NodeListPath, docker.List)
+	adminAuthorized.POST(common.AddNodePath, docker.Add)
+	adminAuthorized.GET(common.DeleteNodePath, docker.Delete)
 
 	baseAuthorized.GET(common.UserRolePath, user.ListRoles)
 	baseAuthorized.POST(common.UserListPath, user.ListUser)

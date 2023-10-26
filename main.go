@@ -2,12 +2,11 @@ package main
 
 import (
 	"devops/src/common"
-	"devops/src/harbor"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/router"
-	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
+	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
 	"fmt"
 	"github.com/gin-contrib/gzip"
@@ -23,9 +22,10 @@ const HttpLogPath = "./log/http.log"
 
 func main() {
 	// sync harbor info
-	harbor.SyncHarborInfo()
+	//harbor.SyncHarborInfo()
 	// sync app info
-	appservice.SyncAppInfos()
+	dockerservice.SyncInfo()
+
 	// dingtalk
 	noticeservice.DoMsg()
 	// 处理未处理的申请

@@ -111,3 +111,40 @@ insert into `user`(id, user_name, real_name, password, gmt_create, gmt_modified)
 insert into `user_role`(id, user_id, role_id, gmt_create, gmt_modified) values (0, 1, 1, now(),now());
 insert into `user_role`(id, user_id, role_id, gmt_create, gmt_modified) values (0, 2, 2, now(),now());
 insert into `user_role`(id, user_id, role_id, gmt_create, gmt_modified) values (0, 3, 3, now(),now());
+
+
+CREATE TABLE IF NOT EXISTS `node` (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+    `node_name` VARCHAR(36) NULL COMMENT '节点名称',
+    `ip` VARCHAR(32) NOT NULL COMMENT '节点ip',
+    `url` VARCHAR(256) NOT NULL COMMENT 'url地址',
+    `status` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '节点状态',
+    `container_running` INT NOT NULL DEFAULT 0 COMMENT '运行容器数',
+    `container_paused` INT NOT NULL DEFAULT 0 COMMENT '容器暂停数',
+    `container_stop` INT NOT NULL DEFAULT 0 COMMENT '容器停止数',
+    `images` INT NOT NULL DEFAULT 0 COMMENT '镜像数',
+    `kernel_version` VARCHAR(36) NULL COMMENT '内核版本',
+    `cpus` INT NOT NULL DEFAULT 0 COMMENT 'CPU数',
+    `memory_total` INT NOT NULL DEFAULT 0 COMMENT '总内存数',
+    `server_version` VARCHAR(20) NULL COMMENT 'docker版本',
+    `gmt_create` DATETIME NULL COMMENT '创建时间',
+    `gmt_modified` DATETIME NULL COMMENT '修改时间',
+PRIMARY KEY (`id`)) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `node` (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+    `node_name` VARCHAR(36) NULL COMMENT '节点名称',
+    `ip` VARCHAR(32) NOT NULL COMMENT '节点ip',
+    `url` VARCHAR(256) NOT NULL COMMENT 'url地址',
+    `status` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '节点状态',
+    `container_running` INT NOT NULL DEFAULT 0 COMMENT '运行容器数',
+    `container_paused` INT NOT NULL DEFAULT 0 COMMENT '容器暂停数',
+    `container_stop` INT NOT NULL DEFAULT 0 COMMENT '容器停止数',
+    `images` INT NOT NULL DEFAULT 0 COMMENT '镜像数',
+    `kernel_version` VARCHAR(36) NULL COMMENT '内核版本',
+    `cpus` INT NOT NULL DEFAULT 0 COMMENT 'CPU数',
+    `memory_total` BIGINT(20) NOT NULL DEFAULT 0 COMMENT '总内存数',
+    `server_version` VARCHAR(20) NULL COMMENT 'docker版本',
+    `gmt_create` DATETIME NULL COMMENT '创建时间',
+    `gmt_modified` DATETIME NULL COMMENT '修改时间',
+PRIMARY KEY (`id`)) ENGINE = InnoDB;

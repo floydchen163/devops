@@ -41,6 +41,10 @@ const (
 	DeployPodsPath         = "/ops/kubephere/pods"
 	DeployYmlInfoPath      = "/ops/deploy/yml"
 	YmlDeployPath          = "/ops/yml/deploy"
+	NodeListPath           = "/ops/node/list"
+	AddNodePath            = "/ops/node/add"
+	DeleteNodePath         = "/ops/node/delete"
+	DockerApiVersion       = "1.40"
 )
 
 const (

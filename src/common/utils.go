@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"fmt"
 	"github.com/viki-org/dnscache"
@@ -172,9 +173,19 @@ func GetHttpClientInstance() *http.Client {
 		Dial:     newDial,
 	}
 
+	caCert, _ := ioutil.ReadFile("./ca.pem")
+	caCertPool := x509.NewCertPool()
+	caCertPool.AppendCertsFromPEM(caCert)
+	cliCert, _ := tls.LoadX509KeyPair("./cert.pem", "./key.pem")
+	config := &tls.Config{
+		Certificates:       []tls.Certificate{cliCert},
+		RootCAs:            caCertPool,
+		InsecureSkipVerify: true,
+	}
+
 	tr := &http.Transport{
 		Proxy:           http.ProxyFromEnvironment,
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+		TLSClientConfig: config,
 		DialContext: (&net.Dialer{
 			Timeout:   30 * time.Second,
 			KeepAlive: 40 * time.Second,
