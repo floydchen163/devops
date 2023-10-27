@@ -26,6 +26,7 @@ type NodeVO struct {
 	Ip               string `json:"ip"`
 	Url              string `json:"url"`
 	Status           int    `json:"status"`
+	StatusStr        string `json:"statusStr"`
 	ContainerRunning int    `json:"containerRunning"`
 	ContainerPaused  int    `json:"containerPaused"`
 	ContainerStop    int    `json:"containerStop"`

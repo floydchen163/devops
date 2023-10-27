@@ -151,6 +151,7 @@ class NodeList extends React.Component {
             deleteLabel,
             columnCoreVersion,
             columnApiVersion,
+            columnStatusLabel,
         } = locale;
 
         const { nameInput, currentPage } = this.state;
@@ -245,6 +246,7 @@ class NodeList extends React.Component {
                                 }
                                 }
                               />
+                              <Column title={columnStatusLabel} dataIndex="statusStr" />
                               <Column title={columnModifiedTimeLabel} dataIndex="gmtModifiedStr" />
                               <Column
                                 title={operation}

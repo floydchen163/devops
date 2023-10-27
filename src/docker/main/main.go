@@ -62,7 +62,6 @@ func main() {
 	//	}
 	//case <-statusCh:
 	//}
-
 	out, err := cli.ContainerLogs(ctx, resp.ID, types.ContainerLogsOptions{ShowStdout: true})
 	if err != nil {
 		panic(err)

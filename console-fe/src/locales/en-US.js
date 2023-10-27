@@ -69,6 +69,7 @@ const I18N_CONF = {
     create: 'Create',
     deletePrompt: 'Node Delete',
     deleteConfirm: 'You Confirm Delete ',
+    columnStatusLabel: 'Status',
   },
   NodeDialog: {
     createNode: 'Add Node',

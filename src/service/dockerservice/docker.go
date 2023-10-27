@@ -129,11 +129,21 @@ func Update(id uint) (bool, error) {
 		}
 
 		db.Where("id=?", id).UpdateColumns(node)
-		return false, common.OpsError(err.Error())
+		return false, err
 	}
 
 	ctx := context.Background()
 	info, err := cli.Info(ctx)
+	if err != nil {
+		node = Node{
+			Id:          id,
+			Status:      -1,
+			GmtModified: &now,
+		}
+
+		db.Where("id=?", id).UpdateColumns(node)
+		return false, err
+	}
 
 	node = Node{
 		NodeName:         info.Name,
@@ -149,7 +159,18 @@ func Update(id uint) (bool, error) {
 		GmtModified:      &now,
 	}
 
-	err = db.Where("id=?", id).UpdateColumns(node).Error
+	// 解决默认值不更新的问题，指定更新字段
+	err = db.Select(
+		"node_name",
+		"container_running",
+		"container_stop",
+		"server_version",
+		"kernel_version",
+		"images",
+		"cpus",
+		"memory_total",
+		"status",
+		"gmt_modified").UpdateColumns(node).Error
 	if err != nil {
 		return false, err
 	}
@@ -188,6 +209,12 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 	}
 
 	for _, item := range nodeList {
+		statusStr := ""
+		if item.Status >= 0 {
+			statusStr = "Online"
+		} else {
+			statusStr = "Offline"
+		}
 		nodeVo := NodeVO{
 			Id:               item.Id,
 			NodeName:         item.NodeName,
@@ -203,6 +230,7 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 			MemoryTotal:      item.MemoryTotal,
 			ServerVersion:    item.ServerVersion,
 			GmtModifiedStr:   item.GmtModified.Format(common.DefaultTimeFormat),
+			StatusStr:        statusStr,
 		}
 
 		nodeVOList = append(nodeVOList, nodeVo)

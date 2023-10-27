@@ -69,6 +69,7 @@ const I18N_CONF = {
     create: '创建',
     deletePrompt: '节点删除',
     deleteConfirm: '你确认删除 ',
+    columnStatusLabel: '状态',
   },
   NodeDialog: {
     createNode: '添加节点',
