@@ -47,6 +47,7 @@ import DeployDetail from './pages/DeployDetail';
 import RuleList from './pages/RuleList';
 import TermDialog from './pages/Terminal';
 import NodeList from './pages/NodeList';
+import NodeContainers from './pages/NodeContainers';
 
 module.hot && module.hot.accept();
 
@@ -77,6 +78,7 @@ const MENU = [
   { path: '/appList', component: (props) => <AppList {...props} /> },
   { path: '/RuleList', component: (props) => <RuleList {...props} /> },
   { path: '/deployDetail/:resources/:appName', component: (props) => <DeployDetail {...props} /> },
+  { path: '/node/:id/:nodeName', component: (props) => <NodeContainers {...props} /> },
 ];
 
 @connect(state => ({ ...state.locale }), { changeLanguage })

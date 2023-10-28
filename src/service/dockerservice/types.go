@@ -20,6 +20,50 @@ type Node struct {
 	GmtModified      *time.Time `json:"gmtModified"`
 }
 
+func (n *Node) IsOnline() bool {
+	s := n.Status
+	return s >= 0
+}
+
+type Container struct {
+	Id             uint       `json:"id"`
+	NodeId         uint       `json:"nodeId"`
+	ContainerId    string     `json:"containerId"`
+	ContainerName  string     `json:"containerName"`
+	ContainerImage string     `json:"containerImage"`
+	ImageVersion   string     `json:"imageVersion"`
+	Command        string     `json:"command"`
+	Status         int        `json:"status"`
+	StatusInfo     string     `json:"statusInfo"`
+	Ports          string     `json:"ports" gorm:"type:text"`
+	Mount          string     `json:"mount" gorm:"type:text"`
+	CreateTime     *time.Time `json:"createTime" gorm:"type:datetime"`
+	GmtCreate      *time.Time `json:"gmtCreate" gorm:"type:datetime"`
+	GmtModified    *time.Time `json:"gmtModified" gorm:"type:datetime"`
+}
+
+type ContainerVO struct {
+	Id             uint   `json:"id"`
+	NodeId         uint   `json:"nodeId"`
+	ContainerId    string `json:"containerId"`
+	ContainerName  string `json:"containerName"`
+	ContainerImage string `json:"containerImage"`
+	ImageVersion   string `json:"imageVersion"`
+	Command        string `json:"command"`
+	Status         int    `json:"status"`
+	StatusInfo     string `json:"statusInfo"`
+	Ports          string `json:"ports"`
+	Mount          string `json:"mount"`
+	CreateTime     string `json:"createTime"`
+	GmtModified    string `json:"gmtModified"`
+}
+
+type ContainerResource struct {
+	NodeName   string        `json:"nodeName"`
+	Containers []ContainerVO `json:"containers"`
+	Total      int           `json:"total"`
+}
+
 type NodeVO struct {
 	Id               uint   `json:"id"`
 	NodeName         string `json:"nodeName"`

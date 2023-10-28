@@ -125,6 +125,10 @@ class NodeList extends React.Component {
         });
     }
 
+    viewNode = (record) => {
+        location.href = '#/node/' + record.id + '/' + record.nodeName;
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -152,6 +156,7 @@ class NodeList extends React.Component {
             columnCoreVersion,
             columnApiVersion,
             columnStatusLabel,
+            nodeDetailLabel,
         } = locale;
 
         const { nameInput, currentPage } = this.state;
@@ -254,6 +259,9 @@ class NodeList extends React.Component {
                                 cell={(value, index, record) => {
                                     return (
                                         <div>
+                                            <a onClick={() => this.viewNode(record)} style={{ marginRight: 5 }}>
+                                                {nodeDetailLabel}
+                                            </a>
                                             <a onClick={() => this.deleteNode(record)} style={{ marginRight: 5 }}>
                                                 {deleteLabel}
                                             </a>

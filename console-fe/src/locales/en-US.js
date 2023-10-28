@@ -70,6 +70,11 @@ const I18N_CONF = {
     deletePrompt: 'Node Delete',
     deleteConfirm: 'You Confirm Delete ',
     columnStatusLabel: 'Status',
+    nodeDetailLabel: 'Detail',
+  },
+  NodeContainers: {
+    pubNoData: 'No Data',
+    query: 'Search',
   },
   NodeDialog: {
     createNode: 'Add Node',

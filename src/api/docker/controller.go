@@ -15,7 +15,7 @@ type NodeForm struct {
 	Url string `json:"url"`
 }
 
-func List(c *gin.Context) {
+func ListNode(c *gin.Context) {
 	rawData, err := c.GetRawData()
 	if err != nil {
 		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
@@ -48,7 +48,7 @@ func List(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(*nodes))
 }
 
-func Add(c *gin.Context) {
+func AddNode(c *gin.Context) {
 	rawData, err := c.GetRawData()
 	if err != nil {
 		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
@@ -77,7 +77,7 @@ func Add(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(id))
 }
 
-func Delete(c *gin.Context) {
+func DeleteNode(c *gin.Context) {
 	val, ok := c.GetQuery("id")
 	if !ok {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
@@ -100,5 +100,55 @@ func Delete(c *gin.Context) {
 		return
 	}
 	success, err := dockerservice.Delete(id)
+	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+func ListContainer(c *gin.Context) {
+	idStr := strings.Trim(c.Query("id"), "")
+	containerName := c.Query("name")
+	if idStr == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(idStr) {
+		id, _ = strconv.ParseUint(idStr, 0, 64)
+	}
+
+	exists, err := dockerservice.ExistsNode(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("check node cause error:"+err.Error()))
+		return
+	}
+
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("node not exist, please check!"))
+		return
+	}
+
+	dockerservice.SyncContainerList(uint(id))
+	containers, err := dockerservice.FetchContainers(uint(id), containerName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(containers))
+}
+
+func StartContainer(c *gin.Context) {
+	id := c.Query("id")
+	if len(id) != 64 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不符合格式，请检查"))
+		return
+	}
+
+	success, err := dockerservice.StartContainer(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }

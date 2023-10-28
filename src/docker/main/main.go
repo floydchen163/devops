@@ -27,7 +27,7 @@ func main() {
 	//io.Copy(os.Stdout, reader)
 
 	var portBindings = nat.PortMap{
-		"9999/tcp": []nat.PortBinding{
+		"9998/tcp": []nat.PortBinding{
 			{
 				HostIP:   "",
 				HostPort: "9999",
@@ -38,7 +38,7 @@ func main() {
 		Image: "alpine",
 		Cmd:   []string{"sleep", "inf"},
 		ExposedPorts: nat.PortSet{
-			"9999/tcp": {},
+			"9998/tcp": {},
 		},
 	}, &container.HostConfig{
 		Binds: []string{
