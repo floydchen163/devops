@@ -192,7 +192,51 @@ class NodeContainers extends React.Component {
 
     // 删除容器
     removeContainer = (record) => {
-        console.log('------remove container--' + record.id);
+        let id = record.containerId;
+        const { removeContainerPrompt, removeContentPrompt } = this.props.locale;
+        const params = [
+            `id=${id}`,
+        ];
+        Dialog.confirm({
+            title: removeContainerPrompt,
+            content: removeContentPrompt + record.containerName,
+
+            onOk: () => {
+                this.setState({
+                    loading: true,
+                    refresh: false,
+                });
+                request({
+                    method: 'GET',
+                    url: `ops/container/remove?${params.join('&')}`,
+                    success: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
+                        if (!res.success) {
+                            Dialog.error({
+                                title: '错误提示',
+                                content: res.msg,
+                            });
+                            return;
+                        }
+                        this.queryContainers();
+                    },
+
+                    error: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
+                        Dialog.error({
+                            title: '错误提示',
+                            content: res.msg,
+                        });
+                    }
+                });
+            }
+        });
     }
 
     logContainer = (record) => {

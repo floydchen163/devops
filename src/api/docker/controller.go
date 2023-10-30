@@ -99,7 +99,11 @@ func DeleteNode(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail("node not exist, please check!"))
 		return
 	}
-	success, err := dockerservice.Delete(id)
+	success, err := dockerservice.DeleteNode(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
@@ -187,4 +191,20 @@ func GetContainerLog(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(logs))
+}
+
+func RemoveContainer(c *gin.Context) {
+	id := c.Query("id")
+	if len(id) != 64 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不符合格式，请检查"))
+		return
+	}
+
+	success, err := dockerservice.RemoveContainer(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(success))
 }

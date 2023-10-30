@@ -48,6 +48,7 @@ const (
 	ContainerStartPath     = "/ops/container/start"
 	ContainerStopPath      = "/ops/container/stop"
 	ContainerDockerLogPath = "/ops/container/logs"
+	ContainerRemovePath    = "/ops/container/remove"
 	DockerApiVersion       = "1.40"
 )
 

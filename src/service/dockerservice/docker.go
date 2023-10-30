@@ -4,14 +4,12 @@ import (
 	"context"
 	"devops/src/common"
 	"devops/src/logger"
-	"devops/src/service"
 	"fmt"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/pkg/stdcopy"
 	"go.uber.org/zap/buffer"
-	"gorm.io/gorm"
 	"io"
 	"strconv"
 	"strings"
@@ -20,9 +18,7 @@ import (
 )
 
 const (
-	NodeTable      = "node"
-	ContainerTable = "container"
-	Enter          = "\n"
+	Enter = "\n"
 )
 
 var (
@@ -38,35 +34,9 @@ var (
 	}
 )
 
-// 根据id判断节点是否存在
-func ExistsNode(id uint64) (bool, error) {
-	var count int64
-	db := service.GetPool()
-	err := db.Table(NodeTable).Where("id=?", id).Count(&count).Error
-	if err != nil {
-		return false, err
-	}
-
-	return count > 0, nil
-}
-
-func Delete(id uint64) (bool, error) {
-	db := service.GetPool()
-	db.Exec("delete from node where id = ?", id)
-	return true, nil
-}
-
 func Add(url string) (uint, error) {
-	db := service.GetPool().Table(NodeTable)
-	db.Where("url=?", url)
-
-	var dbNode Node
-	err := db.Find(&dbNode).Error
-	if err != nil {
-		return 0, err
-	}
-
-	if dbNode != (Node{}) {
+	dbNode, err := FetchNodeByUrl(url)
+	if *dbNode != (Node{}) {
 		return 0, common.OpsError("当前Node已经存在！")
 	}
 
@@ -116,20 +86,16 @@ func Add(url string) (uint, error) {
 		GmtModified:      &now,
 	}
 
-	db.Create(&node)
-	return node.Id, nil
+	num, err := CreateNode(node)
+	if err != nil {
+		return 0, err
+	}
+	return num, nil
 }
 
 func Update(id uint) (bool, error) {
-	db := service.GetPool().Table(NodeTable)
-	db.Where("id=?", id)
-	var dbNode Node
-	err := db.Find(&dbNode).Error
-	if err != nil {
-		return false, err
-	}
-
-	if dbNode == (Node{}) {
+	dbNode, err := FetchNode(id)
+	if *dbNode == (Node{}) {
 		return true, nil
 	}
 
@@ -146,7 +112,7 @@ func Update(id uint) (bool, error) {
 			GmtModified: &now,
 		}
 
-		db.Where("id=?", id).UpdateColumns(node)
+		UpdateNode(node)
 		return false, err
 	}
 
@@ -159,11 +125,12 @@ func Update(id uint) (bool, error) {
 			GmtModified: &now,
 		}
 
-		db.Where("id=?", id).UpdateColumns(node)
+		UpdateNode(node)
 		return false, err
 	}
 
 	node = Node{
+		Id:               id,
 		NodeName:         info.Name,
 		ContainerRunning: info.ContainersRunning,
 		ContainerPaused:  info.ContainersPaused,
@@ -178,8 +145,7 @@ func Update(id uint) (bool, error) {
 	}
 
 	// 解决默认值不更新的问题，指定更新字段
-	err = db.Select(
-		"node_name",
+	_, err = UpdateNode(node, "node_name",
 		"container_running",
 		"container_stop",
 		"server_version",
@@ -188,74 +154,11 @@ func Update(id uint) (bool, error) {
 		"cpus",
 		"memory_total",
 		"status",
-		"gmt_modified").UpdateColumns(node).Error
+		"gmt_modified")
 	if err != nil {
 		return false, err
 	}
 	return true, nil
-}
-
-func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
-	db := service.GetPool().Table(NodeTable)
-	if name != "" {
-		db = db.Where("node_name like ?", name+"%")
-	}
-
-	var count int64
-	err := db.Count(&count).Error
-	if err != nil {
-		return nil, err
-	}
-
-	paginate := common.Paginate{
-		PageNum:  pageNo,
-		Total:    int(count),
-		PageSize: pageSize,
-	}
-
-	var nodeList []Node
-	db.Order("id desc")
-	err = db.Scopes(service.PaginateHandler(&paginate)).Find(&nodeList).Error
-	if err != nil {
-		return nil, err
-	}
-
-	var nodeVOList []NodeVO
-	if len(nodeList) <= 0 {
-		paginate.SetList([]NodeVO{})
-		return &paginate, nil
-	}
-
-	for _, item := range nodeList {
-		statusStr := ""
-		if item.Status >= 0 {
-			statusStr = "Online"
-		} else {
-			statusStr = "Offline"
-		}
-		nodeVo := NodeVO{
-			Id:               item.Id,
-			NodeName:         item.NodeName,
-			Ip:               item.Ip,
-			Url:              item.Url,
-			Status:           item.Status,
-			ContainerRunning: item.ContainerRunning,
-			ContainerPaused:  item.ContainerPaused,
-			ContainerStop:    item.ContainerStop,
-			Images:           item.Images,
-			KernelVersion:    item.KernelVersion,
-			Cpus:             item.Cpus,
-			MemoryTotal:      item.MemoryTotal,
-			ServerVersion:    item.ServerVersion,
-			GmtModifiedStr:   item.GmtModified.Format(common.DefaultTimeFormat),
-			StatusStr:        statusStr,
-		}
-
-		nodeVOList = append(nodeVOList, nodeVo)
-	}
-
-	paginate.SetList(nodeVOList)
-	return &paginate, nil
 }
 
 func SyncInfo() {
@@ -269,18 +172,15 @@ func SyncInfo() {
 }
 
 func doSyncApp() error {
-	db := service.GetPool().Table(NodeTable)
-	var nodeList []Node
-	err := db.Find(&nodeList).Error
+	nodeList, err := FetchAllNodes()
 	if err != nil {
-		log.Error(fmt.Sprintf("fetch all node cause error:%v", err))
 		return err
 	}
 
 	size := len(nodeList)
 	if size <= 0 {
 		log.Info("node list is empty, skip")
-		return err
+		return nil
 	}
 
 	var wg sync.WaitGroup
@@ -309,16 +209,12 @@ func doSyncApp() error {
 }
 
 func SyncContainerList(id uint) (bool, error) {
-	db := service.GetPool()
-	nodeTable := db.Table(NodeTable)
-	nodeTable.Where("id=?", id)
-	var dbNode Node
-	err := nodeTable.Find(&dbNode).Error
+	dbNode, err := FetchNode(id)
 	if err != nil {
 		return false, err
 	}
 
-	if dbNode == (Node{}) {
+	if *dbNode == (Node{}) {
 		return true, nil
 	}
 
@@ -327,12 +223,21 @@ func SyncContainerList(id uint) (bool, error) {
 		return true, nil
 	}
 
+	dbContainers, err := FetchNodeContainers(dbNode.Id)
+	if err != nil {
+		return false, err
+	}
+
+	var containerMap = make(map[string]Container, 0)
+	for i, item := range dbContainers {
+		containerMap[item.ContainerId] = dbContainers[i]
+	}
+
 	url := dbNode.Url
 	httpClient := common.GetHttpClientInstance()
 	cli, err := client.NewClient(url, common.DockerApiVersion, httpClient, map[string]string{})
 	defer cli.Close()
 	ctx := context.Background()
-
 	options := types.ContainerListOptions{
 		All: true,
 	}
@@ -341,163 +246,135 @@ func SyncContainerList(id uint) (bool, error) {
 		return false, err
 	}
 
-	if len(containers) <= 0 {
-		return true, nil
-	}
-
-	var dbContainers []Container
+	var addList []Container
+	var delContainerIdList []string
+	var updateList []Container
+	var containerIds []string
 	for _, item := range containers {
-		image := item.Image
-		version := "lastest"
-		img := ""
-		idx := strings.Index(image, ":")
-		if idx != -1 {
-			version = image[idx+1:]
-			img = image[:idx]
+		c := ConvertDbContainer(id, item)
+		containerId := item.ID
+		dbObj, exists := containerMap[containerId]
+		if exists {
+			c.Id = dbObj.Id
+			updateList = append(updateList, c)
+			containerIds = append(containerIds, containerId)
 		} else {
-			img = image
+			addList = append(addList, c)
 		}
-
-		ports := ""
-		mount := ""
-		portList := item.Ports
-		size := len(portList)
-		if size > 0 {
-			for i := 0; i < size; i++ {
-				e := portList[i]
-				ports = ports + e.IP + ":" +
-					strconv.FormatUint(uint64(e.PublicPort), 10) +
-					"->" +
-					strconv.FormatUint(uint64(e.PrivatePort), 10) + "/tcp"
-				if i < size-1 {
-					ports = ports + Enter
-				}
-			}
-		}
-
-		mountList := item.Mounts
-		size = len(mountList)
-		if size > 0 {
-			for i := 0; i < size; i++ {
-				e := mountList[i]
-				mount = mount + e.Source +
-					"->" +
-					e.Destination
-				if i < size-1 {
-					mount = mount + Enter
-				}
-			}
-		}
-
-		status, exists := StatusMap[item.State]
-		if !exists {
-			status = 0
-		}
-
-		createTime := time.Unix(item.Created, 0)
-		now := time.Now()
-
-		c := Container{
-			NodeId:         id,
-			ContainerId:    item.ID,
-			ContainerName:  item.Names[0][1:],
-			ContainerImage: img,
-			ImageVersion:   version,
-			StatusInfo:     item.Status,
-			Command:        item.Command,
-			CreateTime:     &createTime,
-			Ports:          ports,
-			Mount:          mount,
-			Status:         status,
-			GmtCreate:      &now,
-			GmtModified:    &now,
-		}
-
-		dbContainers = append(dbContainers, c)
 	}
 
-	sql := fmt.Sprintf("delete from %s where %s=%s", ContainerTable, "node_id", "?")
-	err = db.Exec(sql, id).Error
-	if err != nil {
-		return false, err
+	for _, item := range containerIds {
+		delete(containerMap, item)
 	}
 
-	recover()
-	err = db.Table(ContainerTable).CreateInBatches(dbContainers, len(dbContainers)).Error
-	if err != nil {
-		return false, err
+	for k, _ := range containerMap {
+		delContainerIdList = append(delContainerIdList, k)
+	}
+
+	if len(addList) > 0 {
+		_, err := BatchCreateContainers(addList)
+		if err != nil {
+			log.Error(fmt.Sprintf("batch create container cause error:%v", err))
+		}
+	}
+
+	if len(updateList) > 0 {
+		_, err := UpdateContainers(updateList)
+		if err != nil {
+			log.Error(fmt.Sprintf("batch update container cause error:%v", err))
+		}
+	}
+
+	if len(delContainerIdList) > 0 {
+		_, err := DeleteContainersByIds(delContainerIdList)
+		if err != nil {
+			log.Error(fmt.Sprintf("batch delete container cause error:%v", err))
+		}
 	}
 	return true, nil
 }
 
-func FetchContainers(id uint, containerName string) ([]ContainerVO, error) {
-	db := service.GetPool()
-	containerTable := db.Table(ContainerTable)
-	whereClause := gorm.Expr("node_id=?", id)
-	if containerName != "" {
-		whereClause = gorm.Expr("? and container_name = ?", whereClause, containerName)
+func ConvertDbContainer(id uint, item types.Container) Container {
+	image := item.Image
+	version := "lastest"
+	img := ""
+	idx := strings.Index(image, ":")
+	if idx != -1 {
+		version = image[idx+1:]
+		img = image[:idx]
+	} else {
+		img = image
 	}
 
-	containerTable.Clauses(whereClause)
-	var containers []Container
-	err := containerTable.Find(&containers).Error
-	if err != nil {
-		return nil, err
-	}
-
-	size := len(containers)
-	if size <= 0 {
-		return []ContainerVO{}, nil
-	}
-
-	var result []ContainerVO
-	for _, item := range containers {
-		vo := ContainerVO{
-			Id:             item.Id,
-			NodeId:         item.NodeId,
-			ContainerName:  item.ContainerName,
-			ContainerId:    item.ContainerId,
-			ContainerImage: item.ContainerImage,
-			ImageVersion:   item.ImageVersion,
-			Command:        item.Command,
-			Status:         item.Status,
-			StatusInfo:     item.StatusInfo,
-			Ports:          item.Ports,
-			Mount:          item.Mount,
-			CreateTime:     item.CreateTime.Format(common.DefaultTimeFormat),
-			GmtModified:    item.GmtModified.Format(common.DefaultTimeFormat),
+	ports := ""
+	mount := ""
+	portList := item.Ports
+	size := len(portList)
+	if size > 0 {
+		for i := 0; i < size; i++ {
+			e := portList[i]
+			ports = ports + e.IP + ":" +
+				strconv.FormatUint(uint64(e.PublicPort), 10) +
+				"->" +
+				strconv.FormatUint(uint64(e.PrivatePort), 10) + "/tcp"
+			if i < size-1 {
+				ports = ports + Enter
+			}
 		}
-		result = append(result, vo)
 	}
 
-	return result, nil
-}
-
-func FetchNodeById(id uint) (*Node, error) {
-	db := service.GetPool()
-	nodeTable := db.Table(NodeTable).Where("id=?", id)
-	var node Node
-	err := nodeTable.Find(&node).Error
-	if err != nil {
-		return nil, err
+	mountList := item.Mounts
+	size = len(mountList)
+	if size > 0 {
+		for i := 0; i < size; i++ {
+			e := mountList[i]
+			mount = mount + e.Source +
+				"->" +
+				e.Destination
+			if i < size-1 {
+				mount = mount + Enter
+			}
+		}
 	}
-	return &node, nil
+
+	status, exists := StatusMap[item.State]
+	if !exists {
+		status = 0
+	}
+
+	createTime := time.Unix(item.Created, 0)
+	now := time.Now()
+
+	c := Container{
+		NodeId:         id,
+		ContainerId:    item.ID,
+		ContainerName:  item.Names[0][1:],
+		ContainerImage: img,
+		ImageVersion:   version,
+		StatusInfo:     item.Status,
+		Command:        item.Command,
+		CreateTime:     &createTime,
+		Ports:          ports,
+		Mount:          mount,
+		Status:         status,
+		GmtCreate:      &now,
+		GmtModified:    &now,
+	}
+	return c
 }
 
 func StartContainer(id string) (bool, error) {
-	db := service.GetPool()
-	var container Container
-	err := db.Table(ContainerTable).Where("container_id=?", id).Find(&container).Error
+	container, err := FetchContainer(id)
 	if err != nil {
 		return false, err
 	}
 
-	if (container == Container{}) {
+	if (*container == Container{}) {
 		return false, common.OpsError("当前容器不存在，请刷新！")
 	}
 
 	nodeId := container.NodeId
-	node, err := FetchNodeById(nodeId)
+	node, err := FetchNode(nodeId)
 	if err != nil {
 		return false, err
 	}
@@ -516,19 +393,16 @@ func StartContainer(id string) (bool, error) {
 }
 
 func StopContainer(id string) (bool, error) {
-	db := service.GetPool()
-	var containerInfo Container
-	err := db.Table(ContainerTable).Where("container_id=?", id).Find(&containerInfo).Error
+	containerInfo, err := FetchContainer(id)
 	if err != nil {
 		return false, err
 	}
 
-	if (containerInfo == Container{}) {
+	if (*containerInfo == Container{}) {
 		return false, common.OpsError("当前容器不存在，请刷新！")
 	}
-
 	nodeId := containerInfo.NodeId
-	node, err := FetchNodeById(nodeId)
+	node, err := FetchNode(nodeId)
 	if err != nil {
 		return false, err
 	}
@@ -538,7 +412,11 @@ func StopContainer(id string) (bool, error) {
 	defer cli.Close()
 	ctx := context.Background()
 
-	err = cli.ContainerStop(ctx, id, container.StopOptions{})
+	// 优雅下线等待时间
+	timeout := 60
+	err = cli.ContainerStop(ctx, id, container.StopOptions{
+		Timeout: &timeout,
+	})
 	if err != nil {
 		return false, err
 	}
@@ -557,19 +435,17 @@ func StopContainer(id string) (bool, error) {
 }
 
 func GetContainerLog(id string) (string, error) {
-	db := service.GetPool()
-	var containerInfo Container
-	err := db.Table(ContainerTable).Where("container_id=?", id).Find(&containerInfo).Error
+	containerInfo, err := FetchContainer(id)
 	if err != nil {
 		return "", err
 	}
 
-	if (containerInfo == Container{}) {
+	if (*containerInfo == Container{}) {
 		return "", common.OpsError("当前容器不存在，请刷新！")
 	}
 
 	nodeId := containerInfo.NodeId
-	node, err := FetchNodeById(nodeId)
+	node, err := FetchNode(nodeId)
 	if err != nil {
 		return "", err
 	}
@@ -585,4 +461,35 @@ func GetContainerLog(id string) (string, error) {
 
 	buff, _ := writer.(*buffer.Buffer)
 	return buff.String(), nil
+}
+
+func RemoveContainer(id string) (bool, error) {
+	containerInfo, err := FetchContainer(id)
+	if err != nil {
+		return false, err
+	}
+
+	if (*containerInfo == Container{}) {
+		return false, common.OpsError("当前容器不存在，请刷新！")
+	}
+	nodeId := containerInfo.NodeId
+	node, err := FetchNode(nodeId)
+	if err != nil {
+		return false, err
+	}
+
+	httpClient := common.GetHttpClientInstance()
+	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
+	defer cli.Close()
+	ctx := context.Background()
+	err = cli.ContainerRemove(ctx, id, types.ContainerRemoveOptions{})
+	if err != nil {
+		return false, err
+	}
+
+	_, err = DeleteContainer(id)
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }

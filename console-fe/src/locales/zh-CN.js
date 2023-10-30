@@ -93,7 +93,8 @@ const I18N_CONF = {
     stopContainerPrompt: '容器关闭提示框',
     stopContentPrompt: '您确认关闭',
     containerLogLabel: '日志',
-
+    removeContainerPrompt: '容器删除提示框',
+    removeContentPrompt: '您确认删除',
   },
   NodeDialog: {
     createNode: '添加节点',
