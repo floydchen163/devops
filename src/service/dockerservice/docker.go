@@ -7,8 +7,12 @@ import (
 	"devops/src/service"
 	"fmt"
 	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
+	"go.uber.org/zap/buffer"
 	"gorm.io/gorm"
+	"io"
 	"strconv"
 	"strings"
 	"sync"
@@ -509,4 +513,76 @@ func StartContainer(id string) (bool, error) {
 	}
 
 	return true, nil
+}
+
+func StopContainer(id string) (bool, error) {
+	db := service.GetPool()
+	var containerInfo Container
+	err := db.Table(ContainerTable).Where("container_id=?", id).Find(&containerInfo).Error
+	if err != nil {
+		return false, err
+	}
+
+	if (containerInfo == Container{}) {
+		return false, common.OpsError("当前容器不存在，请刷新！")
+	}
+
+	nodeId := containerInfo.NodeId
+	node, err := FetchNodeById(nodeId)
+	if err != nil {
+		return false, err
+	}
+
+	httpClient := common.GetHttpClientInstance()
+	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
+	defer cli.Close()
+	ctx := context.Background()
+
+	err = cli.ContainerStop(ctx, id, container.StopOptions{})
+	if err != nil {
+		return false, err
+	}
+
+	statusCh, errCh := cli.ContainerWait(ctx, id, container.WaitConditionNotRunning)
+	select {
+	case err := <-errCh:
+		if err != nil {
+			return false, err
+		}
+	case s := <-statusCh:
+		log.Info(fmt.Sprintf("with wait err:%v---with code:%d", s.Error, s.StatusCode))
+	}
+
+	return true, nil
+}
+
+func GetContainerLog(id string) (string, error) {
+	db := service.GetPool()
+	var containerInfo Container
+	err := db.Table(ContainerTable).Where("container_id=?", id).Find(&containerInfo).Error
+	if err != nil {
+		return "", err
+	}
+
+	if (containerInfo == Container{}) {
+		return "", common.OpsError("当前容器不存在，请刷新！")
+	}
+
+	nodeId := containerInfo.NodeId
+	node, err := FetchNodeById(nodeId)
+	if err != nil {
+		return "", err
+	}
+
+	httpClient := common.GetHttpClientInstance()
+	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
+	defer cli.Close()
+	ctx := context.Background()
+	reader, err := cli.ContainerLogs(ctx, id, types.ContainerLogsOptions{ShowStdout: true, Tail: "1000"})
+
+	var writer io.Writer = new(buffer.Buffer)
+	stdcopy.StdCopy(writer, writer, reader)
+
+	buff, _ := writer.(*buffer.Buffer)
+	return buff.String(), nil
 }

@@ -90,6 +90,9 @@ const I18N_CONF = {
     containerRemoveCmd: '移除',
     startContainerPrompt: '容器启动提示框',
     contentPrompt: '您确认启动',
+    stopContainerPrompt: '容器关闭提示框',
+    stopContentPrompt: '您确认关闭',
+    containerLogLabel: '日志',
 
   },
   NodeDialog: {

@@ -46,6 +46,8 @@ const (
 	DeleteNodePath         = "/ops/node/delete"
 	ContainerListPath      = "/ops/container/list"
 	ContainerStartPath     = "/ops/container/start"
+	ContainerStopPath      = "/ops/container/stop"
+	ContainerDockerLogPath = "/ops/container/logs"
 	DockerApiVersion       = "1.40"
 )
 

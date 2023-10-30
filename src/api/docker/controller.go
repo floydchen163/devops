@@ -152,3 +152,39 @@ func StartContainer(c *gin.Context) {
 
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
+
+func StopContainer(c *gin.Context) {
+	id := c.Query("id")
+	if len(id) != 64 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不符合格式，请检查"))
+		return
+	}
+
+	success, err := dockerservice.StopContainer(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+func GetContainerLog(c *gin.Context) {
+	id := c.Query("id")
+	if len(id) != 64 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不符合格式，请检查"))
+		return
+	}
+
+	logs, err := dockerservice.GetContainerLog(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if strings.Trim(logs, "") == "" {
+		logs = "no log info"
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(logs))
+}

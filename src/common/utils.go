@@ -187,7 +187,7 @@ func GetHttpClientInstance() *http.Client {
 		Proxy:           http.ProxyFromEnvironment,
 		TLSClientConfig: config,
 		DialContext: (&net.Dialer{
-			Timeout:   30 * time.Second,
+			Timeout:   120 * time.Second,
 			KeepAlive: 40 * time.Second,
 			Resolver:  resolver,
 		}).DialContext,
@@ -198,7 +198,7 @@ func GetHttpClientInstance() *http.Client {
 
 	httpClient = &http.Client{
 		Transport: tr,
-		Timeout:   30 * time.Second,
+		Timeout:   120 * time.Second,
 	}
 	return httpClient
 }

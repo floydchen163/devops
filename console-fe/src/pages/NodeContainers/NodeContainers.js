@@ -8,9 +8,10 @@ import {
     Table,
     ConfigProvider,
     Dialog,
-    Message,
 } from '@alifd/next';
 import PropTypes from 'prop-types';
+
+import ContainerLogDialog from '../ContainerLogDialog';
 
 const { Row, Col } = Grid;
 const { Column } = Table;
@@ -28,12 +29,14 @@ class NodeContainers extends React.Component {
         super(props);
         this.state = {
             name: '',
-            loading: false,
+            loading: true,
             total: 0,
             pageSize: 100,
             currentPage: 1,
             dataSource: [],
+            refresh: true,
         };
+        this.logDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -51,7 +54,11 @@ class NodeContainers extends React.Component {
 
     queryContainers = () => {
         const nodeId = this.props.match.params.id;
-        const { name } = this.state;
+        const { refresh, name } = this.state;
+        if (!refresh) {
+            return;
+        }
+
         let data = {};
         data.id = nodeId;
         data.name = name;
@@ -62,6 +69,9 @@ class NodeContainers extends React.Component {
             data,
             success: (res) => {
                 if (!res.success) {
+                    this.setState({
+                        loading: false,
+                    });
                     return;
                 }
 
@@ -69,6 +79,7 @@ class NodeContainers extends React.Component {
                 this.setState({
                     dataSource: pageData,
                     total: pageData.length,
+                    loading: false,
                 });
             },
             error: (res) => {
@@ -83,7 +94,51 @@ class NodeContainers extends React.Component {
 
     // 停止容器
     stopContainer = (record) => {
+        let id = record.containerId;
+        const { stopContainerPrompt, stopContentPrompt } = this.props.locale;
+        const params = [
+            `id=${id}`,
+        ];
 
+        Dialog.confirm({
+            title: stopContainerPrompt,
+            content: stopContentPrompt + record.containerName,
+            onOk: () => {
+                this.setState({
+                    loading: true,
+                    refresh: false,
+                });
+                request({
+                    method: 'GET',
+                    url: `ops/container/stop?${params.join('&')}`,
+                    success: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
+                        if (!res.success) {
+                            Dialog.error({
+                                title: '错误提示',
+                                content: res.msg,
+                            });
+                            return;
+                        }
+                        this.queryContainers();
+                    },
+
+                    error: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
+                        Dialog.error({
+                            title: '错误提示',
+                            content: res.msg,
+                        });
+                    }
+                });
+            }
+        });
     }
 
     // 启动容器
@@ -98,15 +153,22 @@ class NodeContainers extends React.Component {
             content: contentPrompt + record.containerName,
 
             onOk: () => {
+                this.setState({
+                    loading: true,
+                    refresh: false,
+                });
                 request({
                     method: 'GET',
                     url: `ops/container/start?${params.join('&')}`,
                     success: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
                         if (!res.success) {
                             Dialog.error({
                                 title: '错误提示',
                                 content: res.msg,
-                                overflowScroll: true,
                             });
                             return;
                         }
@@ -114,10 +176,13 @@ class NodeContainers extends React.Component {
                     },
 
                     error: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
                         Dialog.error({
                             title: '错误提示',
                             content: res.msg,
-                            overflowScroll: true,
                         });
                     }
                 });
@@ -127,7 +192,13 @@ class NodeContainers extends React.Component {
 
     // 删除容器
     removeContainer = (record) => {
+        console.log('------remove container--' + record.id);
+    }
 
+    logContainer = (record) => {
+        let containerInfo = {};
+        containerInfo.id = record.containerId;
+        this.logDialog.current.getInstance().show(containerInfo);
     }
 
     render() {
@@ -147,6 +218,7 @@ class NodeContainers extends React.Component {
             containerStopCmd,
             containerRemoveCmd,
             containerStartCmd,
+            containerLogLabel,
         } = locale;
 
         const nodeName = this.props.match.params.nodeName;
@@ -229,29 +301,66 @@ class NodeContainers extends React.Component {
                                   align="center"
                                   cell={(value, index, record) => {
                                       let status = record.status;
-                                      console.log('status---' + status);
                                       let eles = [];
                                       // 运行
                                       let key = record.containerId.substring(0, 12);
-                                      if (status == 3) {
+                                      // 运行 重启
+                                      if (status == 3 || status == 2) {
+                                          eles.push(
+                                              <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
+                                                  {containerLogLabel}
+                                              </a>
+                                          );
                                           eles.push(
                                               <a key={key + '-stop'} onClick={() => this.stopContainer(record)} style={{ marginRight: 5 }}>
                                                   {containerStopCmd}
                                               </a>
                                           );
+                                          eles.push(
+                                              <span key={key + '-remove'} style={{ marginRight: 5 }}>
+                                                  {containerRemoveCmd}
+                                              </span>
+                                          );
                                       } else if (status == 1 || status == 5 || status == 6) {
+                                          eles.push(
+                                              <span key={key + '-log'} style={{ marginRight: 5 }}>
+                                                  {containerLogLabel}
+                                              </span>
+                                          );
                                           eles.push(
                                               <a key={key + '-start'} onClick={() => this.startContainer(record)} style={{ marginRight: 5 }}>
                                                   {containerStartCmd}
                                               </a>
                                           );
-                                      }
 
-                                      eles.push(
-                                          <a key={key + '-remove'} onClick={() => this.removeContainer(record)} style={{ marginRight: 5 }}>
-                                              {containerRemoveCmd}
-                                          </a>
-                                      );
+                                          eles.push(
+                                              <a key={key + '-remove'} onClick={() => this.removeContainer(record)} style={{ marginRight: 5 }}>
+                                                  {containerRemoveCmd}
+                                              </a>
+                                          );
+                                      } else if (status == 7) {
+                                          eles.push(
+                                              <span key={key + '-log'} style={{ marginRight: 5 }}>
+                                                  {containerLogLabel}
+                                              </span>
+                                          );
+                                          eles.push(
+                                              <a key={key + '-remove'} onClick={() => this.removeContainer(record)} style={{ marginRight: 5 }}>
+                                                  {containerRemoveCmd}
+                                              </a>
+                                          );
+                                      } else {
+                                          eles.push(
+                                              <span key={key + '-log'} style={{ marginRight: 5 }}>
+                                                  {containerLogLabel}
+                                              </span>
+                                          );
+                                          eles.push(
+                                              <span key={key + '-remove'} style={{ marginRight: 5 }}>
+                                                  {containerRemoveCmd}
+                                              </span>
+                                          );
+                                      }
 
                                         return (
                                             <div>
@@ -265,6 +374,11 @@ class NodeContainers extends React.Component {
                         </Col>
                     </Row>
                 </Loading>
+                <ContainerLogDialog
+                  ref={this.logDialog}
+                  openLoading={() => this.openLoading()}
+                  closeLoading={() => this.closeLoading()}
+                />
             </div>
         );
     }
