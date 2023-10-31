@@ -151,3 +151,6 @@ CREATE TABLE IF NOT EXISTS `container` (
     INDEX `idx_container_name` (`container_name`))
     ENGINE = InnoDB
     COMMENT = '容器表';
+
+alter table container add column target_status tinyint(1) default 0 comment '期待状态';
+alter table container add column target_status_time DATETIME default null comment '期待状态开始时间';

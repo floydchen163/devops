@@ -16,7 +16,7 @@ func FetchContainers(id uint, containerName string) ([]ContainerVO, error) {
 	containerTable := db.Table(ContainerTable)
 	whereClause := gorm.Expr("node_id=?", id)
 	if containerName != "" {
-		whereClause = gorm.Expr("? and container_name = ?", whereClause, containerName)
+		whereClause = gorm.Expr("? and container_name like ?", whereClause, containerName+"%")
 	}
 
 	containerTable.Clauses(whereClause)
@@ -33,6 +33,14 @@ func FetchContainers(id uint, containerName string) ([]ContainerVO, error) {
 
 	var result []ContainerVO
 	for _, item := range containers {
+		s := item.TargetStatus
+		statusInfo := item.StatusInfo
+		if s == 8 {
+			statusInfo = "容器关闭中..."
+		} else if s == 9 {
+			statusInfo = "容器重启中..."
+		}
+
 		vo := ContainerVO{
 			Id:             item.Id,
 			NodeId:         item.NodeId,
@@ -42,11 +50,12 @@ func FetchContainers(id uint, containerName string) ([]ContainerVO, error) {
 			ImageVersion:   item.ImageVersion,
 			Command:        item.Command,
 			Status:         item.Status,
-			StatusInfo:     item.StatusInfo,
+			StatusInfo:     statusInfo,
 			Ports:          item.Ports,
 			Mount:          item.Mount,
 			CreateTime:     item.CreateTime.Format(common.DefaultTimeFormat),
 			GmtModified:    item.GmtModified.Format(common.DefaultTimeFormat),
+			IsLock:         item.IsRecordLock(),
 		}
 		result = append(result, vo)
 	}
@@ -120,12 +129,28 @@ func UpdateContainers(dbContainers []Container) (bool, error) {
 			"command",
 			"create_time",
 			"gmt_modified",
+			"target_status",
+			"target_status_time",
 		}),
 	}).Create(&dbContainers).Error
 
 	if err != nil {
 		return false, err
 	}
+	return true, nil
+}
+
+func UpdateContainer(container Container, selects ...string) (bool, error) {
+	db := service.GetPool().Table(ContainerTable)
+	if selects != nil && len(selects) > 0 {
+		db = db.Select(selects)
+	}
+
+	err := db.UpdateColumns(container).Error
+	if err != nil {
+		return false, err
+	}
+
 	return true, nil
 }
 

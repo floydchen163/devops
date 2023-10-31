@@ -198,7 +198,7 @@ func GetHttpClientInstance() *http.Client {
 
 	httpClient = &http.Client{
 		Transport: tr,
-		Timeout:   150 * time.Second,
+		Timeout:   300 * time.Second,
 	}
 	return httpClient
 }

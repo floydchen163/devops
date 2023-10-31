@@ -8,11 +8,16 @@ import {
     Table,
     ConfigProvider,
     Dialog,
+    Form,
+    Input,
+    Button,
 } from '@alifd/next';
 import PropTypes from 'prop-types';
 
 import ContainerLogDialog from '../ContainerLogDialog';
+import './NodeContainers.scss';
 
+const FormItem = Form.Item;
 const { Row, Col } = Grid;
 const { Column } = Table;
 
@@ -28,7 +33,7 @@ class NodeContainers extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
-            name: '',
+            nameInput: '',
             loading: true,
             total: 0,
             pageSize: 100,
@@ -54,14 +59,14 @@ class NodeContainers extends React.Component {
 
     queryContainers = () => {
         const nodeId = this.props.match.params.id;
-        const { refresh, name } = this.state;
+        const { refresh, nameInput } = this.state;
         if (!refresh) {
             return;
         }
 
         let data = {};
         data.id = nodeId;
-        data.name = name;
+        data.name = nameInput;
 
         request({
             url: 'ops/container/list',
@@ -130,6 +135,7 @@ class NodeContainers extends React.Component {
                         this.setState({
                             loading: false,
                             refresh: true,
+                            nameInput: '',
                         });
                         Dialog.error({
                             title: '错误提示',
@@ -239,6 +245,54 @@ class NodeContainers extends React.Component {
         });
     }
 
+    restartContainer = (record) => {
+        let id = record.containerId;
+        const { restartContainerPrompt, restartContentPrompt } = this.props.locale;
+        const params = [
+            `id=${id}`,
+        ];
+
+        Dialog.confirm({
+            title: restartContainerPrompt,
+            content: restartContentPrompt + record.containerName,
+            onOk: () => {
+                this.setState({
+                    loading: true,
+                    refresh: false,
+                });
+                request({
+                    method: 'GET',
+                    url: `ops/container/restart?${params.join('&')}`,
+                    success: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
+                        if (!res.success) {
+                            Dialog.error({
+                                title: '错误提示',
+                                content: res.msg,
+                            });
+                            return;
+                        }
+                        this.queryContainers();
+                    },
+
+                    error: res => {
+                        this.setState({
+                            loading: false,
+                            refresh: true,
+                        });
+                        Dialog.error({
+                            title: '错误提示',
+                            content: res.msg,
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     logContainer = (record) => {
         let containerInfo = {};
         containerInfo.id = record.containerId;
@@ -246,6 +300,7 @@ class NodeContainers extends React.Component {
     }
 
     render() {
+        const { nameInput } = this.state;
         const { locale } = this.props;
         const {
             nodeContainerLabel,
@@ -263,6 +318,10 @@ class NodeContainers extends React.Component {
             containerRemoveCmd,
             containerStartCmd,
             containerLogLabel,
+            containerRestartCmd,
+            containerNamePlaceholder,
+            query,
+            create,
         } = locale;
 
         const nodeName = this.props.match.params.nodeName;
@@ -273,6 +332,39 @@ class NodeContainers extends React.Component {
                     <h3 className="page-title">
                         <span className="title-item">{nodeContainerLabel}-{nodeName}</span>
                     </h3>
+                    <Row className="demo-row" style={{ marginBottom: 10, padding: 0, }}>
+                        <Col span="24">
+                            <Form inline field={this.field}>
+                                <FormItem label={containerNameLabel}>
+                                    <Input
+                                      placeholder={containerNamePlaceholder}
+                                      style={{ width: 200 }}
+                                      value={nameInput}
+                                      onChange={nameInput => this.setState({ nameInput })}
+                                      onPressEnter={() => this.setState({ currentPage: 1 },
+                                          () => this.queryContainers())}
+                                    />
+                                </FormItem>
+                                <FormItem label="">
+                                    <Button
+                                      type="primary"
+                                      onClick={() => this.setState({ currentPage: 1 },
+                                          () => this.queryContainers())}
+                                      style={{ marginRight: 10 }}
+                                    >
+                                        {query}
+                                    </Button>
+                                </FormItem>
+                                <FormItem label="" style={{ float: 'right' }}>
+                                    {' '}
+                                    <Button type="secondary" onClick={() => this.openNodeDialog()}>
+                                        {' '}{create}{' '}
+                                    </Button>
+                                    {' '}
+                                </FormItem>
+                            </Form>
+                        </Col>
+                    </Row>
                     <Row style={{ padding: 0 }}>
                         <Col span="24" style={{ padding: 0 }}>
                             <Table
@@ -348,28 +440,57 @@ class NodeContainers extends React.Component {
                                       let eles = [];
                                       // 运行
                                       let key = record.containerId.substring(0, 12);
+                                      let locked = record.recordLock;
                                       // 运行 重启
                                       if (status == 3 || status == 2) {
+                                          if (locked) {
+                                              eles.push(
+                                                  <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
+                                                      {containerLogLabel}
+                                                  </a>
+                                              );
+                                              eles.push(
+                                                  <span key={key + '-stop'} style={{ marginRight: 5 }}>
+                                                      {containerStopCmd}
+                                                  </span>
+                                              );
+                                              eles.push(
+                                                  <span key={key + '-restart'} style={{ marginRight: 5 }}>
+                                                      {containerRestartCmd}
+                                                  </span>
+                                              );
+                                              eles.push(
+                                                  <span key={key + '-remove'} style={{ marginRight: 5 }}>
+                                                      {containerRemoveCmd}
+                                                  </span>
+                                              );
+                                          } else {
+                                              eles.push(
+                                                  <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
+                                                      {containerLogLabel}
+                                                  </a>
+                                              );
+                                              eles.push(
+                                                  <a key={key + '-stop'} onClick={() => this.stopContainer(record)} style={{ marginRight: 5 }}>
+                                                      {containerStopCmd}
+                                                  </a>
+                                              );
+                                              eles.push(
+                                                  <a key={key + '-restart'} onClick={() => this.restartContainer(record)} style={{ marginRight: 5 }}>
+                                                      {containerRestartCmd}
+                                                  </a>
+                                              );
+                                              eles.push(
+                                                  <span key={key + '-remove'} style={{ marginRight: 5 }}>
+                                                      {containerRemoveCmd}
+                                                  </span>
+                                              );
+                                          }
+                                      } else if (status == 1 || status == 5 || status == 6) {
                                           eles.push(
                                               <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
                                                   {containerLogLabel}
                                               </a>
-                                          );
-                                          eles.push(
-                                              <a key={key + '-stop'} onClick={() => this.stopContainer(record)} style={{ marginRight: 5 }}>
-                                                  {containerStopCmd}
-                                              </a>
-                                          );
-                                          eles.push(
-                                              <span key={key + '-remove'} style={{ marginRight: 5 }}>
-                                                  {containerRemoveCmd}
-                                              </span>
-                                          );
-                                      } else if (status == 1 || status == 5 || status == 6) {
-                                          eles.push(
-                                              <span key={key + '-log'} style={{ marginRight: 5 }}>
-                                                  {containerLogLabel}
-                                              </span>
                                           );
                                           eles.push(
                                               <a key={key + '-start'} onClick={() => this.startContainer(record)} style={{ marginRight: 5 }}>
@@ -378,15 +499,20 @@ class NodeContainers extends React.Component {
                                           );
 
                                           eles.push(
+                                              <a key={key + '-restart'} onClick={() => this.restartContainer(record)} style={{ marginRight: 5 }}>
+                                                  {containerRestartCmd}
+                                              </a>
+                                          );
+                                          eles.push(
                                               <a key={key + '-remove'} onClick={() => this.removeContainer(record)} style={{ marginRight: 5 }}>
                                                   {containerRemoveCmd}
                                               </a>
                                           );
                                       } else if (status == 7) {
                                           eles.push(
-                                              <span key={key + '-log'} style={{ marginRight: 5 }}>
+                                              <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
                                                   {containerLogLabel}
-                                              </span>
+                                              </a>
                                           );
                                           eles.push(
                                               <a key={key + '-remove'} onClick={() => this.removeContainer(record)} style={{ marginRight: 5 }}>

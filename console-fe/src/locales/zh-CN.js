@@ -95,6 +95,14 @@ const I18N_CONF = {
     containerLogLabel: '日志',
     removeContainerPrompt: '容器删除提示框',
     removeContentPrompt: '您确认删除',
+    containerRestartCmd: '重启',
+    restartContainerPrompt: '容器重启提示框',
+    restartContentPrompt: '您确认重启',
+    containerNamePlaceholder: '请输入容器名称',
+    create: '创建',
+  },
+  ContainerLogDialog: {
+
   },
   NodeDialog: {
     createNode: '添加节点',

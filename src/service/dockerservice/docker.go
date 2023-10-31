@@ -163,7 +163,7 @@ func Update(id uint) (bool, error) {
 
 func SyncInfo() {
 	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(30 * time.Second),
+		Ticker: time.NewTicker(time.Minute),
 		Runner: doSyncApp,
 	}
 	go func() {
@@ -256,6 +256,27 @@ func SyncContainerList(id uint) (bool, error) {
 		dbObj, exists := containerMap[containerId]
 		if exists {
 			c.Id = dbObj.Id
+			targetStatusTime := dbObj.TargetStatusTime
+			targetStatus := dbObj.TargetStatus
+			// 本地运行点关闭，远程已经关闭
+			if targetStatus != 0 && targetStatus == 8 && c.Status == 6 {
+				c.TargetStatus = 0
+				c.TargetStatusTime = nil
+			} else {
+				if targetStatusTime != nil {
+					if time.Now().Sub(*targetStatusTime) > 10*time.Minute {
+						c.TargetStatus = 0
+						c.TargetStatusTime = nil
+					} else {
+						c.TargetStatus = targetStatus
+						c.TargetStatusTime = targetStatusTime
+					}
+				} else {
+					c.TargetStatus = targetStatus
+					c.TargetStatusTime = targetStatusTime
+				}
+
+			}
 			updateList = append(updateList, c)
 			containerIds = append(containerIds, containerId)
 		} else {
@@ -407,29 +428,37 @@ func StopContainer(id string) (bool, error) {
 		return false, err
 	}
 
-	httpClient := common.GetHttpClientInstance()
-	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
-	defer cli.Close()
-	ctx := context.Background()
+	now := time.Now()
+	updateObj := Container{
+		Id:               containerInfo.Id,
+		TargetStatus:     8,
+		TargetStatusTime: &now,
+	}
 
-	// 优雅下线等待时间
-	timeout := 60
-	err = cli.ContainerStop(ctx, id, container.StopOptions{
-		Timeout: &timeout,
-	})
+	_, err = UpdateContainer(updateObj)
 	if err != nil {
 		return false, err
 	}
 
-	statusCh, errCh := cli.ContainerWait(ctx, id, container.WaitConditionNotRunning)
-	select {
-	case err := <-errCh:
+	// 优雅下线等待时间
+	go func() {
+		httpClient := common.GetHttpClientInstance()
+		cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
 		if err != nil {
-			return false, err
+			log.Error(fmt.Sprintf("create client:[%s] cause error:%v", id, err))
+			return
 		}
-	case s := <-statusCh:
-		log.Info(fmt.Sprintf("with wait err:%v---with code:%d", s.Error, s.StatusCode))
-	}
+		defer cli.Close()
+		ctx := context.Background()
+		timeout := 60
+		err = cli.ContainerStop(ctx, id, container.StopOptions{
+			Timeout: &timeout,
+		})
+
+		if err != nil {
+			log.Error(fmt.Sprintf("stop container:[%s] cause error:%v", id, err))
+		}
+	}()
 
 	return true, nil
 }
@@ -482,6 +511,7 @@ func RemoveContainer(id string) (bool, error) {
 	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
 	defer cli.Close()
 	ctx := context.Background()
+
 	err = cli.ContainerRemove(ctx, id, types.ContainerRemoveOptions{})
 	if err != nil {
 		return false, err
@@ -491,5 +521,65 @@ func RemoveContainer(id string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	return true, nil
+}
+
+func RestartContainer(id string) (bool, error) {
+	containerInfo, err := FetchContainer(id)
+	if err != nil {
+		return false, err
+	}
+
+	if (*containerInfo == Container{}) {
+		return false, common.OpsError("当前容器不存在，请刷新！")
+	}
+	nodeId := containerInfo.NodeId
+	node, err := FetchNode(nodeId)
+	if err != nil {
+		return false, err
+	}
+
+	now := time.Now()
+	updateObj := Container{
+		Id:               containerInfo.Id,
+		TargetStatus:     9,
+		TargetStatusTime: &now,
+	}
+
+	_, err = UpdateContainer(updateObj)
+	if err != nil {
+		return false, err
+	}
+
+	go func() {
+		httpClient := common.GetHttpClientInstance()
+		cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
+		if err != nil {
+			log.Error(fmt.Sprintf("create client:[%s] cause error:%v", id, err))
+		}
+		defer cli.Close()
+		ctx := context.Background()
+		timeout := 60
+		err = cli.ContainerRestart(ctx, id, container.StopOptions{
+			Timeout: &timeout,
+		})
+
+		if err != nil {
+			log.Error(fmt.Sprintf("restart container:[%s] cause error:%v", id, err))
+		}
+
+		updateObj := Container{
+			Id:               containerInfo.Id,
+			TargetStatus:     0,
+			TargetStatusTime: nil,
+			Status:           3,
+			GmtModified:      &now,
+		}
+		_, err = UpdateContainer(updateObj, "target_status", "target_status_time", "status", "gmt_modified")
+		if err != nil {
+			log.Error(fmt.Sprintf("update container:[%s] cause error:%v", id, err))
+		}
+	}()
+
 	return true, nil
 }

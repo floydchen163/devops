@@ -208,3 +208,20 @@ func RemoveContainer(c *gin.Context) {
 
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
+
+func RestartContainer(c *gin.Context) {
+	id := c.Query("id")
+	if len(id) != 64 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不符合格式，请检查"))
+		return
+	}
+
+	success, err := dockerservice.RestartContainer(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(success))
+
+}
