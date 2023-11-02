@@ -335,7 +335,7 @@ func ListUser(c *gin.Context) {
 
 	var users []model.User
 	db := service.GetPool().Table("user")
-	if strings.Trim(userQuery.UserName, "") != "" {
+	if strings.Trim(userQuery.UserName, " ") != "" {
 		db = db.Where("user_name like ?", userName+"%")
 	}
 	var count int64

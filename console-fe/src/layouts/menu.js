@@ -17,6 +17,10 @@ export default function(model) {
       url: '/approveList',
     },
     {
+      key: 'ruleList',
+      url: '/ruleList',
+    },
+    {
       key: 'userList',
       url: '/userList',
     },
@@ -27,10 +31,6 @@ export default function(model) {
     {
       key: 'appList',
       url: '/appList',
-    },
-    {
-      key: 'ruleList',
-      url: '/ruleList',
     },
     {
       key: 'nodeList',

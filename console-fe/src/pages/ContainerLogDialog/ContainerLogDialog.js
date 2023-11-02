@@ -79,7 +79,7 @@ class ContainerLogDialog extends React.Component {
     render() {
         const formItemLayout = this.getFormItemLayout();
         const { dialogVisible, containerInfo, logs, errors } = this.state;
-        let viewLogTipLabel = containerInfo.podName;
+        let viewLogTipLabel = containerInfo.name;
         const helpTip = (
             <span>
             <Icon

@@ -14,6 +14,7 @@ class EditAppDialog extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
+            isCreate: false,
             dialogVisible: false,
             app: {},
             errors: {},
@@ -62,8 +63,9 @@ class EditAppDialog extends React.Component {
 
     show(_app = {}) {
         let app = _app;
+        let isCreate = (app.id === undefined || app.id == null);
         let errors = {};
-        this.setState({ dialogVisible: true, app, errors });
+        this.setState({ dialogVisible: true, app, isCreate, errors });
     }
 
     hide() {
@@ -91,10 +93,16 @@ class EditAppDialog extends React.Component {
     }
 
     onConfirm = () => {
-        const { app } = this.state;
+        const { isCreate, app } = this.state;
+        let url = '';
+        if (isCreate) {
+            url = 'ops/app/add';
+        } else {
+            url = 'ops/app/modify';
+        }
         request({
             method: 'POST',
-            url: 'ops/app/modify',
+            url,
             data: app,
             dataType: 'json',
             beforeSend: () => this.setState({ loading: true }),
@@ -117,7 +125,7 @@ class EditAppDialog extends React.Component {
 
     render() {
         const formItemLayout = this.getFormItemLayout();
-        const { dialogVisible, app, serviceLines, errors } = this.state;
+        const { isCreate, dialogVisible, app, serviceLines, errors } = this.state;
         const { locale = {} } = this.props;
         const {
             modifyApp,
@@ -125,6 +133,7 @@ class EditAppDialog extends React.Component {
             serviceLineLabel,
             serviceNameLabel,
             serviceNamePlaceHolder,
+            createApp,
         } = locale;
 
         const helpTip = (
@@ -134,7 +143,7 @@ class EditAppDialog extends React.Component {
               size="large"
               style={{ color: '#1DC11D', marginRight: 10, verticalAlign: 'middle' }}
             />
-                {modifyApp}
+                {isCreate ? createApp : modifyApp}
             </span>
         );
 
@@ -161,7 +170,7 @@ class EditAppDialog extends React.Component {
                       required
                       label={`${appNameLabel}:`}
                     >
-                        <Input value={app.appName} onChange={appName => this.fieldValueChange({ appName })} disabled />
+                        <Input value={app.appName} onChange={appName => this.fieldValueChange({ appName })} disabled={!isCreate} />
                     </Form.Item>
                 </Form>
                 <Form>

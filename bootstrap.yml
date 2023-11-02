@@ -13,7 +13,8 @@ mysql:
   password: Hell0Hadp
   dbName: devops
 harbor:
-  url: http://harbor.lyzh.com
+  url: http://harbor.proxy.com
+  address: 192.168.10.31
   user: admin
   password: Hell0Hadp
   repository: online,zszyprod,saasprod,cprod

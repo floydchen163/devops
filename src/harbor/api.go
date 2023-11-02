@@ -224,3 +224,14 @@ func FetchAppInfo(appName string) *AppInfo {
 
 	return &result
 }
+
+func FetchAllImages() ([]ImagePath, error) {
+	db := service.GetPool()
+	table := db.Table(ImageInfoTable)
+	var appInfos []ImagePath
+	err := table.Select("id", "name").Find(&appInfos).Error
+	if err != nil {
+		return nil, err
+	}
+	return appInfos, nil
+}

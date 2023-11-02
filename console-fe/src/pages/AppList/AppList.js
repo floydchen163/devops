@@ -17,6 +17,7 @@ import {
     ConfigProvider,
 } from '@alifd/next';
 import EditAppDialog from '../AppDialog/EditAppDialog';
+import AppTemplateDialog from '../AppTemplateDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -43,6 +44,7 @@ class AppList extends React.Component {
         };
         this.field = new Field(this);
         this.editAppDialog = React.createRef();
+        this.appTemplateEditDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -125,6 +127,16 @@ class AppList extends React.Component {
         });
     }
 
+    openAppDialog = () => {
+        let app = {};
+        this.editAppDialog.current.getInstance().show(app);
+    };
+
+    editAppTemplate = (record) => {
+        let id = record.id;
+        this.appTemplateEditDialog.current.getInstance().show(id);
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -141,6 +153,8 @@ class AppList extends React.Component {
             operation,
             editLabel,
             deleteLabel,
+            create,
+            editTemplate,
         } = locale;
 
         const { appInput, currentPage } = this.state;
@@ -176,6 +190,13 @@ class AppList extends React.Component {
                                         {query}
                                     </Button>
                                 </FormItem>
+                                <FormItem label="" style={{ float: 'right' }}>
+                                    {' '}
+                                    <Button type="secondary" onClick={() => this.openAppDialog()}>
+                                        {' '}{create}{' '}
+                                    </Button>
+                                    {' '}
+                                </FormItem>
                             </Form>
                         </Col>
                     </Row>
@@ -204,6 +225,9 @@ class AppList extends React.Component {
                                     }
                                     return (
                                         <div>
+                                            <a onClick={() => this.editAppTemplate(app)} style={{ marginRight: 5 }}>
+                                                {editTemplate}
+                                            </a>
                                             <a onClick={() => this.openEditAppDialog(app)} style={{ marginRight: 5 }}>
                                                 {editLabel}
                                             </a>
@@ -242,6 +266,7 @@ class AppList extends React.Component {
                   closeLoading={() => this.closeLoading()}
                   queryAppList={() => this.setState({ currentPage }, () => this.queryAppList())}
                 />
+                <AppTemplateDialog ref={this.appTemplateEditDialog} />
             </div>
         );
     }

@@ -50,6 +50,10 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.POST(common.UserSearchPath, app.SearchApp)
 	adminAuthorized.POST(common.AppUpdatePath, app.Modify)
 	adminAuthorized.GET(common.AppDeletePath, app.Delete)
+	adminAuthorized.POST(common.AppAddPath, app.Add)
+	adminAuthorized.GET(common.AppTemplateGetPath, app.AppTemplateGet)
+	adminAuthorized.POST(common.AppTemplateEditPath, app.EditAppTemplate)
+
 	adminAuthorized.POST(common.LineSearchPath, serviceline.SearchServiceLine)
 	adminAuthorized.POST(common.LineAddPath, serviceline.Add)
 	adminAuthorized.POST(common.LineUpdatePath, serviceline.Modify)
@@ -73,6 +77,8 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.GET(common.AppListPath, user.ListApp)
 	baseAuthorized.POST(common.UserChangePasswordPath, user.ChangePassword)
 	baseAuthorized.GET(common.HarborAppInfoPath, harbor.GetAppInfo)
+	baseAuthorized.GET(common.HarborImagePaths, harbor.GetImagePaths)
+
 	baseAuthorized.GET(common.DeployResourcesPath, kubephere.GetK8sResources)
 	baseAuthorized.GET(common.DeployPodsPath, kubephere.GetK8sPods)
 	baseAuthorized.POST(common.UserDeployApplyPath, deploy.Apply)

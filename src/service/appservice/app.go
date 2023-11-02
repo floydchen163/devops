@@ -1,169 +1,175 @@
 package appservice
 
 import (
-	"database/sql"
 	"devops/src/common"
-	"devops/src/kubesphere"
+	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/servicelineservice"
+	"fmt"
 	"gorm.io/gorm/clause"
-	"time"
 )
 
-const AppTab = "app"
+const (
+	AppTab         = "app"
+	AppTemplateTab = "app_template"
+)
 
-func SyncAppInfos() {
-	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(5 * time.Minute),
-		Runner: doSyncApp,
-	}
-	go func() {
-		timeTicker.Start()
-	}()
-}
+var (
+	log = logger.GetInstance()
+)
 
-func doSyncApp() error {
-	apps, err := GetAllApp()
-	if err != nil {
-		return err
-	}
+//func SyncAppInfos() {
+//	timeTicker := common.TimeTicker{
+//		Ticker: time.NewTicker(5 * time.Minute),
+//		Runner: doSyncApp,
+//	}
+//	go func() {
+//		timeTicker.Start()
+//	}()
+//}
 
-	dbAppMap := make(map[string]App)
-	for i, app := range apps {
-		dbAppMap[app.AppName] = apps[i]
-	}
-
-	pageNo := "1"
-	pageSize := common.DefaultOnePageSize
-	resources1, err := kubesphere.GetResourceInfos(common.DefaultDeployments, "", "", pageNo, pageSize, "")
-	if err != nil {
-		return err
-	}
-
-	addList := make([]App, 0)
-	updateList := make([]App, 0)
-	now := time.Now()
-	for _, e := range resources1.Items {
-		appName := e.GetDeployName()
-		if appName == "" {
-			continue
-		}
-
-		imagePath := ""
-		imgVersion := ""
-		var appStatus uint = 0
-		di := e.GetDeployInfo()
-		if di != nil {
-			imagePath = di.GetImagePath()
-			imgVersion = di.GetImgVersion()
-			if di.Replicas > 0 {
-				appStatus = 1
-			} else {
-				appStatus = 0
-			}
-		}
-
-		dbApp, exists := dbAppMap[appName]
-		if !exists {
-			app := App{
-				AppName:     appName,
-				ImagePath:   imagePath,
-				AppStatus:   appStatus,
-				GmtModified: &now,
-				GmtCreate:   &now,
-				Resources:   common.DefaultDeployments,
-			}
-			addList = append(addList, app)
-		} else {
-			imgVersionNull := sql.NullString{
-				Valid:  imgVersion != "",
-				String: imgVersion,
-			}
-
-			app := App{
-				Id:            dbApp.Id,
-				AppName:       dbApp.AppName,
-				ServiceLineId: dbApp.ServiceLineId,
-				ImagePath:     imagePath,
-				ImgVersion:    imgVersionNull,
-				AppStatus:     appStatus,
-				Resources:     common.DefaultDeployments,
-				GmtCreate:     &now,
-				GmtModified:   &now,
-			}
-
-			updateList = append(updateList, app)
-		}
-	}
-
-	resources2, err := kubesphere.GetResourceInfos(common.DefaultStatefulSets, "", "", pageNo, pageSize, "")
-	if err != nil {
-		return err
-	}
-
-	for _, e := range resources2.Items {
-		appName := e.GetDeployName()
-		if appName == "" {
-			continue
-		}
-
-		imagePath := ""
-		imgVersion := ""
-		var appStatus uint = 0
-		di := e.GetDeployInfo()
-		if di != nil {
-			imagePath = di.GetImagePath()
-			imgVersion = di.GetImgVersion()
-			if di.Replicas > 0 {
-				appStatus = 1
-			} else {
-				appStatus = 0
-			}
-		}
-
-		dbApp, exists := dbAppMap[appName]
-		if !exists {
-			app := App{
-				AppName:     appName,
-				ImagePath:   imagePath,
-				AppStatus:   appStatus,
-				GmtModified: &now,
-				GmtCreate:   &now,
-				Resources:   common.DefaultStatefulSets,
-			}
-			addList = append(addList, app)
-		} else {
-			imgVersionNull := sql.NullString{
-				Valid:  imgVersion != "",
-				String: imgVersion,
-			}
-
-			app := App{
-				Id:            dbApp.Id,
-				AppName:       dbApp.AppName,
-				ServiceLineId: dbApp.ServiceLineId,
-				ImagePath:     imagePath,
-				ImgVersion:    imgVersionNull,
-				AppStatus:     appStatus,
-				GmtCreate:     &now,
-				GmtModified:   &now,
-				Resources:     common.DefaultStatefulSets,
-			}
-
-			updateList = append(updateList, app)
-		}
-	}
-
-	if len(addList) > 0 {
-		AddApps(addList)
-	}
-
-	if len(updateList) > 0 {
-		UpdateApps(updateList)
-	}
-	return nil
-}
+//func doSyncApp() error {
+//	apps, err := GetAllApp()
+//	if err != nil {
+//		return err
+//	}
+//
+//	dbAppMap := make(map[string]App)
+//	for i, app := range apps {
+//		dbAppMap[app.AppName] = apps[i]
+//	}
+//
+//	pageNo := "1"
+//	pageSize := common.DefaultOnePageSize
+//	resources1, err := kubesphere.GetResourceInfos(common.DefaultDeployments, "", "", pageNo, pageSize, "")
+//	if err != nil {
+//		return err
+//	}
+//
+//	addList := make([]App, 0)
+//	updateList := make([]App, 0)
+//	now := time.Now()
+//	for _, e := range resources1.Items {
+//		appName := e.GetDeployName()
+//		if appName == "" {
+//			continue
+//		}
+//
+//		imagePath := ""
+//		imgVersion := ""
+//		var appStatus uint = 0
+//		di := e.GetDeployInfo()
+//		if di != nil {
+//			imagePath = di.GetImagePath()
+//			imgVersion = di.GetImgVersion()
+//			if di.Replicas > 0 {
+//				appStatus = 1
+//			} else {
+//				appStatus = 0
+//			}
+//		}
+//
+//		dbApp, exists := dbAppMap[appName]
+//		if !exists {
+//			app := App{
+//				AppName:     appName,
+//				ImagePath:   imagePath,
+//				AppStatus:   appStatus,
+//				GmtModified: &now,
+//				GmtCreate:   &now,
+//				Resources:   common.DefaultDeployments,
+//			}
+//			addList = append(addList, app)
+//		} else {
+//			imgVersionNull := sql.NullString{
+//				Valid:  imgVersion != "",
+//				String: imgVersion,
+//			}
+//
+//			app := App{
+//				Id:            dbApp.Id,
+//				AppName:       dbApp.AppName,
+//				ServiceLineId: dbApp.ServiceLineId,
+//				ImagePath:     imagePath,
+//				ImgVersion:    imgVersionNull,
+//				AppStatus:     appStatus,
+//				Resources:     common.DefaultDeployments,
+//				GmtCreate:     &now,
+//				GmtModified:   &now,
+//			}
+//
+//			updateList = append(updateList, app)
+//		}
+//	}
+//
+//	resources2, err := kubesphere.GetResourceInfos(common.DefaultStatefulSets, "", "", pageNo, pageSize, "")
+//	if err != nil {
+//		return err
+//	}
+//
+//	for _, e := range resources2.Items {
+//		appName := e.GetDeployName()
+//		if appName == "" {
+//			continue
+//		}
+//
+//		imagePath := ""
+//		imgVersion := ""
+//		var appStatus uint = 0
+//		di := e.GetDeployInfo()
+//		if di != nil {
+//			imagePath = di.GetImagePath()
+//			imgVersion = di.GetImgVersion()
+//			if di.Replicas > 0 {
+//				appStatus = 1
+//			} else {
+//				appStatus = 0
+//			}
+//		}
+//
+//		dbApp, exists := dbAppMap[appName]
+//		if !exists {
+//			app := App{
+//				AppName:     appName,
+//				ImagePath:   imagePath,
+//				AppStatus:   appStatus,
+//				GmtModified: &now,
+//				GmtCreate:   &now,
+//				Resources:   common.DefaultStatefulSets,
+//			}
+//			addList = append(addList, app)
+//		} else {
+//			imgVersionNull := sql.NullString{
+//				Valid:  imgVersion != "",
+//				String: imgVersion,
+//			}
+//
+//			app := App{
+//				Id:            dbApp.Id,
+//				AppName:       dbApp.AppName,
+//				ServiceLineId: dbApp.ServiceLineId,
+//				ImagePath:     imagePath,
+//				ImgVersion:    imgVersionNull,
+//				AppStatus:     appStatus,
+//				GmtCreate:     &now,
+//				GmtModified:   &now,
+//				Resources:     common.DefaultStatefulSets,
+//			}
+//
+//			updateList = append(updateList, app)
+//		}
+//	}
+//
+//	if len(addList) > 0 {
+//		AddApps(addList)
+//	}
+//
+//	if len(updateList) > 0 {
+//		UpdateApps(updateList)
+//	}
+//	return nil
+// }
 
 func GetAllApp() ([]App, error) {
 	var result []App
@@ -332,4 +338,151 @@ func GetAppByName(appName string) (*App, error) {
 	}
 
 	return &app, nil
+}
+
+func GetAppById(id uint) (*App, error) {
+	db := service.GetPool()
+	tab := db.Table(AppTab)
+	var app App
+	err := tab.Where("id=?", id).Find(&app).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return &app, nil
+}
+
+func GetAppTemplate(appId uint) (*AppTemplate, error) {
+	db := service.GetPool()
+	templateTab := db.Table(AppTemplateTab)
+	var template AppTemplate
+	err := templateTab.Where("app_id=?", appId).Limit(1).Find(&template).Error
+	if err != nil {
+		return nil, err
+	}
+	return &template, nil
+}
+
+func AddAppTemplate(template *AppTemplate) (uint, error) {
+	db := service.GetPool()
+	tab := db.Table(AppTemplateTab)
+	err := tab.Create(template).Error
+	if err != nil {
+		return 0, err
+	}
+
+	return template.Id, nil
+}
+
+func EditAppTemplate(template *AppTemplate, selects ...string) (bool, error) {
+	db := service.GetPool()
+	tab := db.Table(AppTemplateTab)
+	if selects != nil && len(selects) > 0 {
+		tab = tab.Select(selects)
+	}
+	err := tab.UpdateColumns(template).Error
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
+	app, err := GetAppById(appId)
+	if err != nil {
+		return nil, err
+	}
+
+	template, err := GetAppTemplate(appId)
+	var result AppTemplateVO
+	if err != nil || *template == (AppTemplate{}) {
+		result = AppTemplateVO{
+			AppId:   appId,
+			AppName: app.AppName,
+		}
+		return &result, nil
+	}
+
+	mounts, err := template.GetMounts()
+	if err != nil {
+		log.Error(fmt.Sprintf("mount parser cause error:%v---for appId:%d", err, appId))
+	}
+
+	ports, err := template.GetPorts()
+	if err != nil {
+		log.Error(fmt.Sprintf("port parser cause error:%v---for appId:%d", err, appId))
+	}
+
+	healthConfigVO, err := template.GetHealthConfig()
+	if err != nil {
+		log.Error(fmt.Sprintf("healthConfigVO parser cause error:%v---for appId:%d", err, appId))
+	}
+
+	envs, err := template.GetEnvs()
+	if err != nil {
+		log.Error(fmt.Sprintf("env parser cause error:%v---for appId:%d", err, appId))
+	}
+	result = AppTemplateVO{
+		Id:            template.Id,
+		AppId:         template.AppId,
+		AppName:       template.AppName,
+		Image:         template.Image,
+		Mounts:        mounts,
+		Ports:         ports,
+		HealthConfig:  healthConfigVO,
+		HealthEnable:  healthConfigVO != nil,
+		NetworkMode:   template.NetworkMode,
+		StopWait:      &template.CloseWait,
+		RestartPolicy: template.RestartPolicy,
+		Envs:          envs,
+		GmtCreate:     template.GmtCreate.Format(common.DefaultTimeFormat),
+		GmtModified:   template.GmtModified.Format(common.DefaultTimeFormat),
+	}
+
+	//now := time.Now()
+	//envs := map[string]string{
+	//	"JAVA_OPS": "--Xms2g --Xmx2g",
+	//	"serverId": "1",
+	//}
+	//
+	//portInfo := PortInfo{
+	//	PublicPort:  9988,
+	//	PrivatePort: 9987,
+	//}
+	//
+	//healthConfig := HealthConfigVO{
+	//	Test:        "/health_check_prod.sh",
+	//	Interval:    300,
+	//	StartPeriod: 180,
+	//	Timeout:     30,
+	//	Retries:     2,
+	//}
+	//mountInfo := MountInfo{
+	//	Source:      "/home/lyzh/logs/prod_usercenter",
+	//	Destination: "/logs",
+	//}
+	//mounts := []MountInfo{
+	//	mountInfo,
+	//}
+	//
+	//ports := []PortInfo{portInfo}
+	//vo := AppTemplateVO{
+	//	AppId:         1,
+	//	Id:            1,
+	//	AppName:       "Test",
+	//	NetworkModel:  "host",
+	//	StopWait:      60,
+	//	AutoDown:      true,
+	//	Image:         "online/operation",
+	//	RestartPolicy: "default",
+	//	GmtModified:   &now,
+	//	GmtCreate:     &now,
+	//	Envs:          envs,
+	//	Ports:         ports,
+	//	HealthConfig:  &healthConfig,
+	//	HealthEnable:  true,
+	//	Mounts:        mounts,
+	//}
+	return &result, nil
 }

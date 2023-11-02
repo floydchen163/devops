@@ -296,6 +296,7 @@ class NodeContainers extends React.Component {
     logContainer = (record) => {
         let containerInfo = {};
         containerInfo.id = record.containerId;
+        containerInfo.name = record.containerName;
         this.logDialog.current.getInstance().show(containerInfo);
     }
 

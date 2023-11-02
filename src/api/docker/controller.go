@@ -62,7 +62,7 @@ func AddNode(c *gin.Context) {
 	}
 
 	url := nodeForm.Url
-	url = strings.Trim(url, "")
+	url = strings.Trim(url, " ")
 	if url == "" {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入api地址"))
 		return
@@ -108,7 +108,7 @@ func DeleteNode(c *gin.Context) {
 }
 
 func ListContainer(c *gin.Context) {
-	idStr := strings.Trim(c.Query("id"), "")
+	idStr := strings.Trim(c.Query("id"), " ")
 	containerName := c.Query("name")
 	if idStr == "" {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
@@ -186,7 +186,7 @@ func GetContainerLog(c *gin.Context) {
 		return
 	}
 
-	if strings.Trim(logs, "") == "" {
+	if strings.Trim(logs, " ") == "" {
 		logs = "no log info"
 	}
 

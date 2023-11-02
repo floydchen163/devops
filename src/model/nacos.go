@@ -17,6 +17,7 @@ type WebConfig struct {
 type Harbor struct {
 	Url        string `yaml:"url"`
 	User       string `yaml:"user"`
+	Address    string `yaml:"address"`
 	Password   string `yaml:"password"`
 	Repository string `yaml:"repository"`
 }
@@ -27,6 +28,7 @@ type ConfigService interface {
 	GetSqlPassword() string
 	GetSqlDbName() string
 	GetHarborUrl() string
+	GetHarborAddress() string
 	GetHarborUser() string
 	GetHarborPassword() string
 	GetHarborRepository() string
@@ -46,6 +48,10 @@ func (c *WebConfig) GetHarborUser() string {
 
 func (c *WebConfig) GetHarborUrl() string {
 	return c.Harbor.Url
+}
+
+func (c *WebConfig) GetHarborAddress() string {
+	return c.Harbor.Address
 }
 
 func (c *WebConfig) GetSqlAddress() string {

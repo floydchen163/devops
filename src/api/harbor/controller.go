@@ -23,3 +23,12 @@ func GetAppInfo(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(*appInfoPoint))
 }
 
+func GetImagePaths(c *gin.Context) {
+	paths, err := harbor.FetchAllImages()
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(paths))
+}

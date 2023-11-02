@@ -154,3 +154,22 @@ CREATE TABLE IF NOT EXISTS `container` (
 
 alter table container add column target_status tinyint(1) default 0 comment '期待状态';
 alter table container add column target_status_time DATETIME default null comment '期待状态开始时间';
+
+CREATE TABLE IF NOT EXISTS `app_template` (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT 'Id',
+    `app_id` BIGINT(20) NOT NULL COMMENT '应用id',
+    `app_name` VARCHAR(45) NOT NULL COMMENT '应用名称',
+    `shell` TEXT NULL COMMENT '执行指令',
+    `image` VARCHAR(256) NOT NULL COMMENT '镜像信息',
+    `envs` TEXT NULL COMMENT '环境变量,json',
+    `ports` TEXT NULL COMMENT '端口映射,json',
+    `mounts` TEXT NULL COMMENT '挂载信息,json',
+    `network_mode` VARCHAR(45) NOT NULL COMMENT '网络模式',
+    `health` TEXT NULL COMMENT '健康检查信息,json',
+    `close_wait` INT NOT NULL COMMENT '关闭等待时间，单位秒',
+    `restart_policy` VARCHAR(20) NOT NULL COMMENT '重启策略，always，default',
+    `auto_down` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否自动下线',
+    `gmt_create` DATETIME NULL,
+    `gmt_modified` DATETIME NULL,
+    PRIMARY KEY (`id`),
+    INDEX `idx_app_id` (`app_id`)) ENGINE = InnoDB;

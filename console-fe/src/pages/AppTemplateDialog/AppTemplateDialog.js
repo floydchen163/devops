@@ -1,0 +1,636 @@
+import React from 'react';
+import PropTypes from 'prop-types';
+import { request } from '../../globalLib';
+import {
+    ConfigProvider,
+    Message,
+    Dialog,
+    Icon,
+    Input,
+    Form,
+    Select,
+    Button,
+    Switch,
+} from '@alifd/next';
+
+const defaultInterval = 300;
+const defaultStartPeriod = 180;
+const defaultTimeout = 30;
+const defaultRetries = 2;
+
+@ConfigProvider.config
+class AppTemplateDialog extends React.Component {
+
+    static displayName = 'AppTemplateDialog';
+    static propTypes = {
+        locale: PropTypes.object,
+    };
+
+    constructor(props) {
+        super(props);
+        this.state = {
+            loading: false,
+            dialogVisible: false,
+            appId: 0,
+            template: {},
+            imagePaths: [],
+            errors: {},
+            envs: [],
+        };
+    }
+
+    componentDidMount() {
+        request({
+            url: 'ops/app/imagePaths',
+            method: 'GET',
+            success: (res) => {
+                if (!res.success) {
+                    this.showError(res);
+                    this.setState({ imagePaths: [] });
+                    return;
+                }
+
+                let imagePaths = res.data;
+                this.setState({ imagePaths });
+            },
+            error: (res) => {
+                this.showError(res);
+                this.setState({ imagePaths: [] });
+            }
+        });
+    }
+
+    publicPortChange(k, e) {
+        const { template } = this.state;
+        let ports = (template.ports === undefined) ? [] : template.ports;
+        let idx = e.target.parentElement.getAttribute('data-item');
+        let l = parseInt(idx);
+        if (l >= ports.length) {
+            ports.push({ publicPort: k.trim() });
+        } else {
+            let obj = ports[l];
+            obj.publicPort = k.trim();
+            ports[l] = obj;
+        }
+
+        template.ports = ports;
+        this.setState({ template });
+    }
+
+    privatePortChange(v, e) {
+        const { template } = this.state;
+        let ports = (template.ports === undefined) ? [] : template.ports;
+        let idx = e.target.parentElement.getAttribute('data-item');
+        let l = parseInt(idx);
+        if (l >= ports.length) {
+            ports.push({ privatePort: v.trim() });
+        } else {
+            let obj = ports[l];
+            obj.privatePort = v.trim();
+            ports[l] = obj;
+        }
+
+        template.ports = ports;
+        this.setState({ template });
+    }
+
+    portDelete(e) {
+        const { template } = this.state;
+        let ports = (template.ports === undefined) ? [] : template.ports;
+        let idx = e.target.getAttribute('data-item');
+        if (idx === undefined || idx == null) {
+            idx = e.target.parentElement.getAttribute('data-item');
+        }
+        let l = parseInt(idx);
+        if (l < ports.length) {
+            ports.splice(l, 1);
+        }
+
+        template.ports = ports;
+        this.setState({ template });
+    }
+
+    envKeyChange = (v, e) => {
+        const { envs } = this.state;
+        let idx = e.target.parentElement.getAttribute('data-item');
+        let l = parseInt(idx);
+        if (l >= envs.length) {
+            envs.push({ name: v.trim() });
+        } else {
+            let obj = envs[l];
+            obj.name = v.trim();
+            envs[l] = obj;
+        }
+
+        this.setState({ envs });
+    };
+
+    envValueChange = (v, e) => {
+        const { envs } = this.state;
+        let idx = e.target.parentElement.getAttribute('data-item');
+        let l = parseInt(idx);
+        if (l >= envs.length) {
+            envs.push({ value: v });
+        } else {
+            let obj = envs[l];
+            obj.value = v;
+            envs[l] = obj;
+        }
+
+        this.setState({ envs });
+    };
+
+    envDelete = (e) => {
+        const { envs } = this.state;
+        let idx = e.target.getAttribute('data-item');
+        if (idx === undefined || idx == null) {
+            idx = e.target.parentElement.getAttribute('data-item');
+        }
+        let l = parseInt(idx);
+        if (l < envs.length) {
+            envs.splice(l, 1);
+        }
+
+        this.setState({ envs });
+    }
+
+    mountKeyChange(k, e) {
+        const { template } = this.state;
+        let mounts = (template.mounts === undefined) ? [] : template.mounts;
+        let idx = e.target.parentElement.getAttribute('data-item');
+        let l = parseInt(idx);
+        if (l >= mounts.length) {
+            mounts.push({ source: k.trim() });
+        } else {
+            let obj = mounts[l];
+            obj.source = k.trim();
+            mounts[l] = obj;
+        }
+
+        template.mounts = mounts;
+        this.setState({ template });
+    }
+
+    mountValueChange(v, e) {
+        const { template } = this.state;
+        let mounts = (template.mounts === undefined) ? [] : template.mounts;
+        let idx = e.target.parentElement.getAttribute('data-item');
+        let l = parseInt(idx);
+        if (l >= mounts.length) {
+            mounts.push({ destination: v.trim() });
+        } else {
+            let obj = mounts[l];
+            obj.destination = v.trim();
+            mounts[l] = obj;
+        }
+
+        template.mounts = mounts;
+        this.setState({ template });
+    }
+
+    mountDelete(e) {
+        const { template } = this.state;
+        let mounts = (template.mounts === undefined) ? [] : template.mounts;
+        let idx = e.target.getAttribute('data-item');
+        if (idx === undefined || idx == null) {
+            idx = e.target.parentElement.getAttribute('data-item');
+        }
+        let l = parseInt(idx);
+        if (l < mounts.length) {
+            mounts.splice(l, 1);
+        }
+
+        template.mounts = mounts;
+        this.setState({ template });
+    }
+
+    queryTemplateInfo = () => {
+        const { id } = this.state;
+        let params = [
+            `id=${id}`
+        ];
+        request({
+            url: `ops/app-template/get?${params.join('&')}`,
+            method: 'GET',
+            success: res => {
+                if (!res.success) {
+                    Message.error(res.msg);
+                    this.hide();
+                    return;
+                }
+                let template = res.data;
+                let envMap = (template.envs === undefined) ? {} : template.envs;
+                let envs = [];
+                Object.keys(envMap).forEach(k => {
+                    envs.push({ name: k, value: envMap[k] });
+                });
+
+                this.setState({
+                    dialogVisible: true,
+                    template,
+                    envs,
+                    errors: {},
+                });
+            },
+            error: res => {
+                Message.error(res);
+                this.setState({ logs: '', errors: {} });
+            }
+        });
+    }
+
+    show(_id = {}) {
+        let id = _id;
+        this.setState({ id });
+        setTimeout(this.queryTemplateInfo, 50);
+    }
+
+    getFormItemLayout = () => ({
+        labelCol: { span: 6 },
+        wrapperCol: { span: 14 },
+    });
+
+    hide = () => {
+        this.setState({
+            dialogVisible: false,
+        });
+    }
+
+    fieldValueChange = (e) => {
+        const { template = {} } = this.state;
+        this.setState({
+            template: Object.assign({}, template, e),
+        });
+    }
+
+    healthConfigFieldChange = (e) => {
+        const { template = {} } = this.state;
+        let healthConfig = template.healthConfig;
+        let newHealthConfig = Object.assign({}, healthConfig, e);
+        template.healthConfig = newHealthConfig;
+        this.setState({ template });
+    }
+
+    healthConfigChange = (checked) => {
+        const { template = {} } = this.state;
+        let healthConfig = template.healthConfig;
+        template.healthEnable = checked;
+        if (checked && healthConfig === undefined) {
+            healthConfig = {
+                test: '',
+                interval: defaultInterval,
+                startPeriod: defaultStartPeriod,
+                timeout: defaultTimeout,
+                retries: defaultRetries,
+            };
+            template.healthConfig = healthConfig;
+        }
+        this.setState({ template });
+    }
+
+    showError = (res) => {
+        const { errors } = this.state;
+        this.setState({
+            errors: Object.assign(errors, res, {})
+        });
+    }
+
+    confirm = () => {
+        const { template, envs } = this.state;
+        let envMap = {};
+        envs.forEach(e => {
+            Object.assign(envMap, { [e.name]: e.value });
+        });
+
+        template.envs = envMap;
+        request({
+            url: 'ops/app-template/edit',
+            method: 'POST',
+            data: template,
+            dataType: 'json',
+            success: res => {
+                if (!res.success) {
+                    this.showError(res);
+                    return;
+                }
+                this.hide();
+            },
+            error: (res) => {
+                this.showError(res);
+            },
+        });
+    }
+
+    render() {
+        const formItemLayout = this.getFormItemLayout();
+        const { dialogVisible, errors, template, imagePaths, envs } = this.state;
+        const { locale = {} } = this.props;
+        const {
+            appTemplateSetting,
+            appNameLabel,
+            imagePathLabel,
+            networkModeLabel,
+            restartLabel,
+            stopTimeoutLabel,
+            portsSettingLabel,
+            portPublicLabel,
+            portPrivateLabel,
+            envSettingLabel,
+            sourceFileLabel,
+            targetFileLabel,
+            mountSettingLabel,
+            healthConfigLabel,
+            healthConfigSettingLabel,
+            checkCommandLabel,
+            checkIntervalLabel,
+            checkRetriesLabel,
+            checkStartPeriodLabel,
+            checkTimeoutLabel
+        } = locale;
+
+        // 镜像路径
+        let pathEles = [];
+        if (imagePaths !== undefined && imagePaths.length > 0) {
+            imagePaths.forEach(item => {
+                pathEles.push(<Select.Option value={item.name} key={item.id}>{item.name}</Select.Option>);
+            });
+        }
+
+        // 端口映射
+        let portsElement = [];
+        let networkMode = template.networkMode;
+        if (networkMode !== undefined && networkMode == 'default') {
+            let portDetailList = [];
+            let ports = (template.ports === undefined) ? [] : template.ports;
+            for (let i = 0; i < ports.length; i++) {
+                let obj = ports[i];
+                portDetailList.push(
+                    <div key={'port-' + i} style={{ marginBottom: '8px' }}>
+                        <div style={{ display: 'inline' }}>
+                            <span style={{ paddingRight: '6px' }}>{portPublicLabel}:</span><Input value={obj.publicPort} data-item={i} onChange={(k, e) => this.publicPortChange(k, e)} style={{ width: '100px' }} />
+                            <span style={{ padding: '0 6px' }}>{portPrivateLabel}:</span><Input value={obj.privatePort} data-item={i} onChange={(v, e) => this.privatePortChange(v, e)} style={{ width: '300px' }} />
+                            <Button onClick={(e) => this.portDelete(e)} data-item={i} style={{ marginLeft: '6px' }}>-</Button>
+                        </div>
+                    </div>
+                );
+            }
+
+            let portDefaultIndex = ports.length;
+            portDetailList.push((
+                <div key={'port-' + portDefaultIndex}>
+                    <div style={{ display: 'inline' }}>
+                        <span style={{ paddingRight: '6px' }}>{portPublicLabel}:</span><Input value={''} data-item={portDefaultIndex} onChange={(k, e) => this.publicPortChange(k, e)} style={{ width: '100px' }} />
+                        <span style={{ padding: '0 6px' }}>{portPrivateLabel}:</span><Input value={''} data-item={portDefaultIndex} onChange={(v, e) => this.privatePortChange(v, e)} style={{ width: '300px' }} />
+                    </div>
+                </div>
+            ));
+
+            portsElement.push(
+                <Form.Item
+                  key={template.id + '-port'}
+                  {...formItemLayout}
+                  label={`${portsSettingLabel}:`}
+                >
+                    <div>
+                        {portDetailList}
+                    </div>
+                </Form.Item>
+            );
+        }
+
+        // 系统变量
+        let envElementList = [];
+        for (let i = 0; i < envs.length; i++) {
+            let obj = envs[i];
+            envElementList.push(
+                <div key={'env-' + i} style={{ marginBottom: '8px' }}>
+                    <div style={{ display: 'inline' }}>
+                        <span style={{ paddingRight: '6px' }}>key:</span><Input value={obj.name} data-item={i} onChange={(k, e) => this.envKeyChange(k, e)} style={{ width: '100px' }} />
+                        <span style={{ padding: '0 6px' }}>value:</span><Input value={obj.value} data-item={i} onChange={(v, e) => this.envValueChange(v, e)} style={{ width: '300px' }} />
+                        <Button onClick={(e) => this.envDelete(e)} data-item={i} style={{ marginLeft: '6px' }}>-</Button>
+                    </div>
+                </div>
+            );
+        }
+
+        let envDefaultIndex = envs.length;
+        envElementList.push((
+            <div key={'env-' + envDefaultIndex}>
+                <div style={{ display: 'inline' }}>
+                    <span style={{ paddingRight: '6px' }}>key:</span><Input value={''} data-item={envDefaultIndex} onChange={(k, e) => this.envKeyChange(k, e)} style={{ width: '100px' }} />
+                    <span style={{ padding: '0 6px' }}>value:</span><Input value={''} data-item={envDefaultIndex} onChange={(v, e) => this.envValueChange(v, e)} style={{ width: '300px' }} />
+                </div>
+            </div>
+        ));
+
+        // 系统挂载
+        let mounts = (template.mounts === undefined) ? [] : template.mounts;
+        let mountElementList = [];
+        for (let i = 0; i < mounts.length; i++) {
+            let obj = mounts[i];
+            mountElementList.push(
+                <div key={'mount-' + i} style={{ marginBottom: '8px' }}>
+                    <div style={{ display: 'inline' }}>
+                        <span style={{ paddingRight: '6px' }}>{sourceFileLabel}:</span><Input value={obj.source} data-item={i} onChange={(k, e) => this.mountKeyChange(k, e)} style={{ width: '300px' }} />
+                        <span style={{ padding: '0 6px' }}>{targetFileLabel}:</span><Input value={obj.destination} data-item={i} onChange={(v, e) => this.mountValueChange(v, e)} style={{ width: '100px' }} />
+                        <Button onClick={(e) => this.mountDelete(e)} data-item={i} style={{ marginLeft: '6px' }}>-</Button>
+                    </div>
+                </div>
+            );
+        }
+
+        let mountDefaultIndex = mounts.length;
+        mountElementList.push((
+            <div key={'mount-' + mountDefaultIndex}>
+                <div style={{ display: 'inline' }}>
+                    <span style={{ paddingRight: '6px' }}>{sourceFileLabel}:</span><Input value={''} data-item={mountDefaultIndex} onChange={(k, e) => this.mountKeyChange(k, e)} style={{ width: '300px' }} />
+                    <span style={{ padding: '0 6px' }}>{targetFileLabel}:</span><Input value={''} data-item={mountDefaultIndex} onChange={(v, e) => this.mountValueChange(v, e)} style={{ width: '100px' }} />
+                </div>
+            </div>
+        ));
+
+        let healthConfig = (template.healthConfig === undefined) ? {} : template.healthConfig;
+        let healthConfigElementList = [];
+        if (template.healthEnable) {
+            let test = healthConfig.test;
+            let interval = (healthConfig.interval === undefined) ? defaultInterval : healthConfig.interval;
+            let startPeriod = (healthConfig.startPeriod === undefined) ? defaultStartPeriod : healthConfig.startPeriod;
+            let retries = (healthConfig.retries === undefined) ? defaultRetries : healthConfig.retries;
+            let timeout = (healthConfig.timeout === undefined) ? defaultTimeout : healthConfig.timeout;
+            healthConfigElementList.push(
+                <Form.Item
+                  key={template.id + '-health'}
+                  {...formItemLayout}
+                  required
+                  label={`${healthConfigSettingLabel}:`}
+                >
+                    <div>
+                        <div style={{ marginBottom: '8px' }}>
+                            <span style={{ paddingRight: '6px' }}>{checkCommandLabel}</span><Input value={test} onChange={test => this.healthConfigFieldChange({ test })} />
+                        </div>
+                        <div style={{ marginBottom: '8px' }}>
+                            <span style={{ paddingRight: '6px' }}>{checkIntervalLabel}</span>
+                            <Select value={interval} style={{ width: 300 }} onChange={interval => this.healthConfigFieldChange({ interval })} >
+                                <Select.Option value={60}>1分钟</Select.Option>
+                                <Select.Option value={120}>2分钟</Select.Option>
+                                <Select.Option value={180}>3分钟</Select.Option>
+                                <Select.Option value={240}>4分钟</Select.Option>
+                                <Select.Option value={300} defaultChecked>5分钟</Select.Option>
+                                <Select.Option value={360}>6分钟</Select.Option>
+                                <Select.Option value={420}>7分钟</Select.Option>
+                                <Select.Option value={480}>8分钟</Select.Option>
+                                <Select.Option value={540}>9分钟</Select.Option>
+                                <Select.Option value={600}>10分钟</Select.Option>
+                            </Select>
+                        </div>
+                        <div style={{ marginBottom: '8px' }}>
+                            <span style={{ paddingRight: '6px' }}>{checkStartPeriodLabel}</span>
+                            <Select value={startPeriod} style={{ width: 300 }} onChange={startPeriod => this.healthConfigFieldChange({ startPeriod })} >
+                                <Select.Option value={60}>1分钟</Select.Option>
+                                <Select.Option value={120}>2分钟</Select.Option>
+                                <Select.Option value={180} defaultChecked>3分钟</Select.Option>
+                                <Select.Option value={240}>4分钟</Select.Option>
+                                <Select.Option value={300}>5分钟</Select.Option>
+                                <Select.Option value={360}>6分钟</Select.Option>
+                                <Select.Option value={420}>7分钟</Select.Option>
+                                <Select.Option value={480}>8分钟</Select.Option>
+                                <Select.Option value={540}>9分钟</Select.Option>
+                                <Select.Option value={600}>10分钟</Select.Option>
+                            </Select>
+                        </div>
+                        <div style={{ marginBottom: '8px' }}>
+                            <span style={{ paddingRight: '6px' }}>{checkTimeoutLabel}</span>
+                            <Select value={timeout} style={{ width: 300 }} onChange={timeout => this.healthConfigFieldChange({ timeout })} >
+                                <Select.Option value={30} defaultChecked>30秒</Select.Option>
+                                <Select.Option value={60}>60秒</Select.Option>
+                                <Select.Option value={90}>90秒</Select.Option>
+                                <Select.Option value={120}>120秒</Select.Option>
+                                <Select.Option value={150}>150秒</Select.Option>
+                                <Select.Option value={180}>180秒</Select.Option>
+                                <Select.Option value={210}>210秒</Select.Option>
+                                <Select.Option value={240}>240秒</Select.Option>
+                                <Select.Option value={270}>270秒</Select.Option>
+                                <Select.Option value={300}>300秒</Select.Option>
+                            </Select>
+                        </div>
+                        <div style={{ marginBottom: '8px' }}>
+                            <span style={{ paddingRight: '6px' }}>{checkRetriesLabel}</span>
+                            <Select value={retries} style={{ width: 300 }} onChange={retries => this.healthConfigFieldChange({ retries })} >
+                                <Select.Option value={0}>0</Select.Option>
+                                <Select.Option value={1}>1</Select.Option>
+                                <Select.Option value={2} defaultChecked>2</Select.Option>
+                                <Select.Option value={3}>3</Select.Option>
+                                <Select.Option value={4}>4</Select.Option>
+                                <Select.Option value={5}>5</Select.Option>
+                            </Select>
+                        </div>
+                    </div>
+                </Form.Item>
+            );
+        }
+
+        const helpTip = (
+            <span>
+            <Icon
+              type="help"
+              size="large"
+              style={{ color: '#1DC11D', marginRight: 10, verticalAlign: 'middle' }}
+            />
+                {appTemplateSetting}
+            </span>
+        );
+
+        return (
+            <Dialog
+              className="service-detail-edit-dialog"
+              style={{ width: 1000 }}
+              title={helpTip}
+              visible={dialogVisible}
+              footerAlign="center"
+              onCancel={() => this.hide()}
+              onClose={() => this.hide()}
+              onOk={() => this.confirm()}
+            >
+                <div style={{ textAlign: 'center' }} ><span style={{ color: 'red' }} >{ errors.msg }</span></div>
+                <Form.Item
+                  required
+                  {...formItemLayout}
+                  label={`${appNameLabel}:`}
+                >
+                    <Input value={template.appName} disabled onChange={appName => this.fieldValueChange({ appName })} />
+                </Form.Item>
+
+                <Form.Item
+                  required
+                  {...formItemLayout}
+                  label={`${imagePathLabel}:`}
+                >
+                    <Select value={template.image} style={{ width: 300 }} showSearch onChange={image => this.fieldValueChange({ image })} >
+                        {pathEles}
+                    </Select>
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${envSettingLabel}:`}
+                  help={'模板默认变量($\{ip}:节点IP，\${shortIp}:IP最后点的数字，\${id}:节点ID，\${seq}:发布序号、唯一)'}
+                >
+                    <div>{envElementList}</div>
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${mountSettingLabel}:`}
+                >
+                    <div>{mountElementList}</div>
+                </Form.Item>
+                <Form.Item
+                  required
+                  {...formItemLayout}
+                  label={`${restartLabel}:`}
+                >
+                    <Select value={template.restartPolicy} style={{ width: 300 }} onChange={restartPolicy => this.fieldValueChange({ restartPolicy })} >
+                        <Select.Option value="default" defaultChecked>default</Select.Option>
+                        <Select.Option value="always">always</Select.Option>
+                    </Select>
+                </Form.Item>
+                <Form.Item
+                  required
+                  {...formItemLayout}
+                  label={`${stopTimeoutLabel}:`}
+                >
+                    <Select value={template.stopWait} style={{ width: 300 }} onChange={stopWait => this.fieldValueChange({ stopWait })} >
+                        <Select.Option value={0}>0秒</Select.Option>
+                        <Select.Option value={10} defaultChecked>10秒</Select.Option>
+                        <Select.Option value={20}>20秒</Select.Option>
+                        <Select.Option value={30}>30秒</Select.Option>
+                        <Select.Option value={40}>40秒</Select.Option>
+                        <Select.Option value={50}>50秒</Select.Option>
+                        <Select.Option value={60}>60秒</Select.Option>
+                    </Select>
+                </Form.Item>
+                <Form.Item
+                  required
+                  {...formItemLayout}
+                  label={`${networkModeLabel}:`}
+                >
+                    <Select value={template.networkMode} style={{ width: 300 }} onChange={networkMode => this.fieldValueChange({ networkMode })} >
+                        <Select.Option value="default" defaultChecked>default</Select.Option>
+                        <Select.Option value="host">host</Select.Option>
+                    </Select>
+                </Form.Item>
+                {portsElement}
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${healthConfigLabel}:`}
+                >
+                    <div>
+                        <Switch autoWidth size={'small'} defaultChecked={template.healthEnable} onChange={this.healthConfigChange} />
+                    </div>
+                </Form.Item>
+                {template.healthEnable && healthConfigElementList}
+            </Dialog>
+        );
+    }
+
+}
+
+export default AppTemplateDialog;

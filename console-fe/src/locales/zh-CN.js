@@ -101,9 +101,6 @@ const I18N_CONF = {
     containerNamePlaceholder: '请输入容器名称',
     create: '创建',
   },
-  ContainerLogDialog: {
-
-  },
   NodeDialog: {
     createNode: '添加节点',
     urlNameLabel: 'Docker API地址',
@@ -269,6 +266,8 @@ const I18N_CONF = {
     deleteLabel: '删除',
     deletePrompt: '应用删除',
     deleteConfirm: '你确认删除 ',
+    create: '创建',
+    editTemplate: '模板',
   },
   EditAppDialog: {
     modifyApp: '修改应用',
@@ -276,6 +275,29 @@ const I18N_CONF = {
     serviceLineLabel: '业务线',
     serviceNameLabel: '服务名',
     serviceNamePlaceHolder: '请输入服务名',
+    createApp: '创建App',
+  },
+  AppTemplateDialog: {
+    appTemplateSetting: '应用模板设置',
+    appNameLabel: '应用名称',
+    imagePathLabel: '镜像路径',
+    networkModeLabel: '网络模式',
+    restartLabel: '重启策略',
+    stopTimeoutLabel: '延迟关闭时间',
+    portsSettingLabel: '端口映射',
+    portPublicLabel: '对外端口',
+    portPrivateLabel: '内部端口',
+    envSettingLabel: '系统变量',
+    sourceFileLabel: '源文件',
+    targetFileLabel: '目标文件',
+    mountSettingLabel: '挂载设置',
+    healthConfigLabel: '健康检查',
+    healthConfigSettingLabel: '健康检查设置',
+    checkCommandLabel: '检测命令',
+    checkIntervalLabel: '时间间隔',
+    checkRetriesLabel: '重试次数',
+    checkStartPeriodLabel: '启动间隔',
+    checkTimeoutLabel: '检测超时',
   },
   PasswordReset: {
     resetPassword: '密码重置',
