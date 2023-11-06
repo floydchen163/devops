@@ -15,6 +15,7 @@ import {
 import PropTypes from 'prop-types';
 
 import ContainerLogDialog from '../ContainerLogDialog';
+import NodeDeployDialog from '../NodeDeployDialog';
 import './NodeContainers.scss';
 
 const FormItem = Form.Item;
@@ -42,6 +43,7 @@ class NodeContainers extends React.Component {
             refresh: true,
         };
         this.logDialog = React.createRef();
+        this.deployDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -300,6 +302,13 @@ class NodeContainers extends React.Component {
         this.logDialog.current.getInstance().show(containerInfo);
     }
 
+    openDeployDialog = () => {
+        const nodeId = this.props.match.params.id;
+        let deployInfo = {};
+        deployInfo.nodeId = parseInt(nodeId);
+        this.deployDialog.current.getInstance().show(deployInfo);
+    }
+
     render() {
         const { nameInput } = this.state;
         const { locale } = this.props;
@@ -358,7 +367,7 @@ class NodeContainers extends React.Component {
                                 </FormItem>
                                 <FormItem label="" style={{ float: 'right' }}>
                                     {' '}
-                                    <Button type="secondary" onClick={() => this.openNodeDialog()}>
+                                    <Button type="secondary" onClick={() => this.openDeployDialog()}>
                                         {' '}{create}{' '}
                                     </Button>
                                     {' '}
@@ -547,6 +556,11 @@ class NodeContainers extends React.Component {
                 </Loading>
                 <ContainerLogDialog
                   ref={this.logDialog}
+                  openLoading={() => this.openLoading()}
+                  closeLoading={() => this.closeLoading()}
+                />
+                <NodeDeployDialog
+                  ref={this.deployDialog}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
                 />

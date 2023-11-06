@@ -1,14 +1,20 @@
 package dockerservice
 
 import (
+	"bufio"
 	"context"
 	"devops/src/common"
 	"devops/src/logger"
+	"devops/src/model"
+	"devops/src/service/appservice"
+	"encoding/json"
 	"fmt"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/filters"
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/pkg/stdcopy"
+	"github.com/docker/go-connections/nat"
 	"go.uber.org/zap/buffer"
 	"io"
 	"strconv"
@@ -31,6 +37,13 @@ var (
 		"paused":     5,
 		"exited":     6,
 		"dead":       7,
+	}
+
+	restartPolicyMap = map[string]container.RestartPolicy{
+		"always": container.RestartPolicy{
+			Name:              "always",
+			MaximumRetryCount: 0,
+		},
 	}
 )
 
@@ -582,4 +595,228 @@ func RestartContainer(id string) (bool, error) {
 	}()
 
 	return true, nil
+}
+
+// docker发布
+func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
+	ch := make(chan string, 5000)
+	defer close(ch)
+	node, err := FetchNode(nodeId)
+	if err != nil {
+		ch <- fmt.Sprintf("%s 获取节点[%s]信息出现错误:%v", time.Now().Format(common.DefaultMillTimeFormat), nodeId, err)
+		return false, ch
+	}
+
+	nodeLog := NodeLog{
+		Ip: node.Ip,
+	}
+
+	appTemplate, err := appservice.GetAppTemplateVO(appId)
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("获取应用[%s]出现错误%v", appId, err))
+		return false, ch
+	}
+
+	appName := appTemplate.AppName
+	ch <- nodeLog.getLog(fmt.Sprintf("开始部署容器[%s]", appName))
+	httpClient := common.GetHttpClientInstance()
+	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("创建docker client[%s]出现错误:%v", appTemplate.AppName, err))
+		return false, ch
+	}
+	defer cli.Close()
+	ctx := context.Background()
+	harborAddress := model.GetWebConfigInstance().GetHarborAddress()
+	imageUrl := fmt.Sprintf("%s/%s:%s", harborAddress, appTemplate.Image, version)
+
+	ch <- nodeLog.getLog(fmt.Sprintf("拉取应用镜像[%s]...", imageUrl))
+	reader, err := cli.ImagePull(ctx, imageUrl, types.ImagePullOptions{})
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("拉取镜像[%s]信息出现错误:%v", imageUrl, err))
+		return false, ch
+	}
+
+	defer reader.Close()
+
+	br := bufio.NewReader(reader)
+	for {
+		line, _, err := br.ReadLine()
+		if err != nil {
+			break
+		}
+
+		var imagePullProgress ImagePullProgress
+		err = json.Unmarshal(line, &imagePullProgress)
+		if err == nil {
+			s := imagePullProgress.Status
+			if strings.ToLower(s) == "downloading" || strings.ToLower(s) == "extracting" {
+				ch <- nodeLog.getLog(fmt.Sprintf("%s %s", s, imagePullProgress.Progress))
+			}
+		}
+	}
+
+	ch <- nodeLog.getLog(fmt.Sprintf("进行应用[%s]查询...", appName))
+	listOption := types.ContainerListOptions{
+		All: true,
+		Filters: filters.NewArgs(filters.KeyValuePair{
+			Key:   "name",
+			Value: appTemplate.AppName,
+		}),
+	}
+	cn, err := cli.ContainerList(ctx, listOption)
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("检查容器[%s]出现错误%v", appName, err))
+		return false, ch
+	}
+
+	// 容器存在
+	if cn != nil && len(cn) > 0 {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]已存在, 进行容器删除...", appName))
+
+		cid := cn[0].ID
+		status, exists := StatusMap[cn[0].State]
+		if !exists {
+			status = 0
+		}
+
+		if status == 3 {
+			err = cli.ContainerStop(ctx, cid, container.StopOptions{})
+			if err != nil {
+				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]停止失败%v...", appName, err))
+				return false, ch
+			}
+		}
+
+		err = cli.ContainerRemove(ctx, cid, types.ContainerRemoveOptions{})
+		if err != nil {
+			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]去除容器失败%v...", appName, err))
+			return false, ch
+		}
+	} else {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]不存在, 容器删除跳过...", appTemplate.AppName))
+	}
+
+	config := container.Config{}
+	config.Image = imageUrl
+	config.StopTimeout = appTemplate.StopWait
+
+	hostConfig := container.HostConfig{}
+	hostConfig.NetworkMode = container.NetworkMode(appTemplate.NetworkMode)
+
+	rp := appTemplate.RestartPolicy
+	restartPolicy, exists := restartPolicyMap[rp]
+	if exists {
+		hostConfig.RestartPolicy = restartPolicy
+	}
+
+	// port
+	ports := appTemplate.Ports
+	if !appTemplate.IsHost() {
+		if ports != nil && len(ports) > 0 {
+			exportPorts := make(nat.PortSet)
+			portBinds := make(nat.PortMap)
+			for _, item := range ports {
+				pu := item.PublicPort
+				pr := item.PrivatePort
+				prInt, _ := strconv.Atoi(pr)
+				privatePort := nat.Port(strconv.FormatInt(int64(prInt), 10) + "/tcp")
+				portBinds[privatePort] = []nat.PortBinding{
+					{
+						HostIP:   "",
+						HostPort: pu,
+					},
+				}
+
+				exportPorts[privatePort] = struct{}{}
+			}
+
+			config.ExposedPorts = exportPorts
+			hostConfig.PortBindings = portBinds
+		}
+	}
+
+	// mount
+	appMounts := appTemplate.Mounts
+	if appMounts != nil && len(appMounts) > 0 {
+		var binds []string
+		for _, item := range appMounts {
+			binds = append(binds, fmt.Sprintf("%s:%s", item.Source, item.Destination))
+		}
+		hostConfig.Binds = binds
+	}
+
+	// health
+	hvo := appTemplate.HealthConfig
+	if hvo != nil {
+		health := container.HealthConfig{
+			Test: []string{
+				"CMD-SHELL",
+				hvo.Test,
+			},
+			Interval:    time.Duration(hvo.Interval) * time.Second,
+			StartPeriod: time.Duration(hvo.StartPeriod) * time.Second,
+			Timeout:     time.Duration(hvo.Timeout) * time.Second,
+			Retries:     hvo.Retries,
+		}
+
+		config.Healthcheck = &health
+	}
+
+	// env
+	envMap := appTemplate.Envs
+	var envs []string
+	if envMap != nil && len(envMap) > 0 {
+		seqNum := strconv.Itoa(seq)
+		for k, v := range envMap {
+			nk := replaceParams(k, node.Ip, seqNum)
+			nv := replaceParams(v, node.Ip, seqNum)
+			env := fmt.Sprintf("%s=%s", nk, nv)
+			envs = append(envs, env)
+		}
+		config.Env = envs
+	}
+
+	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]创建...", appName))
+	w, err := cli.ContainerCreate(ctx, &config, &hostConfig, nil, nil, appName)
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]创建失败%v", appName, err))
+		return false, ch
+	}
+
+	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]启动...", appName))
+	err = cli.ContainerStart(ctx, w.ID, types.ContainerStartOptions{})
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动失败%v", appName, err))
+		return false, ch
+	}
+
+	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动成功", appName))
+	return true, ch
+}
+
+func replaceParams(s, ip, seq string) string {
+	r := strings.ReplaceAll(s, "${ip}", ip)
+	idx := strings.LastIndex(ip, ".")
+	shortIp := ip
+	if idx != -1 {
+		shortIp = ip[idx+1:]
+	}
+	r = strings.ReplaceAll(r, "${shortIp}", shortIp)
+	r = strings.ReplaceAll(r, "${seq}", seq)
+	return r
+}
+
+type NodeLog struct {
+	Ip string
+}
+
+func (n *NodeLog) getLog(info string) string {
+	log := fmt.Sprintf("%s 节点[%s]%s", time.Now().Format(common.DefaultMillTimeFormat), n.Ip, info)
+	return log
+}
+
+type ImagePullProgress struct {
+	Status   string `json:"status"`
+	Progress string `json:"progress,omitempty"`
 }

@@ -271,6 +271,18 @@ func EditAppTemplate(c *gin.Context) {
 		}
 	}
 
+	envs := templateVO.Envs
+	hasSeq := false
+	if envs != nil && len(envs) > 0 {
+		var strList []string
+		for k, v := range envs {
+			strList = append(strList, k)
+			strList = append(strList, v)
+		}
+
+		hasSeq = FindSeq(strList)
+	}
+
 	// 挂载检查
 	mounts := templateVO.Mounts
 	if mounts != nil && len(mounts) > 0 {
@@ -311,7 +323,7 @@ func EditAppTemplate(c *gin.Context) {
 			NetworkMode:   templateVO.NetworkMode,
 			Health:        templateVO.GetHealthConfig(),
 			CloseWait:     *templateVO.StopWait,
-			AutoDown:      true,
+			HasSeq:        hasSeq,
 			RestartPolicy: templateVO.RestartPolicy,
 			GmtModified:   &now,
 			GmtCreate:     &now,
@@ -335,6 +347,7 @@ func EditAppTemplate(c *gin.Context) {
 			Health:        templateVO.GetHealthConfig(),
 			CloseWait:     *templateVO.StopWait,
 			RestartPolicy: templateVO.RestartPolicy,
+			HasSeq:        hasSeq,
 			GmtModified:   &now,
 		}
 
@@ -347,6 +360,7 @@ func EditAppTemplate(c *gin.Context) {
 			"health",
 			"close_wait",
 			"restart_policy",
+			"has_seq",
 			"gmt_modified")
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -365,4 +379,39 @@ func EditAppTemplate(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(success))
+}
+
+func AppHasSeq(c *gin.Context) {
+	val, ok := c.GetQuery("appId")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var appId uint64 = 0
+	if common.IsNum(val) {
+		appId, _ = strconv.ParseUint(val, 0, 64)
+	}
+	has, err := appservice.HasSeq(uint(appId))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(has))
+}
+
+// 获取seq变量
+func FindSeq(strList []string) bool {
+	for _, e := range strList {
+		matches := common.FindArgs(e, "\\${.*?}")
+		if matches != nil && len(matches) > 0 {
+			for _, m := range matches {
+				if m == "seq" {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
 }

@@ -67,7 +67,7 @@ type AppTemplate struct {
 	NetworkMode   string
 	Health        string
 	CloseWait     int
-	AutoDown      bool
+	HasSeq        bool
 	RestartPolicy string
 	GmtCreate     *time.Time
 	GmtModified   *time.Time
@@ -152,7 +152,7 @@ type AppTemplateVO struct {
 	Ports         []PortInfo        `json:"ports,omitempty"`
 	NetworkMode   string            `json:"networkMode" validate:"required"`
 	StopWait      *int              `json:"stopWait,omitempty" validate:"required"`
-	AutoDown      bool              `json:"autoDown"`
+	HasSeq        bool              `json:"HasSeq"`
 	Envs          map[string]string `json:"envs,omitempty"`
 	RestartPolicy string            `json:"restartPolicy" validate:"required"`
 	GmtCreate     string            `json:"gmtCreate,omitempty"`
@@ -225,4 +225,8 @@ func (at *AppTemplateVO) GetHealthConfig() string {
 	}
 
 	return string(bytes)
+}
+
+func (at *AppTemplateVO) IsHost() bool {
+	return at.NetworkMode == "host"
 }

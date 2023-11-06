@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -396,4 +397,22 @@ func ToString(value interface{}) string {
 	}
 
 	return key
+}
+
+func FindArgs(source, regexpStr string) []string {
+	cp, err := regexp.Compile(regexpStr)
+	if err != nil {
+		return nil
+	}
+
+	var result []string
+	matches := cp.FindStringSubmatch(source)
+	if matches != nil && len(matches) > 0 {
+		for _, e := range matches {
+			size := len(e)
+			result = append(result, e[2:size-1])
+		}
+	}
+
+	return result
 }

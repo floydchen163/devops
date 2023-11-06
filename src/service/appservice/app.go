@@ -363,6 +363,17 @@ func GetAppTemplate(appId uint) (*AppTemplate, error) {
 	return &template, nil
 }
 
+func HasSeq(appId uint) (bool, error) {
+	db := service.GetPool()
+	templateTab := db.Table(AppTemplateTab)
+	var hasSeq bool
+	err := templateTab.Select("has_seq").Where("app_id=?", appId).Limit(1).Find(&hasSeq).Error
+	if err != nil {
+		return false, err
+	}
+	return hasSeq, nil
+}
+
 func AddAppTemplate(template *AppTemplate) (uint, error) {
 	db := service.GetPool()
 	tab := db.Table(AppTemplateTab)
@@ -439,50 +450,5 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 		GmtCreate:     template.GmtCreate.Format(common.DefaultTimeFormat),
 		GmtModified:   template.GmtModified.Format(common.DefaultTimeFormat),
 	}
-
-	//now := time.Now()
-	//envs := map[string]string{
-	//	"JAVA_OPS": "--Xms2g --Xmx2g",
-	//	"serverId": "1",
-	//}
-	//
-	//portInfo := PortInfo{
-	//	PublicPort:  9988,
-	//	PrivatePort: 9987,
-	//}
-	//
-	//healthConfig := HealthConfigVO{
-	//	Test:        "/health_check_prod.sh",
-	//	Interval:    300,
-	//	StartPeriod: 180,
-	//	Timeout:     30,
-	//	Retries:     2,
-	//}
-	//mountInfo := MountInfo{
-	//	Source:      "/home/lyzh/logs/prod_usercenter",
-	//	Destination: "/logs",
-	//}
-	//mounts := []MountInfo{
-	//	mountInfo,
-	//}
-	//
-	//ports := []PortInfo{portInfo}
-	//vo := AppTemplateVO{
-	//	AppId:         1,
-	//	Id:            1,
-	//	AppName:       "Test",
-	//	NetworkModel:  "host",
-	//	StopWait:      60,
-	//	AutoDown:      true,
-	//	Image:         "online/operation",
-	//	RestartPolicy: "default",
-	//	GmtModified:   &now,
-	//	GmtCreate:     &now,
-	//	Envs:          envs,
-	//	Ports:         ports,
-	//	HealthConfig:  &healthConfig,
-	//	HealthEnable:  true,
-	//	Mounts:        mounts,
-	//}
 	return &result, nil
 }

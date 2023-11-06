@@ -2,9 +2,13 @@ package docker
 
 import (
 	"devops/src/common"
+	"devops/src/logger"
 	"devops/src/model"
+	"devops/src/service"
+	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
 	"encoding/json"
+	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
 	"strconv"
@@ -13,6 +17,18 @@ import (
 
 type NodeForm struct {
 	Url string `json:"url"`
+}
+
+var (
+	log = logger.GetInstance()
+)
+
+type DeployForm struct {
+	AppId        uint   `json:"appId" validate:"required"`
+	AppName      string `json:"appName" validate:"required"`
+	NodeId       uint   `json:"nodeId" validate:"required"`
+	ImageVersion string `json:"imageVersion" validate:"required"`
+	Seq          *int   `json:"seq,omitempty"`
 }
 
 func ListNode(c *gin.Context) {
@@ -131,7 +147,9 @@ func ListContainer(c *gin.Context) {
 		return
 	}
 
-	dockerservice.SyncContainerList(uint(id))
+	go func() {
+		dockerservice.SyncContainerList(uint(id))
+	}()
 	containers, err := dockerservice.FetchContainers(uint(id), containerName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -224,4 +242,78 @@ func RestartContainer(c *gin.Context) {
 
 	c.JSON(http.StatusOK, common.SuccessData(success))
 
+}
+
+func CreateContainer(c *gin.Context) {
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+	var deployForm DeployForm
+	err = json.Unmarshal([]byte(rawData), &deployForm)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("Json数据不符合规范"))
+		return
+	}
+
+	errorCallback := func(msg string) {
+		c.JSON(http.StatusOK, common.DefaultFail(msg))
+	}
+	// 输入校验，并提示
+	if valid := service.Validate(deployForm, errorCallback); !valid {
+		return
+	}
+
+	hasSeq, err := appservice.HasSeq(deployForm.AppId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if hasSeq && deployForm.Seq == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入发布序号"))
+		return
+	}
+
+	container, err := dockerservice.FetchNodeContainer(deployForm.NodeId, deployForm.AppName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if *container != (dockerservice.Container{}) {
+		c.JSON(http.StatusOK, common.DefaultFail("当前节点存在同名容器，请检查！"))
+		return
+	}
+
+	defaultSeq := 0
+	if deployForm.Seq != nil {
+		defaultSeq = *deployForm.Seq
+	}
+
+	go func() {
+		_, ch := dockerservice.Deploy(deployForm.NodeId, deployForm.AppId, deployForm.ImageVersion, defaultSeq)
+		go func() {
+			for {
+				exit := false
+				select {
+				case t, ok := <-ch:
+					if ok {
+						fmt.Println(t)
+					} else {
+						exit = true
+					}
+				default:
+					log.Info("no data")
+				}
+
+				if exit {
+					break
+				}
+			}
+		}()
+	}()
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
 }

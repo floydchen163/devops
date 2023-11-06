@@ -104,6 +104,17 @@ func FetchNodeContainers(nodeId uint) ([]Container, error) {
 	return containers, nil
 }
 
+func FetchNodeContainer(nodeId uint, appName string) (*Container, error) {
+	db := service.GetPool()
+	var container Container
+	err := db.Table(ContainerTable).Where("node_id=? and container_name=?", nodeId, appName).Limit(1).Find(&container).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return &container, nil
+}
+
 func BatchCreateContainers(dbContainers []Container) (bool, error) {
 	db := service.GetPool()
 	err := db.Table(ContainerTable).CreateInBatches(dbContainers, len(dbContainers)).Error

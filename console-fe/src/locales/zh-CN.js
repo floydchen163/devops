@@ -299,6 +299,12 @@ const I18N_CONF = {
     checkStartPeriodLabel: '启动间隔',
     checkTimeoutLabel: '检测超时',
   },
+  NodeDeployDialog: {
+    helpTip: '节点发布',
+    appLabel: '应用名称',
+    appVersionLabel: '应用版本',
+    appHasSeqLabel: '发布Seq',
+  },
   PasswordReset: {
     resetPassword: '密码重置',
     username: '用户名',

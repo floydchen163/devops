@@ -168,7 +168,7 @@ CREATE TABLE IF NOT EXISTS `app_template` (
     `health` TEXT NULL COMMENT '健康检查信息,json',
     `close_wait` INT NOT NULL COMMENT '关闭等待时间，单位秒',
     `restart_policy` VARCHAR(20) NOT NULL COMMENT '重启策略，always，default',
-    `auto_down` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否自动下线',
+    `has_seq` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否需要有序',
     `gmt_create` DATETIME NULL,
     `gmt_modified` DATETIME NULL,
     PRIMARY KEY (`id`),

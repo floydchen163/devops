@@ -53,6 +53,7 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.POST(common.AppAddPath, app.Add)
 	adminAuthorized.GET(common.AppTemplateGetPath, app.AppTemplateGet)
 	adminAuthorized.POST(common.AppTemplateEditPath, app.EditAppTemplate)
+	adminAuthorized.GET(common.AppHasSeqPath, app.AppHasSeq)
 
 	adminAuthorized.POST(common.LineSearchPath, serviceline.SearchServiceLine)
 	adminAuthorized.POST(common.LineAddPath, serviceline.Add)
@@ -71,6 +72,7 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.GET(common.ContainerDockerLogPath, docker.GetContainerLog)
 	adminAuthorized.GET(common.ContainerRemovePath, docker.RemoveContainer)
 	adminAuthorized.GET(common.ContainerDockerRestartPath, docker.RestartContainer)
+	adminAuthorized.POST(common.ContainerCreatePath, docker.CreateContainer)
 
 	baseAuthorized.GET(common.UserRolePath, user.ListRoles)
 	baseAuthorized.POST(common.UserListPath, user.ListUser)
