@@ -3,7 +3,6 @@ package health
 import (
 	"devops/src/common"
 	"devops/src/logger"
-	"devops/src/model"
 	"encoding/json"
 	"fmt"
 )
@@ -14,7 +13,7 @@ const (
 
 func DelayAlarm(serviceName string, num int) bool {
 	log := logger.GetInstance()
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	delayAlarmUrl := fmt.Sprintf(delayAlarmUrlFormat, localConfig.Health.Url)
 	headers := map[string]string{
 		common.ContentType: common.ApplicationFormUrlEncoded,

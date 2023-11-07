@@ -2,15 +2,17 @@ package kubephere
 
 import (
 	"devops/src/common"
-	"devops/src/harbor"
+	"devops/src/dao/appdao"
+	"devops/src/dao/deploydao"
+	"devops/src/dao/tagdao"
+	"devops/src/dao/userlinedao"
 	"devops/src/health"
 	"devops/src/kubesphere"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
-	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
-	"devops/src/service/userlineservice"
+	"devops/src/service/tagservice"
 	"encoding/json"
 	"fmt"
 	y2j "github.com/ghodss/yaml"
@@ -77,13 +79,13 @@ func GetK8sResources(c *gin.Context) {
 
 	appMap := make(map[string]string)
 	if roleName != common.DefaultAdmin {
-		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 
-		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		appNames, err := appdao.GetAppNamesServiceLineIds(serviceLineIds)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
@@ -131,7 +133,7 @@ func GetK8sPods(c *gin.Context) {
 	log := logger.GetInstance()
 	resourcesStr := c.Query("resources")
 	appName := c.Query("appName")
-	app, err := appservice.GetAppByName(appName)
+	app, err := appdao.GetAppByName(appName)
 	var permission = false
 	if err != nil {
 		log.Info("get app by name cause error:" + err.Error())
@@ -148,7 +150,7 @@ func GetK8sPods(c *gin.Context) {
 		} else {
 			serviceLineId := app.ServiceLineId
 			userId := c.GetUint(common.ContextUserId)
-			permission, err = userlineservice.Exist(userId, serviceLineId)
+			permission, err = userlinedao.Exist(userId, serviceLineId)
 			if err != nil {
 				c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 				return
@@ -205,13 +207,13 @@ func RestartDeploy(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 
-		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		appNames, err := appdao.GetAppNamesServiceLineIds(serviceLineIds)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
@@ -233,7 +235,7 @@ func RestartDeploy(c *gin.Context) {
 	}
 
 	callback := func(num int) {
-		app, err := appservice.GetAppByName(appName)
+		app, err := appdao.GetAppByName(appName)
 		if err != nil {
 			log.Error("fetch data cause error:" + err.Error())
 			return
@@ -280,7 +282,7 @@ func ScaleApp(c *gin.Context) {
 	}
 
 	appName := deployForm.AppName
-	app, _ := appservice.GetAppByName(appName)
+	app, _ := appdao.GetAppByName(appName)
 	if app == nil {
 		c.JSON(http.StatusOK, common.DefaultFail("App:"+appName+"不存在，请检查"))
 		return
@@ -293,13 +295,13 @@ func ScaleApp(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 
-		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		appNames, err := appdao.GetAppNamesServiceLineIds(serviceLineIds)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
@@ -338,7 +340,7 @@ func ScaleApp(c *gin.Context) {
 	}
 
 	callback := func(num int) {
-		app, err := appservice.GetAppByName(appName)
+		app, err := appdao.GetAppByName(appName)
 		if err != nil {
 			log.Error("fetch data cause error:" + err.Error())
 			return
@@ -363,7 +365,7 @@ func ScaleApp(c *gin.Context) {
 		return
 	}
 	now := time.Now()
-	apply := model.DeployApply{
+	apply := deploydao.DeployApply{
 		AppName:          appName,
 		FromImageVersion: app.GetFullImage(),
 		ImageVersion:     app.GetFullImage(),
@@ -378,7 +380,7 @@ func ScaleApp(c *gin.Context) {
 		Resources:        app.Resources,
 	}
 
-	_, err = deployservice.SaveDeployApply(&apply)
+	_, err = deploydao.SaveDeployApply(&apply)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -421,7 +423,7 @@ func Rollback(c *gin.Context) {
 
 	appName := deployForm.AppName
 	imageVersion := deployForm.ImageVersion
-	app, _ := appservice.GetAppByName(appName)
+	app, _ := appdao.GetAppByName(appName)
 	if app == nil {
 		c.JSON(http.StatusOK, common.DefaultFail("App:"+appName+"不存在，请检查"))
 		return
@@ -434,13 +436,13 @@ func Rollback(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 
-		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		appNames, err := appdao.GetAppNamesServiceLineIds(serviceLineIds)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
@@ -463,8 +465,8 @@ func Rollback(c *gin.Context) {
 
 	appPath := app.GetShortImage()
 	currentVersion := app.ImgVersion.String
-	appInfo := harbor.FetchAppInfo(appPath)
-	tagsMap := make(map[string]harbor.AppTag)
+	appInfo := tagservice.FetchAppInfo(appPath)
+	tagsMap := make(map[string]tagdao.AppTag)
 	if appInfo != nil && len(appInfo.Tags) > 0 {
 		tags := appInfo.Tags
 		for i, e := range tags {
@@ -527,7 +529,7 @@ func Rollback(c *gin.Context) {
 	}
 
 	now := time.Now()
-	apply := model.DeployApply{
+	apply := deploydao.DeployApply{
 		AppName:          appName,
 		FromImageVersion: app.GetFullImage(),
 		ImageVersion:     imageVersion,
@@ -542,7 +544,7 @@ func Rollback(c *gin.Context) {
 		Resources:        app.Resources,
 	}
 
-	_, err = deployservice.SaveDeployApply(&apply)
+	_, err = deploydao.SaveDeployApply(&apply)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -569,7 +571,7 @@ func Exec(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		app, err := appservice.GetAppByName(appName)
+		app, err := appdao.GetAppByName(appName)
 		if err != nil {
 			log.Error("get app by name cause error:" + err.Error())
 			permission = false
@@ -580,7 +582,7 @@ func Exec(c *gin.Context) {
 		} else {
 			serviceLineId := app.ServiceLineId
 			userId := c.GetUint(common.ContextUserId)
-			permission, err = userlineservice.Exist(userId, serviceLineId)
+			permission, err = userlinedao.Exist(userId, serviceLineId)
 			if err != nil {
 				c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 				return
@@ -685,13 +687,13 @@ func DeletePod(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 
-		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		appNames, err := appdao.GetAppNamesServiceLineIds(serviceLineIds)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
@@ -732,7 +734,7 @@ func GetAppTags(c *gin.Context) {
 		return
 	}
 
-	app, _ := appservice.GetAppByName(appName)
+	app, _ := appdao.GetAppByName(appName)
 	if app == nil {
 		c.JSON(http.StatusOK, common.DefaultFail("应用不存在，请检查!"))
 		return
@@ -749,7 +751,7 @@ func GetAppTags(c *gin.Context) {
 		return
 	}
 	imgVersion := deployInfo.GetImgVersion()
-	appInfo := harbor.FetchAppInfo(app.GetShortImage())
+	appInfo := tagservice.FetchAppInfo(app.GetShortImage())
 	if appInfo == nil {
 		c.JSON(http.StatusOK, common.DefaultFail("应用版本获取出错了"))
 		return
@@ -765,7 +767,7 @@ func GetAppTags(c *gin.Context) {
 		return tags[i].PushTime.Sub(*tags[j].PushTime) > 0
 	})
 
-	newTags := make([]harbor.AppTag, 0)
+	newTags := make([]tagdao.AppTag, 0)
 	k := -1
 	for i, e := range tags {
 		if e.Name == imgVersion {
@@ -859,7 +861,7 @@ func YmlDeploy(c *gin.Context) {
 		return
 	}
 
-	app, _ := appservice.GetAppByName(appName)
+	app, _ := appdao.GetAppByName(appName)
 	if app == nil {
 		c.JSON(http.StatusOK, common.DefaultFail("App:"+appName+"不存在，请检查"))
 		return
@@ -872,13 +874,13 @@ func YmlDeploy(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+		serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 
-		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+		appNames, err := appdao.GetAppNamesServiceLineIds(serviceLineIds)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return

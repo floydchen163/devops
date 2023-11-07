@@ -1,7 +1,6 @@
 package logger
 
 import (
-	"devops/src/common"
 	"fmt"
 	"io"
 	"os"
@@ -19,6 +18,8 @@ const (
 	Warning
 	Info
 	Debug
+
+	DefaultTimeFormat = "2006-01-02 15:04:05"
 )
 
 const DevOpsLogPath = "./log/devOps.log"
@@ -108,9 +109,9 @@ func (l *logger) logWrite(msg interface{}, level uint8) (string, bool) {
 		if ok {
 			src = strings.Replace(fmt.Sprintf("%s:%d", file, lineno), "%2e", ".", -1)
 		}
-		msgText = fmt.Sprintf("%s [%s] %s (%s) %s", time.Now().Format(common.DefaultTimeFormat), mappingLevel[level], l.version, src, msgText)
+		msgText = fmt.Sprintf("%s [%s] %s (%s) %s", time.Now().Format(DefaultTimeFormat), mappingLevel[level], l.version, src, msgText)
 	} else {
-		msgText = fmt.Sprintf("%s [%s] %s %s", time.Now().Format(common.DefaultTimeFormat), mappingLevel[level], l.version, msgText)
+		msgText = fmt.Sprintf("%s [%s] %s %s", time.Now().Format(DefaultTimeFormat), mappingLevel[level], l.version, msgText)
 	}
 
 	return msgText, true

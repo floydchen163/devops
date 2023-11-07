@@ -2,8 +2,9 @@ package serviceline
 
 import (
 	"devops/src/common"
+	"devops/src/dao/appdao"
+	"devops/src/dao/linedao"
 	"devops/src/model"
-	"devops/src/service/appservice"
 	"devops/src/service/servicelineservice"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
@@ -52,7 +53,7 @@ func Add(c *gin.Context) {
 		return
 	}
 
-	var line servicelineservice.ServiceLine
+	var line linedao.ServiceLine
 	err = json.Unmarshal(rawData, &line)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -70,7 +71,7 @@ func Add(c *gin.Context) {
 		return
 	}
 
-	num, err := servicelineservice.CountByName(lineName)
+	num, err := linedao.CountByName(lineName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
 		return
@@ -84,7 +85,7 @@ func Add(c *gin.Context) {
 	now := time.Now()
 	line.GmtCreate = &now
 	line.GmtModified = &now
-	success, err := servicelineservice.AddServiceLine(&line)
+	success, err := linedao.AddServiceLine(&line)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
 		return
@@ -99,7 +100,7 @@ func Modify(c *gin.Context) {
 		return
 	}
 
-	var line servicelineservice.ServiceLine
+	var line linedao.ServiceLine
 	err = json.Unmarshal(rawData, &line)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -123,7 +124,7 @@ func Modify(c *gin.Context) {
 		return
 	}
 
-	dbLine, err := servicelineservice.LoadById(id)
+	dbLine, err := linedao.LoadById(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
 		return
@@ -135,7 +136,7 @@ func Modify(c *gin.Context) {
 		return
 	}
 
-	num, err := servicelineservice.CountByName(lineName)
+	num, err := linedao.CountByName(lineName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
 		return
@@ -149,7 +150,7 @@ func Modify(c *gin.Context) {
 	now := time.Now()
 	line.GmtCreate = nil
 	line.GmtModified = &now
-	success, err := servicelineservice.ModifiedServiceLine(&line)
+	success, err := linedao.ModifiedServiceLine(&line)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
 		return
@@ -175,7 +176,7 @@ func Delete(c *gin.Context) {
 		return
 	}
 
-	count, err := appservice.CountByLine(id)
+	count, err := appdao.CountByLine(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
 		return
@@ -186,7 +187,7 @@ func Delete(c *gin.Context) {
 		return
 	}
 
-	success, err := servicelineservice.DelServiceLine(uint(id))
+	success, err := linedao.DelServiceLine(uint(id))
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
 		return

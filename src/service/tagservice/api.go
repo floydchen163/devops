@@ -1,11 +1,9 @@
-package harbor
+package tagservice
 
 import (
 	"devops/src/common"
+	"devops/src/dao/tagdao"
 	"devops/src/logger"
-	"devops/src/model"
-	"devops/src/service"
-	"devops/src/service/tagservice"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -15,13 +13,12 @@ import (
 )
 
 const (
-	ImageInfoTable    string = "app_image_info"
 	ImageAppUrlFormat string = "%s/api/v2.0/projects/%s/repositories"
 	ImageTagUrlFormat string = "%s/api/v2.0/projects/%s/repositories/%s/artifacts"
 )
 
 func SyncHarborInfo() {
-	webConfig := model.GetWebConfigInstance()
+	webConfig := common.GetWebConfigInstance()
 	timeTicker := common.TimeTicker{
 		Ticker: time.NewTicker(2 * time.Minute),
 		Runner: func() error {
@@ -30,7 +27,7 @@ func SyncHarborInfo() {
 			url := webConfig.GetHarborUrl()
 			repository := webConfig.GetHarborRepository()
 			repositories := strings.Split(repository, ",")
-			var appInfos []AppInfo
+			var appInfos []tagdao.AppInfo
 			for _, rep := range repositories {
 				infos := fetchDockerImages(user, password, url, rep)
 				if infos != nil && len(infos) > 0 {
@@ -48,12 +45,12 @@ func SyncHarborInfo() {
 	}()
 }
 
-func saveOrUpdateAppInfos(infos []AppInfo) {
+func saveOrUpdateAppInfos(infos []tagdao.AppInfo) {
 	if infos == nil || len(infos) <= 0 {
 		return
 	}
 
-	var appImageInfos []model.AppImageInfo
+	var appImageInfos []tagdao.AppImageInfo
 	for _, v := range infos {
 		var tags string
 		tagsBytes, err := json.Marshal(v.Tags)
@@ -72,7 +69,7 @@ func saveOrUpdateAppInfos(infos []AppInfo) {
 			gmtModified = v.UpdateTime
 		}
 
-		appImageInfo := model.AppImageInfo{
+		appImageInfo := tagdao.AppImageInfo{
 			Id:          v.Id,
 			Name:        v.Name,
 			Tags:        tags,
@@ -84,12 +81,12 @@ func saveOrUpdateAppInfos(infos []AppInfo) {
 	}
 
 	if len(appImageInfos) > 0 {
-		tagservice.DelTags(appImageInfos)
-		tagservice.AddTags(appImageInfos)
+		DelTags(appImageInfos)
+		AddTags(appImageInfos)
 	}
 }
 
-func fetchDockerImages(user, password, host, repository string) []AppInfo {
+func fetchDockerImages(user, password, host, repository string) []tagdao.AppInfo {
 	log := logger.GetInstance()
 	urlPath := fmt.Sprintf(ImageAppUrlFormat, host, repository)
 	params := make(map[string]string)
@@ -113,7 +110,7 @@ func fetchDockerImages(user, password, host, repository string) []AppInfo {
 		return nil
 	}
 
-	var appInfos []AppInfo
+	var appInfos []tagdao.AppInfo
 	err = json.Unmarshal(bytes, &appInfos)
 	if err != nil {
 		log.Error("harbor info parse error:" + err.Error())
@@ -144,7 +141,7 @@ func fetchDockerImages(user, password, host, repository string) []AppInfo {
 	return appInfos
 }
 
-func FetchAppTags(authInfo, host, repository, appName string) []AppTag {
+func FetchAppTags(authInfo, host, repository, appName string) []tagdao.AppTag {
 	log := logger.GetInstance()
 	tagUrl := fmt.Sprintf(ImageTagUrlFormat, host, repository, appName)
 	var tagParams = make(map[string]string, 5)
@@ -170,7 +167,7 @@ func FetchAppTags(authInfo, host, repository, appName string) []AppTag {
 		return nil
 	}
 
-	var artifacts []Artifacts
+	var artifacts []tagdao.Artifacts
 	err = json.Unmarshal(bytes, &artifacts)
 	if err != nil {
 		log.Error("harbor info parse error:" + err.Error())
@@ -181,7 +178,7 @@ func FetchAppTags(authInfo, host, repository, appName string) []AppTag {
 		return nil
 	}
 
-	tags := make([]AppTag, 0)
+	tags := make([]tagdao.AppTag, 0)
 	if artifacts != nil && len(artifacts) > 0 {
 		for _, v := range artifacts {
 			if v.Tags != nil && len(v.Tags) > 0 {
@@ -192,46 +189,10 @@ func FetchAppTags(authInfo, host, repository, appName string) []AppTag {
 	return tags
 }
 
-func FetchAppInfo(appName string) *AppInfo {
-	log := logger.GetInstance()
-	appImageInfo := model.AppImageInfo{}
-	database := service.GetPool().Table(ImageInfoTable)
-	if database.Where("name=?", appName).Find(&appImageInfo).Error != nil {
-		return nil
-	}
-
-	tagInfos := appImageInfo.Tags
-	if tagInfos == "" {
-		log.Error("tags is empty for:" + appName)
-		return nil
-	}
-
-	tags := new([]AppTag)
-	err := json.Unmarshal([]byte(tagInfos), tags)
-	if err != nil {
-		log.Error("tags parse error for:" + appName)
-		return nil
-	}
-
-	result := AppInfo{
-		Id:         appImageInfo.Id,
-		Name:       appImageInfo.Name,
-		ShortName:  appImageInfo.GetShortName(),
-		CreateTime: appImageInfo.GmtCreate,
-		UpdateTime: appImageInfo.GmtModified,
-		Tags:       *tags,
-	}
-
-	return &result
+func FetchAppInfo(appName string) *tagdao.AppInfo {
+	return tagdao.FetchAppInfo(appName)
 }
 
-func FetchAllImages() ([]ImagePath, error) {
-	db := service.GetPool()
-	table := db.Table(ImageInfoTable)
-	var appInfos []ImagePath
-	err := table.Select("id", "name").Find(&appInfos).Error
-	if err != nil {
-		return nil, err
-	}
-	return appInfos, nil
+func FetchAllImages() ([]tagdao.ImagePath, error) {
+	return tagdao.FetchAllImages()
 }

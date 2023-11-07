@@ -2,17 +2,11 @@ package appservice
 
 import (
 	"devops/src/common"
+	"devops/src/dao/appdao"
+	"devops/src/dao/linedao"
 	"devops/src/logger"
 	"devops/src/model"
-	"devops/src/service"
-	"devops/src/service/servicelineservice"
 	"fmt"
-	"gorm.io/gorm/clause"
-)
-
-const (
-	AppTab         = "app"
-	AppTemplateTab = "app_template"
 )
 
 var (
@@ -171,92 +165,14 @@ var (
 //	return nil
 // }
 
-func GetAllApp() ([]App, error) {
-	var result []App
-	db := service.GetPool().Table(AppTab)
-	err := db.Find(&result).Error
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
-}
-
-func AddApp(app *App) (uint, error) {
-	db := service.GetPool().Table(AppTab)
-	err := db.Create(app).Error
-	if err != nil {
-		return 0, err
-	}
-
-	return app.Id, nil
-}
-
-func ModifyApp(app *App) (bool, error) {
-	db := service.GetPool().Table(AppTab)
-	err := db.Where("id=?", app.Id).UpdateColumns(app).Error
-	if err != nil {
-		return false, err
-	}
-
-	return true, nil
-}
-
-func DelApp(id uint64) (bool, error) {
-	db := service.GetPool()
-	err := db.Exec("delete from app where id=?", id).Error
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-func AddApps(apps []App) (bool, error) {
-	db := service.GetPool().Table(AppTab)
-	err := db.CreateInBatches(apps, len(apps)).Error
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-func UpdateApps(apps []App) (bool, error) {
-	db := service.GetPool().Table(AppTab)
-
-	err := db.Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"image_path", "img_version", "app_status", "gmt_modified", "resources"}),
-	}).Create(&apps).Error
-
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
 func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) {
-	db := service.GetPool().Table(AppTab)
-
-	if appName != "" {
-		db = db.Where("app_name like ?", appName+"%")
-	}
-	var count int64
-	err := db.Count(&count).Error
-	if err != nil {
-		return nil, err
-	}
-	paginate := common.Paginate{
-		PageNum:  pageNo,
-		Total:    int(count),
-		PageSize: pageSize,
-	}
-
-	var appList []App
-	db.Order("id desc")
-	err = db.Scopes(service.PaginateHandler(&paginate)).Find(&appList).Error
+	paginate, err := appdao.SearchApps(appName, pageNo, pageSize)
 	if err != nil {
 		return nil, err
 	}
 
+	ap := paginate.List
+	appList := ap.([]appdao.App)
 	serviceLineIds := make([]uint, 0)
 	for _, app := range appList {
 		if app.ServiceLineId > 0 {
@@ -264,9 +180,9 @@ func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) 
 		}
 	}
 
-	var serviceLineMap map[uint]servicelineservice.ServiceLine
+	var serviceLineMap map[uint]linedao.ServiceLine
 	if len(serviceLineIds) > 0 {
-		serviceLineMap, _ = servicelineservice.LoadByIds(serviceLineIds)
+		serviceLineMap, _ = linedao.LoadByIds(serviceLineIds)
 	}
 
 	var appVOList []model.AppVO
@@ -289,128 +205,26 @@ func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) 
 	}
 
 	paginate.SetList(appVOList)
-	return &paginate, nil
-}
-
-func CountByLine(serviceLineId uint64) (int64, error) {
-	var count int64
-	db := service.GetPool().Table(AppTab)
-	err := db.Where("service_line_id=?", serviceLineId).Count(&count).Error
-	if err != nil {
-		return 0, err
-	}
-
-	return count, nil
-}
-
-func GetAppNamesServiceLineIds(serviceLineIds []uint) ([]string, error) {
-	var appNames []string
-	db := service.GetPool()
-	err := db.Raw("select app_name from "+AppTab+" where service_line_id in ?", serviceLineIds).Find(&appNames).Error
-	if err != nil {
-		return nil, err
-	}
-
-	return appNames, nil
-}
-
-func GetAppsByNames(appNames []string) ([]App, error) {
-	var appList []App
-	db := service.GetPool().Table(AppTab)
-	err := db.Where("app_name in ?", appNames).Find(&appList).Error
-	if err != nil {
-		return nil, err
-	}
-
-	return appList, nil
-}
-
-func GetAppByName(appName string) (*App, error) {
-	var app App
-	db := service.GetPool().Table(AppTab)
-	err := db.Where("app_name = ?", appName).Find(&app).Error
-	if err != nil {
-		return nil, err
-	}
-
-	if app == (App{}) {
-		return nil, common.OpsError("appName:" + appName + "不存在")
-	}
-
-	return &app, nil
-}
-
-func GetAppById(id uint) (*App, error) {
-	db := service.GetPool()
-	tab := db.Table(AppTab)
-	var app App
-	err := tab.Where("id=?", id).Find(&app).Error
-	if err != nil {
-		return nil, err
-	}
-
-	return &app, nil
-}
-
-func GetAppTemplate(appId uint) (*AppTemplate, error) {
-	db := service.GetPool()
-	templateTab := db.Table(AppTemplateTab)
-	var template AppTemplate
-	err := templateTab.Where("app_id=?", appId).Limit(1).Find(&template).Error
-	if err != nil {
-		return nil, err
-	}
-	return &template, nil
-}
-
-func HasSeq(appId uint) (bool, error) {
-	db := service.GetPool()
-	templateTab := db.Table(AppTemplateTab)
-	var hasSeq bool
-	err := templateTab.Select("has_seq").Where("app_id=?", appId).Limit(1).Find(&hasSeq).Error
-	if err != nil {
-		return false, err
-	}
-	return hasSeq, nil
-}
-
-func AddAppTemplate(template *AppTemplate) (uint, error) {
-	db := service.GetPool()
-	tab := db.Table(AppTemplateTab)
-	err := tab.Create(template).Error
-	if err != nil {
-		return 0, err
-	}
-
-	return template.Id, nil
-}
-
-func EditAppTemplate(template *AppTemplate, selects ...string) (bool, error) {
-	db := service.GetPool()
-	tab := db.Table(AppTemplateTab)
-	if selects != nil && len(selects) > 0 {
-		tab = tab.Select(selects)
-	}
-	err := tab.UpdateColumns(template).Error
-	if err != nil {
-		return false, err
-	}
-
-	return true, nil
+	return paginate, nil
 }
 
 func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
-	app, err := GetAppById(appId)
+	app, err := appdao.GetAppById(appId)
 	if err != nil {
 		return nil, err
 	}
 
-	template, err := GetAppTemplate(appId)
+	template, err := appdao.GetAppTemplate(appId)
+	serviceName := ""
+	if app.ServiceName.Valid {
+		serviceName = app.ServiceName.String
+	}
 	var result AppTemplateVO
-	if err != nil || *template == (AppTemplate{}) {
+	if err != nil || *template == (appdao.AppTemplate{}) {
 		result = AppTemplateVO{
-			AppId:   appId,
-			AppName: app.AppName,
+			AppId:       appId,
+			AppName:     app.AppName,
+			ServiceName: serviceName,
 		}
 		return &result, nil
 	}
@@ -439,6 +253,7 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 		AppId:         template.AppId,
 		AppName:       template.AppName,
 		Image:         template.Image,
+		ServiceName:   serviceName,
 		Mounts:        mounts,
 		Ports:         ports,
 		HealthConfig:  healthConfigVO,
@@ -451,4 +266,8 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 		GmtModified:   template.GmtModified.Format(common.DefaultTimeFormat),
 	}
 	return &result, nil
+}
+
+func HasSeq(appId uint) (bool, error) {
+	return appdao.HasSeq(appId)
 }

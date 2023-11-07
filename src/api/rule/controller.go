@@ -2,6 +2,7 @@ package rule
 
 import (
 	"devops/src/common"
+	"devops/src/dao/ruledao"
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/ruleservice"
@@ -46,7 +47,7 @@ func AddRule(c *gin.Context) {
 	}
 
 	now := time.Now()
-	rule := ruleservice.DeployForbiddenRule{
+	rule := ruledao.DeployForbiddenRule{
 		RuleName:    ruleName,
 		FromDate:    &fromDate,
 		EndDate:     &toDate,

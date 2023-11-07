@@ -1,15 +1,14 @@
-package service
+package commondao
 
 import (
 	"devops/src/common"
 	"devops/src/logger"
-	"devops/src/model"
 	"fmt"
+	drive "gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"os"
 	"sync"
 	"time"
-	drive "gorm.io/driver/mysql"
 )
 
 type DbHandler func(db *gorm.DB) *gorm.DB
@@ -36,7 +35,7 @@ func GetPool() *gorm.DB {
 	if sqlDB != nil {
 		return sqlDB
 	}
-	webConfig := model.GetWebConfigInstance()
+	webConfig := common.GetWebConfigInstance()
 	sqlDB = getPool(webConfig.GetSqlUser(), webConfig.GetSqlPassword(), webConfig.GetSqlAddress(), webConfig.GetSqlDbName())
 	return sqlDB
 }

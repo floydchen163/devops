@@ -3,7 +3,6 @@ package kubesphere
 import (
 	"devops/src/common"
 	"devops/src/logger"
-	"devops/src/model"
 	"encoding/json"
 	"fmt"
 	"github.com/gorilla/websocket"
@@ -203,7 +202,7 @@ func GetTokenInstance() *OAuthToken {
 	if authToken != nil {
 		return authToken
 	}
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	info := OAuthInfo{
 		Username: localConfig.Kubesphere.Username,
 		Password: localConfig.Kubesphere.Password,
@@ -300,7 +299,7 @@ func resetTime(duration time.Duration) {
 
 // 获取name的pod实例的监控
 func GetPodMetricsInfos(namespace string, name string) {
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	url := fmt.Sprintf(PodMetricsInfoApiPathFormat, localConfig.Kubesphere.Url, namespace)
 	authToken := GetTokenInstance()
 
@@ -342,7 +341,7 @@ func GetPodMetricsInfos(namespace string, name string) {
  */
 func GetResourceInfos(resources, name, labelSelect, page, limit, sortBy string) (*ResourceInfos, error) {
 	log := logger.GetInstance()
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	urlPath := fmt.Sprintf(ResourceInfosPathFormat, localConfig.Kubesphere.Url, namespace, resources)
 	authToken := GetTokenInstance()
@@ -421,7 +420,7 @@ func GetPodInfos(resources, appName, sortBy string) (*ResourceInfos, error) {
 
 func Restart(resources, appName string, callback DeployCallback) (*ResourceInfo, error) {
 	log := logger.GetInstance()
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(RestartInfoPathFormat, localConfig.Kubesphere.Url, namespace, resources, appName)
 	authToken := GetTokenInstance()
@@ -491,7 +490,7 @@ func Restart(resources, appName string, callback DeployCallback) (*ResourceInfo,
  */
 func GetResourceInfo(resources, name string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(ResourceInfoPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
@@ -526,7 +525,7 @@ func GetResourceInfo(resources, name string) (*ResourceInfo, error) {
 
 func GetDeployInfo(resources, name string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
@@ -569,7 +568,7 @@ func GetDeployInfo(resources, name string) (*ResourceInfo, error) {
 
 func Deploy(resources, name, jsonData string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(DeployPathFormat, localConfig.Kubesphere.Url, namespace, resources, name)
 	authToken := GetTokenInstance()
@@ -703,7 +702,7 @@ func DeployApp(resources, appName, imageVersion string, replicas int64, callback
 }
 
 func GetPodsLogs(podName, containerName, tailLine, follow string) ([]byte, error) {
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(LogPathFormat, localConfig.Kubesphere.Url, namespace, podName)
 
@@ -734,7 +733,7 @@ func GetPodsLogs(podName, containerName, tailLine, follow string) ([]byte, error
 
 func DeletePod(podName string) (*ResourceInfo, error) {
 	log := logger.GetInstance()
-	localConfig := model.GetLocalConfigInstance()
+	localConfig := common.GetLocalConfigInstance()
 	namespace := localConfig.Kubesphere.Namespace
 	url := fmt.Sprintf(DeletePodFormat, localConfig.Kubesphere.Url, namespace, podName)
 
@@ -770,7 +769,7 @@ func DeletePod(podName string) (*ResourceInfo, error) {
 }
 
 func ExecContainerShell(podName, containerName string) (*websocket.Conn, *http.Response, error) {
-	config := model.GetLocalConfigInstance()
+	config := common.GetLocalConfigInstance()
 	url := config.Kubesphere.Url
 	host := strings.ReplaceAll(url, "http://", "")
 	host = strings.ReplaceAll(host, "https://", "")

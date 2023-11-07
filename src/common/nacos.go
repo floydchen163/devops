@@ -1,7 +1,6 @@
-package model
+package common
 
 import (
-	"devops/src/common"
 	"devops/src/logger"
 	"fmt"
 	"gopkg.in/yaml.v2"
@@ -82,7 +81,7 @@ type ConfigHandler func(ConfigService)
 var (
 	webConfig     ConfigService
 	configHandler ConfigHandler
-	lock          sync.Mutex
+	lock1         sync.Mutex
 )
 
 func SetConfigHandler(handler ConfigHandler) {
@@ -93,11 +92,11 @@ func GetWebConfigInstance() ConfigService {
 	if webConfig != nil {
 		return webConfig
 	}
-	lock.Lock()
+	lock1.Lock()
 	if webConfig != nil {
 		return webConfig
 	}
-	defer lock.Unlock()
+	defer lock1.Unlock()
 	init := fetchLocalConfig()
 	if init {
 		return webConfig
@@ -110,7 +109,7 @@ func GetWebConfigInstance() ConfigService {
 
 func fetchLocalConfig() bool {
 	log := logger.GetInstance()
-	yamlFile, err := ioutil.ReadFile(common.BootstrapPath)
+	yamlFile, err := ioutil.ReadFile(BootstrapPath)
 	c := WebConfig{}
 	err = yaml.Unmarshal(yamlFile, &c)
 	webConfig = &c

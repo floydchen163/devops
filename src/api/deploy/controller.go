@@ -3,12 +3,15 @@ package deploy
 import (
 	"database/sql"
 	"devops/src/common"
+	"devops/src/dao/appdao"
+	"devops/src/dao/deploydao"
+	"devops/src/dao/tagdao"
+	"devops/src/dao/userroledao"
 	"devops/src/health"
 	"devops/src/kubesphere"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
-	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
 	"devops/src/service/noticeservice"
 	"devops/src/service/ruleservice"
@@ -25,7 +28,7 @@ import (
 
 // 申请发布单
 func Apply(c *gin.Context) {
-	config := model.GetLocalConfigInstance()
+	config := common.GetLocalConfigInstance()
 	rawData, err := c.GetRawData()
 	if err != nil {
 		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
@@ -50,7 +53,7 @@ func Apply(c *gin.Context) {
 
 	userId := c.GetUint(common.ContextUserId)
 	appName := deployForm.AppName
-	app, err := appservice.GetAppByName(appName)
+	app, err := appdao.GetAppByName(appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -68,7 +71,7 @@ func Apply(c *gin.Context) {
 	var statusList []common.DeployStatus
 	statusList = append(statusList, common.Approve)
 
-	dbApply, err := deployservice.LoadDeployApplyByCondition(appName, imageVersion, statusList)
+	dbApply, err := deploydao.LoadDeployApplyByCondition(appName, imageVersion, statusList)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -101,7 +104,7 @@ func Apply(c *gin.Context) {
 	}
 
 	now := time.Now()
-	deployApply := model.DeployApply{
+	deployApply := deploydao.DeployApply{
 		AppName:          appName,
 		FromImageVersion: deployInfo.ImageVersion,
 		FromReplicas:     deployInfo.Replicas,
@@ -115,7 +118,7 @@ func Apply(c *gin.Context) {
 		Resources:        app.Resources,
 	}
 
-	success, err := deployservice.SaveDeployApply(&deployApply)
+	success, err := deploydao.SaveDeployApply(&deployApply)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -194,7 +197,7 @@ func SearchDeploys(c *gin.Context) {
 
 	userId := c.GetUint(common.ContextUserId)
 	roleId := c.GetUint(common.ContextRoleId)
-	userExt := model.UserRoleExt{
+	userExt := userroledao.UserRoleExt{
 		UserId:   userId,
 		RoleName: common.DefaultOps,
 		RoleId:   roleId,
@@ -245,7 +248,7 @@ func ApproveSearch(c *gin.Context) {
 
 	userId := c.GetUint(common.ContextUserId)
 	roleId := c.GetUint(common.ContextRoleId)
-	userExt := model.UserRoleExt{
+	userExt := userroledao.UserRoleExt{
 		UserId:   userId,
 		RoleId:   roleId,
 		RoleName: roleName,
@@ -286,7 +289,7 @@ func ApproveSearch(c *gin.Context) {
 
 // 同意
 func ApproveDeploy(c *gin.Context) {
-	config := model.GetLocalConfigInstance()
+	config := common.GetLocalConfigInstance()
 	val, ok := c.GetQuery("id")
 	if !ok {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
@@ -298,7 +301,7 @@ func ApproveDeploy(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	applyInfo, err := deployservice.LoadById(id)
+	applyInfo, err := deploydao.LoadById(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -324,14 +327,14 @@ func ApproveDeploy(c *gin.Context) {
 	}
 
 	now := time.Now()
-	deploy := model.DeployApply{
+	deploy := deploydao.DeployApply{
 		Id:          uint(id),
 		Status:      common.Approve,
 		OperatorId:  c.GetUint(common.ContextUserId),
 		GmtModified: &now,
 	}
 
-	success, err := deployservice.ModifyDeployInfo(&deploy)
+	success, err := deploydao.ModifyDeployInfo(&deploy)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -374,7 +377,7 @@ func RejectDeploy(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	applyInfo, err := deployservice.LoadById(id)
+	applyInfo, err := deploydao.LoadById(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -393,7 +396,7 @@ func RejectDeploy(c *gin.Context) {
 		String: reason,
 	}
 
-	deploy := model.DeployApply{
+	deploy := deploydao.DeployApply{
 		Id:           uint(id),
 		Status:       common.Reject,
 		RejectReason: rejectReason,
@@ -401,7 +404,7 @@ func RejectDeploy(c *gin.Context) {
 		GmtModified:  &now,
 	}
 
-	success, err := deployservice.ModifyDeployInfo(&deploy)
+	success, err := deploydao.ModifyDeployInfo(&deploy)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -423,7 +426,7 @@ func Deploy(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	applyInfo, err := deployservice.LoadById(id)
+	applyInfo, err := deploydao.LoadById(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -459,7 +462,7 @@ func Deploy(c *gin.Context) {
 			return
 		}
 
-		tagMap := make(map[string]tagservice.ImageTag)
+		tagMap := make(map[string]tagdao.ImageTag)
 		for _, item := range appTags {
 			tagMap[item.Name] = item
 		}
@@ -487,7 +490,7 @@ func Deploy(c *gin.Context) {
 
 	replicas := applyInfo.Replicas
 	callback := func(num int) {
-		app, err := appservice.GetAppByName(appName)
+		app, err := appdao.GetAppByName(appName)
 		if err != nil {
 			log.Error("fetch data cause error:" + err.Error())
 			return
@@ -507,14 +510,14 @@ func Deploy(c *gin.Context) {
 	}
 
 	now := time.Now()
-	newDeployInfo := model.DeployApply{
+	newDeployInfo := deploydao.DeployApply{
 		Id:          applyInfo.Id,
 		Status:      common.Close,
 		PublishTime: &now,
 		GmtModified: &now,
 	}
 
-	success, err := deployservice.ModifyDeployInfo(&newDeployInfo)
+	success, err := deploydao.ModifyDeployInfo(&newDeployInfo)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

@@ -2,7 +2,7 @@ package harbor
 
 import (
 	"devops/src/common"
-	"devops/src/harbor"
+	"devops/src/service/tagservice"
 	"github.com/gin-gonic/gin"
 	"net/http"
 )
@@ -14,7 +14,7 @@ func GetAppInfo(c *gin.Context) {
 		return
 	}
 
-	appInfoPoint := harbor.FetchAppInfo(appName)
+	appInfoPoint := tagservice.FetchAppInfo(appName)
 	if appInfoPoint == nil {
 		c.JSON(http.StatusOK, common.DefaultFail("app not exists"))
 		return
@@ -24,7 +24,7 @@ func GetAppInfo(c *gin.Context) {
 }
 
 func GetImagePaths(c *gin.Context) {
-	paths, err := harbor.FetchAllImages()
+	paths, err := tagservice.FetchAllImages()
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

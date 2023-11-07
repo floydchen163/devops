@@ -2,6 +2,7 @@ package docker
 
 import (
 	"devops/src/common"
+	"devops/src/dao/containerdao"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
@@ -282,7 +283,7 @@ func CreateContainer(c *gin.Context) {
 		return
 	}
 
-	if *container != (dockerservice.Container{}) {
+	if *container != (containerdao.Container{}) {
 		c.JSON(http.StatusOK, common.DefaultFail("当前节点存在同名容器，请检查！"))
 		return
 	}

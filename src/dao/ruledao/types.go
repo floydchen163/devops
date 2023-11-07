@@ -1,4 +1,4 @@
-package ruleservice
+package ruledao
 
 import "time"
 

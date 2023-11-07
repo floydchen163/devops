@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"context"
 	"devops/src/common"
+	"devops/src/dao/containerdao"
+	"devops/src/dao/nodedao"
 	"devops/src/logger"
-	"devops/src/model"
+	"devops/src/nacos"
 	"devops/src/service/appservice"
 	"encoding/json"
 	"fmt"
@@ -47,9 +49,20 @@ var (
 	}
 )
 
+func DeleteNode(id uint64) (bool, error) {
+	exist, err := containerdao.ExistContainers(uint(id))
+	if err != nil {
+		return false, err
+	}
+	if exist {
+		return false, common.OpsError("该节点存在容器，请先删除容器！")
+	}
+	return nodedao.DeleteNode(id)
+}
+
 func Add(url string) (uint, error) {
-	dbNode, err := FetchNodeByUrl(url)
-	if *dbNode != (Node{}) {
+	dbNode, err := nodedao.FetchNodeByUrl(url)
+	if *dbNode != (nodedao.Node{}) {
 		return 0, common.OpsError("当前Node已经存在！")
 	}
 
@@ -82,7 +95,7 @@ func Add(url string) (uint, error) {
 	}
 
 	now := time.Now()
-	node := Node{
+	node := nodedao.Node{
 		Url:              url,
 		NodeName:         info.Name,
 		Ip:               ip,
@@ -99,7 +112,7 @@ func Add(url string) (uint, error) {
 		GmtModified:      &now,
 	}
 
-	num, err := CreateNode(node)
+	num, err := nodedao.CreateNode(node)
 	if err != nil {
 		return 0, err
 	}
@@ -107,42 +120,42 @@ func Add(url string) (uint, error) {
 }
 
 func Update(id uint) (bool, error) {
-	dbNode, err := FetchNode(id)
-	if *dbNode == (Node{}) {
+	dbNode, err := nodedao.FetchNode(id)
+	if *dbNode == (nodedao.Node{}) {
 		return true, nil
 	}
 
 	url := dbNode.Url
 	now := time.Now()
-	var node Node
+	var node nodedao.Node
 	httpClient := common.GetHttpClientInstance()
 	cli, err := client.NewClient(url, common.DockerApiVersion, httpClient, map[string]string{})
 	defer cli.Close()
 	if err != nil {
-		node = Node{
+		node = nodedao.Node{
 			Id:          id,
 			Status:      -1,
 			GmtModified: &now,
 		}
 
-		UpdateNode(node)
+		nodedao.UpdateNode(node)
 		return false, err
 	}
 
 	ctx := context.Background()
 	info, err := cli.Info(ctx)
 	if err != nil {
-		node = Node{
+		node = nodedao.Node{
 			Id:          id,
 			Status:      -1,
 			GmtModified: &now,
 		}
 
-		UpdateNode(node)
+		nodedao.UpdateNode(node)
 		return false, err
 	}
 
-	node = Node{
+	node = nodedao.Node{
 		Id:               id,
 		NodeName:         info.Name,
 		ContainerRunning: info.ContainersRunning,
@@ -158,7 +171,7 @@ func Update(id uint) (bool, error) {
 	}
 
 	// 解决默认值不更新的问题，指定更新字段
-	_, err = UpdateNode(node, "node_name",
+	_, err = nodedao.UpdateNode(node, "node_name",
 		"container_running",
 		"container_stop",
 		"server_version",
@@ -185,7 +198,7 @@ func SyncInfo() {
 }
 
 func doSyncApp() error {
-	nodeList, err := FetchAllNodes()
+	nodeList, err := nodedao.FetchAllNodes()
 	if err != nil {
 		return err
 	}
@@ -222,12 +235,12 @@ func doSyncApp() error {
 }
 
 func SyncContainerList(id uint) (bool, error) {
-	dbNode, err := FetchNode(id)
+	dbNode, err := nodedao.FetchNode(id)
 	if err != nil {
 		return false, err
 	}
 
-	if *dbNode == (Node{}) {
+	if *dbNode == (nodedao.Node{}) {
 		return true, nil
 	}
 
@@ -236,12 +249,12 @@ func SyncContainerList(id uint) (bool, error) {
 		return true, nil
 	}
 
-	dbContainers, err := FetchNodeContainers(dbNode.Id)
+	dbContainers, err := containerdao.FetchNodeContainers(dbNode.Id)
 	if err != nil {
 		return false, err
 	}
 
-	var containerMap = make(map[string]Container, 0)
+	var containerMap = make(map[string]containerdao.Container, 0)
 	for i, item := range dbContainers {
 		containerMap[item.ContainerId] = dbContainers[i]
 	}
@@ -259,9 +272,9 @@ func SyncContainerList(id uint) (bool, error) {
 		return false, err
 	}
 
-	var addList []Container
+	var addList []containerdao.Container
 	var delContainerIdList []string
-	var updateList []Container
+	var updateList []containerdao.Container
 	var containerIds []string
 	for _, item := range containers {
 		c := ConvertDbContainer(id, item)
@@ -306,21 +319,21 @@ func SyncContainerList(id uint) (bool, error) {
 	}
 
 	if len(addList) > 0 {
-		_, err := BatchCreateContainers(addList)
+		_, err := containerdao.BatchCreateContainers(addList)
 		if err != nil {
 			log.Error(fmt.Sprintf("batch create container cause error:%v", err))
 		}
 	}
 
 	if len(updateList) > 0 {
-		_, err := UpdateContainers(updateList)
+		_, err := containerdao.UpdateContainers(updateList)
 		if err != nil {
 			log.Error(fmt.Sprintf("batch update container cause error:%v", err))
 		}
 	}
 
 	if len(delContainerIdList) > 0 {
-		_, err := DeleteContainersByIds(delContainerIdList)
+		_, err := containerdao.DeleteContainersByIds(delContainerIdList)
 		if err != nil {
 			log.Error(fmt.Sprintf("batch delete container cause error:%v", err))
 		}
@@ -328,7 +341,7 @@ func SyncContainerList(id uint) (bool, error) {
 	return true, nil
 }
 
-func ConvertDbContainer(id uint, item types.Container) Container {
+func ConvertDbContainer(id uint, item types.Container) containerdao.Container {
 	image := item.Image
 	version := "lastest"
 	img := ""
@@ -379,7 +392,7 @@ func ConvertDbContainer(id uint, item types.Container) Container {
 	createTime := time.Unix(item.Created, 0)
 	now := time.Now()
 
-	c := Container{
+	c := containerdao.Container{
 		NodeId:         id,
 		ContainerId:    item.ID,
 		ContainerName:  item.Names[0][1:],
@@ -398,17 +411,17 @@ func ConvertDbContainer(id uint, item types.Container) Container {
 }
 
 func StartContainer(id string) (bool, error) {
-	container, err := FetchContainer(id)
+	container, err := containerdao.FetchContainer(id)
 	if err != nil {
 		return false, err
 	}
 
-	if (*container == Container{}) {
+	if (*container == containerdao.Container{}) {
 		return false, common.OpsError("当前容器不存在，请刷新！")
 	}
 
 	nodeId := container.NodeId
-	node, err := FetchNode(nodeId)
+	node, err := nodedao.FetchNode(nodeId)
 	if err != nil {
 		return false, err
 	}
@@ -427,28 +440,28 @@ func StartContainer(id string) (bool, error) {
 }
 
 func StopContainer(id string) (bool, error) {
-	containerInfo, err := FetchContainer(id)
+	containerInfo, err := containerdao.FetchContainer(id)
 	if err != nil {
 		return false, err
 	}
 
-	if (*containerInfo == Container{}) {
+	if (*containerInfo == containerdao.Container{}) {
 		return false, common.OpsError("当前容器不存在，请刷新！")
 	}
 	nodeId := containerInfo.NodeId
-	node, err := FetchNode(nodeId)
+	node, err := nodedao.FetchNode(nodeId)
 	if err != nil {
 		return false, err
 	}
 
 	now := time.Now()
-	updateObj := Container{
+	updateObj := containerdao.Container{
 		Id:               containerInfo.Id,
 		TargetStatus:     8,
 		TargetStatusTime: &now,
 	}
 
-	_, err = UpdateContainer(updateObj)
+	_, err = containerdao.UpdateContainer(updateObj)
 	if err != nil {
 		return false, err
 	}
@@ -477,17 +490,17 @@ func StopContainer(id string) (bool, error) {
 }
 
 func GetContainerLog(id string) (string, error) {
-	containerInfo, err := FetchContainer(id)
+	containerInfo, err := containerdao.FetchContainer(id)
 	if err != nil {
 		return "", err
 	}
 
-	if (*containerInfo == Container{}) {
+	if (*containerInfo == containerdao.Container{}) {
 		return "", common.OpsError("当前容器不存在，请刷新！")
 	}
 
 	nodeId := containerInfo.NodeId
-	node, err := FetchNode(nodeId)
+	node, err := nodedao.FetchNode(nodeId)
 	if err != nil {
 		return "", err
 	}
@@ -506,16 +519,16 @@ func GetContainerLog(id string) (string, error) {
 }
 
 func RemoveContainer(id string) (bool, error) {
-	containerInfo, err := FetchContainer(id)
+	containerInfo, err := containerdao.FetchContainer(id)
 	if err != nil {
 		return false, err
 	}
 
-	if (*containerInfo == Container{}) {
+	if (*containerInfo == containerdao.Container{}) {
 		return false, common.OpsError("当前容器不存在，请刷新！")
 	}
 	nodeId := containerInfo.NodeId
-	node, err := FetchNode(nodeId)
+	node, err := nodedao.FetchNode(nodeId)
 	if err != nil {
 		return false, err
 	}
@@ -530,7 +543,7 @@ func RemoveContainer(id string) (bool, error) {
 		return false, err
 	}
 
-	_, err = DeleteContainer(id)
+	_, err = containerdao.DeleteContainer(id)
 	if err != nil {
 		return false, err
 	}
@@ -538,28 +551,28 @@ func RemoveContainer(id string) (bool, error) {
 }
 
 func RestartContainer(id string) (bool, error) {
-	containerInfo, err := FetchContainer(id)
+	containerInfo, err := containerdao.FetchContainer(id)
 	if err != nil {
 		return false, err
 	}
 
-	if (*containerInfo == Container{}) {
+	if (*containerInfo == containerdao.Container{}) {
 		return false, common.OpsError("当前容器不存在，请刷新！")
 	}
 	nodeId := containerInfo.NodeId
-	node, err := FetchNode(nodeId)
+	node, err := nodedao.FetchNode(nodeId)
 	if err != nil {
 		return false, err
 	}
 
 	now := time.Now()
-	updateObj := Container{
+	updateObj := containerdao.Container{
 		Id:               containerInfo.Id,
 		TargetStatus:     9,
 		TargetStatusTime: &now,
 	}
 
-	_, err = UpdateContainer(updateObj)
+	_, err = containerdao.UpdateContainer(updateObj)
 	if err != nil {
 		return false, err
 	}
@@ -581,14 +594,14 @@ func RestartContainer(id string) (bool, error) {
 			log.Error(fmt.Sprintf("restart container:[%s] cause error:%v", id, err))
 		}
 
-		updateObj := Container{
+		updateObj := containerdao.Container{
 			Id:               containerInfo.Id,
 			TargetStatus:     0,
 			TargetStatusTime: nil,
 			Status:           3,
 			GmtModified:      &now,
 		}
-		_, err = UpdateContainer(updateObj, "target_status", "target_status_time", "status", "gmt_modified")
+		_, err = containerdao.UpdateContainer(updateObj, "target_status", "target_status_time", "status", "gmt_modified")
 		if err != nil {
 			log.Error(fmt.Sprintf("update container:[%s] cause error:%v", id, err))
 		}
@@ -601,7 +614,7 @@ func RestartContainer(id string) (bool, error) {
 func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 	ch := make(chan string, 5000)
 	defer close(ch)
-	node, err := FetchNode(nodeId)
+	node, err := nodedao.FetchNode(nodeId)
 	if err != nil {
 		ch <- fmt.Sprintf("%s 获取节点[%s]信息出现错误:%v", time.Now().Format(common.DefaultMillTimeFormat), nodeId, err)
 		return false, ch
@@ -611,6 +624,10 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 		Ip: node.Ip,
 	}
 
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("获取应用[%s]出现错误%v", appId, err))
+		return false, ch
+	}
 	appTemplate, err := appservice.GetAppTemplateVO(appId)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("获取应用[%s]出现错误%v", appId, err))
@@ -627,7 +644,7 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 	}
 	defer cli.Close()
 	ctx := context.Background()
-	harborAddress := model.GetWebConfigInstance().GetHarborAddress()
+	harborAddress := common.GetWebConfigInstance().GetHarborAddress()
 	imageUrl := fmt.Sprintf("%s/%s:%s", harborAddress, appTemplate.Image, version)
 
 	ch <- nodeLog.getLog(fmt.Sprintf("拉取应用镜像[%s]...", imageUrl))
@@ -681,9 +698,21 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 		}
 
 		if status == 3 {
+			// nacos下线
+			serverName := appTemplate.ServiceName
+			if serverName != "" {
+				ch <- nodeLog.getLog(fmt.Sprintf("进行[%s]nacos服务下线...", serverName))
+				_, err = nacos.DownService(serverName, node.Ip)
+				if err != nil {
+					ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线失败:%v", serverName, err))
+					// 继续
+				}
+			}
+
+			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行停止操作...", appName, cn[0].Image))
 			err = cli.ContainerStop(ctx, cid, container.StopOptions{})
 			if err != nil {
-				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]停止失败%v...", appName, err))
+				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]停止失败%v...", appName, cn[0].Image, err))
 				return false, ch
 			}
 		}
@@ -819,4 +848,58 @@ func (n *NodeLog) getLog(info string) string {
 type ImagePullProgress struct {
 	Status   string `json:"status"`
 	Progress string `json:"progress,omitempty"`
+}
+
+func ExistsNode(id uint64) (bool, error) {
+	return nodedao.ExistsNode(id)
+}
+
+func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
+	paginate, err := nodedao.Search(name, pageNo, pageSize)
+	if err != nil {
+		return nil, err
+	}
+
+	nodeList := paginate.List.([]nodedao.Node)
+	if len(nodeList) <= 0 {
+		paginate.SetList([]NodeVO{})
+		return paginate, nil
+	}
+
+	var nodeVOList []NodeVO
+	if len(nodeList) <= 0 {
+		paginate.SetList([]NodeVO{})
+		return paginate, nil
+	}
+
+	for _, item := range nodeList {
+		statusStr := ""
+		if item.Status >= 0 {
+			statusStr = "Online"
+		} else {
+			statusStr = "Offline"
+		}
+		nodeVo := NodeVO{
+			Id:               item.Id,
+			NodeName:         item.NodeName,
+			Ip:               item.Ip,
+			Url:              item.Url,
+			Status:           item.Status,
+			ContainerRunning: item.ContainerRunning,
+			ContainerPaused:  item.ContainerPaused,
+			ContainerStop:    item.ContainerStop,
+			Images:           item.Images,
+			KernelVersion:    item.KernelVersion,
+			Cpus:             item.Cpus,
+			MemoryTotal:      item.MemoryTotal,
+			ServerVersion:    item.ServerVersion,
+			GmtModifiedStr:   item.GmtModified.Format(common.DefaultTimeFormat),
+			StatusStr:        statusStr,
+		}
+
+		nodeVOList = append(nodeVOList, nodeVo)
+	}
+
+	paginate.SetList(nodeVOList)
+	return paginate, nil
 }

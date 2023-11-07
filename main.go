@@ -3,7 +3,6 @@ package main
 import (
 	"devops/src/common"
 	"devops/src/logger"
-	"devops/src/model"
 	"devops/src/router"
 	"devops/src/service/deployservice"
 	"devops/src/service/dockerservice"
@@ -32,7 +31,7 @@ func main() {
 	deployservice.CronProcessApproveStatus()
 
 	log := logger.GetInstance()
-	config := model.GetLocalConfigInstance()
+	config := common.GetLocalConfigInstance()
 	var output io.Writer
 
 	if _, err := os.Stat(HttpLogPath); err != nil {

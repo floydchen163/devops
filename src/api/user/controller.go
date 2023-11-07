@@ -2,14 +2,16 @@ package user
 
 import (
 	"devops/src/common"
+	"devops/src/dao/appdao"
+	"devops/src/dao/commondao"
+	"devops/src/dao/deploydao"
+	"devops/src/dao/roledao"
+	"devops/src/dao/userdao"
+	"devops/src/dao/userlinedao"
+	"devops/src/dao/userroledao"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
-	"devops/src/service/appservice"
-	"devops/src/service/deployservice"
-	"devops/src/service/roleservice"
-	"devops/src/service/userlineservice"
-	"devops/src/service/userroleservice"
 	"devops/src/service/userservice"
 	"encoding/json"
 	"fmt"
@@ -83,7 +85,7 @@ func BasicAuth(c *gin.Context) {
 		return
 	}
 
-	role, err := roleservice.GetRoleInfoByUserId(user.Id)
+	role, err := roledao.GetRoleInfoByUserId(user.Id)
 	if err != nil {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, err.Error()))
 		return
@@ -131,7 +133,7 @@ func Login(c *gin.Context) {
 	}
 
 	dbRoleName := common.DefaultOps
-	role, err := roleservice.GetRoleInfoByUserId(dbUser.Id)
+	role, err := roledao.GetRoleInfoByUserId(dbUser.Id)
 	if err == nil && role != nil {
 		dbRoleName = role.RoleName
 	}
@@ -195,7 +197,7 @@ func AddUser(c *gin.Context) {
 	}
 
 	now := time.Now()
-	user := model.User{
+	user := userdao.User{
 		UserName:    userForm.UserName,
 		RealName:    userForm.RealName,
 		Password:    userForm.Password,
@@ -209,18 +211,18 @@ func AddUser(c *gin.Context) {
 		return
 	}
 
-	userRole := model.UserRole{
+	userRole := userroledao.UserRole{
 		UserId:      userId,
 		RoleId:      userForm.RoleId,
 		GmtCreate:   &now,
 		GmtModified: &now,
 	}
 
-	userroleservice.SaveUserRole(&userRole)
+	userroledao.SaveUserRole(&userRole)
 
-	var userServiceLines []model.UserServiceLine
+	var userServiceLines []userlinedao.UserServiceLine
 	for _, serviceLineId := range userForm.ServiceIds {
-		line := model.UserServiceLine{
+		line := userlinedao.UserServiceLine{
 			UserId:        userId,
 			ServiceLineId: serviceLineId,
 			GmtModified:   &now,
@@ -231,7 +233,7 @@ func AddUser(c *gin.Context) {
 	}
 
 	if len(userServiceLines) > 0 {
-		userlineservice.AddUserServiceLine(userServiceLines)
+		userlinedao.AddUserServiceLine(userServiceLines)
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(true))
@@ -260,7 +262,7 @@ func DelUser(c *gin.Context) {
 		return
 	}
 
-	count, err := deployservice.CountApplyDeployByUserId(id)
+	count, err := deploydao.CountApplyDeployByUserId(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -272,7 +274,7 @@ func DelUser(c *gin.Context) {
 	}
 
 	success, _ := userservice.DeleteUser(id)
-	userlineservice.DeleteByUserId(uint(id))
+	userlinedao.DeleteByUserId(uint(id))
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
@@ -305,7 +307,7 @@ func ChangePassword(c *gin.Context) {
 		return
 	}
 
-	updateUser := model.User{
+	updateUser := userdao.User{
 		Id:       user.Id,
 		Password: form.Password,
 	}
@@ -333,8 +335,8 @@ func ListUser(c *gin.Context) {
 	pageSize := userQuery.PageSize
 	pageNo := userQuery.PageNum
 
-	var users []model.User
-	db := service.GetPool().Table("user")
+	var users []userdao.User
+	db := commondao.GetPool().Table("user")
 	if strings.Trim(userQuery.UserName, " ") != "" {
 		db = db.Where("user_name like ?", userName+"%")
 	}
@@ -348,7 +350,7 @@ func ListUser(c *gin.Context) {
 	}
 
 	db.Order("id desc")
-	db.Scopes(service.PaginateHandler(&paginate)).Find(&users)
+	db.Scopes(commondao.PaginateHandler(&paginate)).Find(&users)
 	if len(users) <= 0 {
 		paginate.SetList(users)
 		c.JSON(http.StatusOK, common.SuccessData(paginate))
@@ -373,7 +375,7 @@ func ListUser(c *gin.Context) {
 		resultList = append(resultList, userVO)
 	}
 
-	userRoles, err := userroleservice.GetUserRoleByUserIds(ids)
+	userRoles, err := userroledao.GetUserRoleByUserIds(ids)
 	if err != nil {
 		log.Error("fetch user role cause error:" + err.Error())
 		paginate.SetList(resultList)
@@ -402,7 +404,7 @@ func ListUser(c *gin.Context) {
 		return
 	}
 
-	roleList, err := roleservice.GetRolesByIds(roleIds)
+	roleList, err := roledao.GetRolesByIds(roleIds)
 	if err != nil || roleList == nil || len(roleList) <= 0 {
 		log.Error("fetch role info cause error:" + err.Error())
 		paginate.SetList(resultList)
@@ -417,7 +419,7 @@ func ListUser(c *gin.Context) {
 		roleNameMap[roleId] = roleName
 	}
 
-	userServiceLineMap, _ := userlineservice.GetUserServiceLines(ids)
+	userServiceLineMap, _ := userlinedao.GetUserServiceLines(ids)
 
 	for i, userVO := range resultList {
 		userId := userVO.Id
@@ -447,7 +449,7 @@ func ListUser(c *gin.Context) {
 
 func ListRoles(c *gin.Context) {
 	log := logger.GetInstance()
-	roles, err := roleservice.ListRoles()
+	roles, err := roledao.ListRoles()
 	if err != nil {
 		log.Error("fetch role infos cause error:" + err.Error())
 	}
@@ -486,8 +488,7 @@ func ModifyUser(c *gin.Context) {
 		return
 	}
 
-	db := service.GetPool()
-	user := model.User{
+	user := userdao.User{
 		Id:       id,
 		RealName: userForm.RealName,
 	}
@@ -498,22 +499,22 @@ func ModifyUser(c *gin.Context) {
 		return
 	}
 
-	userRole := model.UserRole{
+	userRole := userroledao.UserRole{
 		UserId: id,
 		RoleId: roleId,
 	}
 
-	err = db.Table("user_role").Where("user_id = ?", id).Updates(&userRole).Error
+	_, err = userroledao.ModifyUserRole(&userRole)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
-	userlineservice.DeleteByUserId(id)
+	userlinedao.DeleteByUserId(id)
 	now := time.Now()
-	var userServiceLines []model.UserServiceLine
+	var userServiceLines []userlinedao.UserServiceLine
 	for _, serviceLineId := range userForm.ServiceIds {
-		line := model.UserServiceLine{
+		line := userlinedao.UserServiceLine{
 			UserId:        id,
 			ServiceLineId: serviceLineId,
 			GmtModified:   &now,
@@ -524,7 +525,7 @@ func ModifyUser(c *gin.Context) {
 	}
 
 	if len(userServiceLines) > 0 {
-		userlineservice.AddUserServiceLine(userServiceLines)
+		userlinedao.AddUserServiceLine(userServiceLines)
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(true))
@@ -536,7 +537,7 @@ func ListApp(c *gin.Context) {
 
 	// 管理员，显示全部
 	if roleName == common.DefaultAdmin {
-		apps, err := appservice.GetAllApp()
+		apps, err := appdao.GetAllApp()
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
@@ -545,18 +546,18 @@ func ListApp(c *gin.Context) {
 		return
 	}
 
-	serviceLineIds, err := userlineservice.GetUserServiceLinesByUserId(userId)
+	serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
-	appNames, _ := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+	appNames, _ := appdao.GetAppNamesServiceLineIds(serviceLineIds)
 	if len(appNames) <= 0 {
 		c.JSON(http.StatusOK, common.DefaultFail("app不存在"))
 		return
 	}
 
-	apps, _ := appservice.GetAppsByNames(appNames)
+	apps, _ := appdao.GetAppsByNames(appNames)
 	c.JSON(http.StatusOK, common.SuccessData(apps))
 }

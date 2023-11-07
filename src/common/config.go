@@ -1,7 +1,6 @@
-package model
+package common
 
 import (
-	"devops/src/common"
 	"devops/src/logger"
 	"gopkg.in/yaml.v3"
 	"io/ioutil"
@@ -50,7 +49,7 @@ var (
 func GetLocalConfigInstance() *LocalConfig {
 	configOnce.Do(func() {
 		log := logger.GetInstance()
-		yamlFile, err := ioutil.ReadFile(common.BootstrapPath)
+		yamlFile, err := ioutil.ReadFile(BootstrapPath)
 		if err != nil {
 			log.Error(err.Error())
 		}

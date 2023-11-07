@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"devops/src/common"
+	"devops/src/dao/appdao"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
@@ -87,7 +88,7 @@ func Modify(c *gin.Context) {
 		nullServiceName.String = serviceName
 	}
 
-	app := appservice.App{
+	app := appdao.App{
 		Id:            appVO.Id,
 		GmtModified:   &now,
 		ServiceName:   nullServiceName,
@@ -95,7 +96,7 @@ func Modify(c *gin.Context) {
 		GmtCreate:     nil,
 	}
 
-	success, err := appservice.ModifyApp(&app)
+	success, err := appdao.ModifyApp(&app)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -124,7 +125,7 @@ func Add(c *gin.Context) {
 		return
 	}
 
-	dbApp, _ := appservice.GetAppByName(appName)
+	dbApp, _ := appdao.GetAppByName(appName)
 	if dbApp != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(fmt.Sprintf("应用[%s]已经存在", appName)))
 		return
@@ -144,7 +145,7 @@ func Add(c *gin.Context) {
 		nullServiceName.String = serviceName
 	}
 
-	app := appservice.App{
+	app := appdao.App{
 		AppName:       appVO.AppName,
 		ServiceName:   nullServiceName,
 		ServiceLineId: appVO.ServiceLineId,
@@ -152,7 +153,7 @@ func Add(c *gin.Context) {
 		GmtCreate:     &now,
 	}
 
-	id, err := appservice.AddApp(&app)
+	id, err := appdao.AddApp(&app)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -173,7 +174,7 @@ func Delete(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	success, err := appservice.DelApp(id)
+	success, err := appdao.DelApp(id)
 	if err != nil {
 		log.Error("delete app cause error:" + err.Error())
 		c.JSON(http.StatusOK, common.DefaultFail("删除应用出错！"))
@@ -299,21 +300,21 @@ func EditAppTemplate(c *gin.Context) {
 	}
 
 	appId := templateVO.AppId
-	at, err := appservice.GetAppTemplate(appId)
+	at, err := appdao.GetAppTemplate(appId)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 	isAdd := false
-	if at == nil || *at == (appservice.AppTemplate{}) {
+	if at == nil || *at == (appdao.AppTemplate{}) {
 		isAdd = true
 	}
 
-	configService := model.GetWebConfigInstance()
+	configService := common.GetWebConfigInstance()
 	imagePath := configService.GetHarborAddress() + "/" + templateVO.Image
 	now := time.Now()
 	if isAdd {
-		at = &appservice.AppTemplate{
+		at = &appdao.AppTemplate{
 			AppId:         templateVO.AppId,
 			AppName:       templateVO.AppName,
 			Image:         templateVO.Image,
@@ -329,13 +330,13 @@ func EditAppTemplate(c *gin.Context) {
 			GmtCreate:     &now,
 		}
 
-		_, err = appservice.AddAppTemplate(at)
+		_, err = appdao.AddAppTemplate(at)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 	} else {
-		at = &appservice.AppTemplate{
+		at = &appdao.AppTemplate{
 			Id:            at.Id,
 			AppId:         templateVO.AppId,
 			AppName:       templateVO.AppName,
@@ -351,7 +352,7 @@ func EditAppTemplate(c *gin.Context) {
 			GmtModified:   &now,
 		}
 
-		_, err = appservice.EditAppTemplate(at,
+		_, err = appdao.EditAppTemplate(at,
 			"image",
 			"envs",
 			"ports",
@@ -368,11 +369,11 @@ func EditAppTemplate(c *gin.Context) {
 		}
 	}
 
-	app := &appservice.App{
+	app := &appdao.App{
 		Id:        appId,
 		ImagePath: imagePath,
 	}
-	success, err := appservice.ModifyApp(app)
+	success, err := appdao.ModifyApp(app)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

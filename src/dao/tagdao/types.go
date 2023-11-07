@@ -1,9 +1,37 @@
-package harbor
+package tagdao
 
 import (
 	"strings"
 	"time"
 )
+
+type ImageTag struct {
+	Id         uint       `json:"id"`
+	ArtifactId uint       `json:"artifact_id"`
+	Name       string     `json:"name"`
+	PullTime   *time.Time `json:"pull_time"`
+	PushTime   *time.Time `json:"push_time"`
+}
+
+type AppImageInfo struct {
+	Id          uint
+	Name        string
+	Tags        string
+	GmtCreate   *time.Time
+	GmtModified *time.Time
+}
+
+func (a *AppImageInfo) GetShortName() string {
+	name := a.Name
+	if name == "" {
+		return ""
+	}
+	names := strings.Split(name, "/")
+	if len(names) > 1 {
+		return names[1]
+	}
+	return names[0]
+}
 
 type AppInfo struct {
 	Id         uint   `json:"id"`
