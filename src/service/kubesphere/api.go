@@ -237,8 +237,8 @@ const (
 
 	// 启动
 	DeployPathFormat = "%s/apis/apps/v1/namespaces/%s/%s/%s"
-	LogPathFormat    = "%s/api/v1/namespaces/%s/pods/%s/log"
-	DeletePodFormat  = "%s/api/v1/namespaces/%s/pods/%s"
+	LogPathFormat    = "%s/webapi/v1/namespaces/%s/pods/%s/log"
+	DeletePodFormat  = "%s/webapi/v1/namespaces/%s/pods/%s"
 )
 
 // 登录授权

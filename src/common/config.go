@@ -10,7 +10,7 @@ import (
 type LocalConfig struct {
 	Service    Service    `yaml:"service"`
 	Kubesphere Kubesphere `yaml:"kubesphere"`
-	Health     Health     `yaml:"health"`
+	Health     Health     `yaml:"healthservice"`
 	Ding       Ding       `yaml:"ding"`
 }
 
@@ -55,7 +55,7 @@ func GetLocalConfigInstance() *LocalConfig {
 		}
 		err = yaml.Unmarshal(yamlFile, &doc)
 		if err != nil {
-			log.Error("nacos info from bootstrap.yml cause error:" + err.Error())
+			log.Error("nacosservice info from bootstrap.yml cause error:" + err.Error())
 		}
 
 		_, err = yaml.Marshal(doc)

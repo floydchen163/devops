@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	ImageAppUrlFormat string = "%s/api/v2.0/projects/%s/repositories"
-	ImageTagUrlFormat string = "%s/api/v2.0/projects/%s/repositories/%s/artifacts"
+	ImageAppUrlFormat string = "%s/webapi/v2.0/projects/%s/repositories"
+	ImageTagUrlFormat string = "%s/webapi/v2.0/projects/%s/repositories/%s/artifacts"
 )
 
 func SyncHarborInfo() {

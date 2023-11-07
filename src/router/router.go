@@ -1,17 +1,17 @@
 package router
 
 import (
-	"devops/src/api/app"
-	"devops/src/api/deploy"
-	"devops/src/api/docker"
-	"devops/src/api/harbor"
-	"devops/src/api/kubephere"
-	"devops/src/api/metrics"
-	"devops/src/api/rule"
-	"devops/src/api/server"
-	"devops/src/api/serviceline"
-	"devops/src/api/user"
 	"devops/src/common"
+	"devops/src/webapi/app"
+	"devops/src/webapi/deploy"
+	"devops/src/webapi/docker"
+	"devops/src/webapi/harbor"
+	"devops/src/webapi/kubephere"
+	"devops/src/webapi/metrics"
+	"devops/src/webapi/rule"
+	"devops/src/webapi/server"
+	"devops/src/webapi/serviceline"
+	"devops/src/webapi/user"
 	"github.com/gin-gonic/gin"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )

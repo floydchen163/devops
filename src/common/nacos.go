@@ -114,7 +114,7 @@ func fetchLocalConfig() bool {
 	err = yaml.Unmarshal(yamlFile, &c)
 	webConfig = &c
 	if err != nil {
-		log.Error(fmt.Sprintf("parse nacos config error:\r\n%s", err.Error()))
+		log.Error(fmt.Sprintf("parse nacosservice config error:\r\n%s", err.Error()))
 		return false
 	}
 

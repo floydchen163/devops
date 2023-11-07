@@ -358,7 +358,7 @@ func EditAppTemplate(c *gin.Context) {
 			"ports",
 			"mounts",
 			"network_mode",
-			"health",
+			"healthservice",
 			"close_wait",
 			"restart_policy",
 			"has_seq",

@@ -7,12 +7,12 @@ import (
 	"devops/src/dao/deploydao"
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userroledao"
-	"devops/src/health"
-	"devops/src/kubesphere"
 	"devops/src/logger"
 	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/deployservice"
+	"devops/src/service/healthservice"
+	"devops/src/service/kubesphere"
 	"devops/src/service/noticeservice"
 	"devops/src/service/ruleservice"
 	"devops/src/service/tagservice"
@@ -497,7 +497,7 @@ func Deploy(c *gin.Context) {
 		}
 		serviceName := app.GetServiceName()
 		if serviceName != "" {
-			health.DelayAlarm(serviceName, num)
+			healthservice.DelayAlarm(serviceName, num)
 		} else {
 			log.Info("serviceName is empty for:" + appName)
 		}

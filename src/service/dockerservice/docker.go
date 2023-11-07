@@ -7,8 +7,8 @@ import (
 	"devops/src/dao/containerdao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
-	"devops/src/nacos"
 	"devops/src/service/appservice"
+	"devops/src/service/nacosservice"
 	"encoding/json"
 	"fmt"
 	"github.com/docker/docker/api/types"
@@ -702,7 +702,7 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 			serverName := appTemplate.ServiceName
 			if serverName != "" {
 				ch <- nodeLog.getLog(fmt.Sprintf("进行[%s]nacos服务下线...", serverName))
-				_, err = nacos.DownService(serverName, node.Ip)
+				_, err = nacosservice.DownService(serverName, node.Ip)
 				if err != nil {
 					ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线失败:%v", serverName, err))
 					// 继续
@@ -775,7 +775,7 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 		hostConfig.Binds = binds
 	}
 
-	// health
+	// healthservice
 	hvo := appTemplate.HealthConfig
 	if hvo != nil {
 		health := container.HealthConfig{
