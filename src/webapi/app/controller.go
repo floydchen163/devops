@@ -5,9 +5,9 @@ import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/logger"
-	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/appservice"
+	"devops/src/webapi/form"
 	"encoding/json"
 	"fmt"
 	"github.com/gin-gonic/gin"
@@ -28,7 +28,7 @@ func SearchApp(c *gin.Context) {
 		return
 	}
 
-	var search model.SearchForm
+	var search form.SearchForm
 	err = json.Unmarshal(rawData, &search)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -61,7 +61,7 @@ func Modify(c *gin.Context) {
 		return
 	}
 
-	var appVO model.AppVO
+	var appVO appservice.AppVO
 	err = json.Unmarshal(rawData, &appVO)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -112,7 +112,7 @@ func Add(c *gin.Context) {
 		return
 	}
 
-	var appVO model.AppVO
+	var appVO appservice.AppVO
 	err = json.Unmarshal(rawData, &appVO)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))

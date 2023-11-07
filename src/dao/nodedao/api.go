@@ -62,13 +62,6 @@ func ExistsNode(id uint64) (bool, error) {
 }
 
 func DeleteNode(id uint64) (bool, error) {
-	//exist, err := ExistContainers(uint(id))
-	//if err != nil {
-	//	return false, err
-	//}
-	//if exist {
-	//	return false, common.OpsError("该节点存在容器，请先删除容器！")
-	//}
 	db := commondao.GetPool()
 	db.Exec("delete from node where id = ?", id)
 	return true, nil
@@ -115,42 +108,6 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 
 	paginate.SetList(nodeList)
 	return &paginate, nil
-	//var nodeVOList []NodeVO
-	//if len(nodeList) <= 0 {
-	//	paginate.SetList([]NodeVO{})
-	//	return &paginate, nil
-	//}
-	//
-	//for _, item := range nodeList {
-	//	statusStr := ""
-	//	if item.Status >= 0 {
-	//		statusStr = "Online"
-	//	} else {
-	//		statusStr = "Offline"
-	//	}
-	//	nodeVo := NodeVO{
-	//		Id:               item.Id,
-	//		NodeName:         item.NodeName,
-	//		Ip:               item.Ip,
-	//		Url:              item.Url,
-	//		Status:           item.Status,
-	//		ContainerRunning: item.ContainerRunning,
-	//		ContainerPaused:  item.ContainerPaused,
-	//		ContainerStop:    item.ContainerStop,
-	//		Images:           item.Images,
-	//		KernelVersion:    item.KernelVersion,
-	//		Cpus:             item.Cpus,
-	//		MemoryTotal:      item.MemoryTotal,
-	//		ServerVersion:    item.ServerVersion,
-	//		GmtModifiedStr:   item.GmtModified.Format(common.DefaultTimeFormat),
-	//		StatusStr:        statusStr,
-	//	}
-	//
-	//	nodeVOList = append(nodeVOList, nodeVo)
-	//}
-	//
-	//paginate.SetList(nodeVOList)
-	//return &paginate, nil
 }
 
 func FetchAllNodes() ([]Node, error) {

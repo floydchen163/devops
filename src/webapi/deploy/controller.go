@@ -8,7 +8,6 @@ import (
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
-	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/deployservice"
 	"devops/src/service/healthservice"
@@ -35,7 +34,7 @@ func Apply(c *gin.Context) {
 		return
 	}
 
-	deployForm := model.DeployForm{}
+	deployForm := DeployForm{}
 	err = json.Unmarshal(rawData, &deployForm)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -175,7 +174,7 @@ func SearchDeploys(c *gin.Context) {
 		return
 	}
 
-	var deployQuery model.DeployQuery
+	var deployQuery deployservice.DeployQuery
 	err = json.Unmarshal(rawData, &deployQuery)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -220,7 +219,7 @@ func ApproveSearch(c *gin.Context) {
 		return
 	}
 
-	var deployQuery model.DeployQuery
+	var deployQuery deployservice.DeployQuery
 	err = json.Unmarshal(rawData, &deployQuery)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))

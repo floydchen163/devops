@@ -10,7 +10,6 @@ import (
 	"devops/src/dao/userlinedao"
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
-	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/userservice"
 	"encoding/json"
@@ -58,7 +57,7 @@ func BasicAuth(c *gin.Context) {
 		return
 	}
 
-	account, err := model.DecodeAuthorization(authInfo)
+	account, err := userservice.DecodeAuthorization(authInfo)
 	if err != nil {
 		log.Error("decrypt auth info cause error:" + err.Error())
 		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
@@ -108,7 +107,7 @@ func Login(c *gin.Context) {
 	log := logger.GetInstance()
 	u, _ := c.GetPostForm("username")
 	p, _ := c.GetPostForm("password")
-	account := model.Account{}
+	account := userservice.Account{}
 	account.UserName = u
 	account.Password = p
 	errorCallback := func(msg string) {
@@ -165,7 +164,7 @@ func AddUser(c *gin.Context) {
 		return
 	}
 
-	var userForm model.UserForm
+	var userForm UserForm
 	err = json.Unmarshal(rawData, &userForm)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -285,7 +284,7 @@ func ChangePassword(c *gin.Context) {
 		return
 	}
 
-	var form model.PasswordChangeForm
+	var form PasswordChangeForm
 	err = json.Unmarshal(rawData, &form)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -324,7 +323,7 @@ func ListUser(c *gin.Context) {
 		return
 	}
 
-	var userQuery model.UserQuery
+	var userQuery userservice.UserQuery
 	err = json.Unmarshal(rawData, &userQuery)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -357,13 +356,13 @@ func ListUser(c *gin.Context) {
 		return
 	}
 
-	var resultList []model.UserVO
+	var resultList []userservice.UserVO
 	var ids []uint
 	for _, el := range users {
 		id := el.Id
 		ids = append(ids, id)
 
-		userVO := model.UserVO{
+		userVO := userservice.UserVO{
 			Id:        el.Id,
 			UserName:  el.UserName,
 			RealName:  el.RealName,
@@ -463,7 +462,7 @@ func ModifyUser(c *gin.Context) {
 		return
 	}
 
-	var userForm model.UserForm
+	var userForm UserForm
 	err = json.Unmarshal(rawData, &userForm)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))

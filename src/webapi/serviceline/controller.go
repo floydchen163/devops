@@ -4,8 +4,8 @@ import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/linedao"
-	"devops/src/model"
 	"devops/src/service/servicelineservice"
+	"devops/src/webapi/form"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
@@ -20,7 +20,7 @@ func SearchServiceLine(c *gin.Context) {
 		return
 	}
 
-	var search model.SearchForm
+	var search form.SearchForm
 	err = json.Unmarshal(rawData, &search)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))

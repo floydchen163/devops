@@ -3,7 +3,6 @@ package ruleservice
 import (
 	"devops/src/common"
 	"devops/src/dao/ruledao"
-	"devops/src/model"
 )
 
 const RuleTab = "deploy_forbidden_rule"
@@ -18,9 +17,9 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 		return nil, err
 	}
 	ruleList := paginate.List.([]ruledao.DeployForbiddenRule)
-	var deployForbiddenVOList []model.DeployForbiddenVO
+	var deployForbiddenVOList []DeployForbiddenVO
 	for _, item := range ruleList {
-		vo := model.DeployForbiddenVO{
+		vo := DeployForbiddenVO{
 			Id:          item.Id,
 			RuleName:    item.RuleName,
 			FromDate:    item.FromDate.Format(common.DefaultTimeFormat),

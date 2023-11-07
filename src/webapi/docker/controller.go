@@ -4,10 +4,10 @@ import (
 	"devops/src/common"
 	"devops/src/dao/containerdao"
 	"devops/src/logger"
-	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
+	"devops/src/webapi/form"
 	"encoding/json"
 	"fmt"
 	"github.com/gin-gonic/gin"
@@ -39,7 +39,7 @@ func ListNode(c *gin.Context) {
 		return
 	}
 
-	var search model.SearchForm
+	var search form.SearchForm
 	err = json.Unmarshal(rawData, &search)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match node search"))

@@ -1,4 +1,4 @@
-package model
+package userservice
 
 import (
 	"devops/src/common"
@@ -7,19 +7,20 @@ import (
 	"strings"
 )
 
+type UserVO struct {
+	Id         uint   `json:"id"`
+	UserName   string `json:"userName"`
+	RealName   string `json:"realName"`
+	RoleId     uint   `json:"roleId"`
+	RoleName   string `json:"roleName"`
+	GmtCreate  string `json:"gmtCreate"`
+	ServiceIds []uint `json:"serviceLineIds"`
+}
+
 type UserQuery struct {
 	PageNum  int    `json:"pageNum"`
 	PageSize int    `json:"pageSize"`
 	UserName string `json:"userName"`
-}
-
-type DeployQuery struct {
-	PageNum  int    `json:"pageNum"`
-	PageSize int    `json:"pageSize"`
-	AppName  string `json:"appName"`
-	Status   int    `json:"status"`
-	FromDate string `json:"fromDate"`
-	EndDate  string `json:"endDate"`
 }
 
 type Account struct {

@@ -7,12 +7,13 @@ import (
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userlinedao"
 	"devops/src/logger"
-	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/deployservice"
 	"devops/src/service/healthservice"
 	"devops/src/service/kubesphere"
 	"devops/src/service/tagservice"
+	"devops/src/webapi/deploy"
+	"devops/src/webapi/form"
 	"encoding/json"
 	"fmt"
 	y2j "github.com/ghodss/yaml"
@@ -265,7 +266,7 @@ func ScaleApp(c *gin.Context) {
 		return
 	}
 
-	deployForm := model.ScaleAppForm{}
+	deployForm := form.ScaleAppForm{}
 	err = json.Unmarshal(rawData, &deployForm)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -405,7 +406,7 @@ func Rollback(c *gin.Context) {
 		return
 	}
 
-	deployForm := model.DeployForm{}
+	deployForm := deploy.DeployForm{}
 	err = json.Unmarshal(rawData, &deployForm)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))

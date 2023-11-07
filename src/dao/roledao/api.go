@@ -4,6 +4,8 @@ import (
 	"devops/src/dao/commondao"
 )
 
+const RoleTab = "role"
+
 func GetRoleInfoByUserId(userId uint) (*Role, error) {
 	db := commondao.GetPool()
 	role := Role{}
@@ -17,7 +19,7 @@ func GetRoleInfoByUserId(userId uint) (*Role, error) {
 func ListRoles() ([]Role, error) {
 	db := commondao.GetPool()
 	var roles []Role
-	err := db.Table("role").Find(&roles).Error
+	err := db.Table(RoleTab).Find(&roles).Error
 	if err != nil {
 		return nil, err
 	}
@@ -28,7 +30,7 @@ func ListRoles() ([]Role, error) {
 func GetRolesByIds(ids []uint) ([]Role, error) {
 	db := commondao.GetPool()
 	var roleList []Role
-	err := db.Table("role").Where("id in ?", ids).Find(&roleList).Error
+	err := db.Table(RoleTab).Where("id in ?", ids).Find(&roleList).Error
 	if err != nil {
 		return nil, err
 	}

@@ -5,11 +5,13 @@ import (
 	"devops/src/dao/commondao"
 )
 
+const UserTab = "user"
+
 // 根据id获取用户信息
 func GetUserInfoById(id uint) (*User, error) {
 	db := commondao.GetPool()
 	user := User{}
-	if err := db.Table("user").Where("id=?", id).Find(&user).Error; err != nil {
+	if err := db.Table(UserTab).Where("id=?", id).Find(&user).Error; err != nil {
 		return nil, err
 	}
 	return &user, nil
@@ -19,7 +21,7 @@ func GetUserInfoById(id uint) (*User, error) {
 func GetUserInfoByName(name string) (*User, error) {
 	db := commondao.GetPool()
 	user := User{}
-	err := db.Table("user").Where("user_name=?", name).First(&user).Error
+	err := db.Table(UserTab).Where("user_name=?", name).First(&user).Error
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +35,7 @@ func GetUserInfoByName(name string) (*User, error) {
 // 添加用户
 func AddUser(user *User) (uint, error) {
 	db := commondao.GetPool()
-	err := db.Table("user").Create(&user).Error
+	err := db.Table(UserTab).Create(&user).Error
 	if err != nil {
 		return 0, err
 	}
@@ -48,7 +50,7 @@ func GetUserList(ids []uint) ([]User, error) {
 	}
 	db := commondao.GetPool()
 	//var users []model.User
-	err := db.Table("user").Where("id in ?", ids).Find(&result).Error
+	err := db.Table(UserTab).Where("id in ?", ids).Find(&result).Error
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +61,7 @@ func GetUserList(ids []uint) ([]User, error) {
 // 修改用户信息
 func ModifyUser(user *User) (bool, error) {
 	db := commondao.GetPool()
-	err := db.Table("user").Where("id=?", user.Id).UpdateColumns(user).Error
+	err := db.Table(UserTab).Where("id=?", user.Id).UpdateColumns(user).Error
 	if err != nil {
 		return false, err
 	}
@@ -78,7 +80,7 @@ func DeleteUser(id uint64) (bool, error) {
 func ExistsUser(id uint64) (bool, error) {
 	var count int64
 	db := commondao.GetPool()
-	err := db.Table("user").Where("id=?", id).Count(&count).Error
+	err := db.Table(UserTab).Where("id=?", id).Count(&count).Error
 	if err != nil {
 		return false, err
 	}
@@ -90,7 +92,7 @@ func ExistsUser(id uint64) (bool, error) {
 func ExistsUserByName(name string) (bool, error) {
 	var count int64
 	db := commondao.GetPool()
-	err := db.Table("user").Where("user_name=?", name).Count(&count).Error
+	err := db.Table(UserTab).Where("user_name=?", name).Count(&count).Error
 	if err != nil {
 		return false, err
 	}

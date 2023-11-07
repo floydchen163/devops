@@ -5,7 +5,6 @@ import (
 	"devops/src/dao/appdao"
 	"devops/src/dao/linedao"
 	"devops/src/logger"
-	"devops/src/model"
 	"fmt"
 )
 
@@ -185,9 +184,9 @@ func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) 
 		serviceLineMap, _ = linedao.LoadByIds(serviceLineIds)
 	}
 
-	var appVOList []model.AppVO
+	var appVOList []AppVO
 	for _, app := range appList {
-		vo := model.AppVO{
+		vo := AppVO{
 			Id:            app.Id,
 			AppName:       app.AppName,
 			ServiceName:   app.GetServiceName(),

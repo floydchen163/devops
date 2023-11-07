@@ -3,7 +3,6 @@ package servicelineservice
 import (
 	"devops/src/common"
 	"devops/src/dao/linedao"
-	"devops/src/model"
 )
 
 func SearchServiceLines(name string, pageNo, pageSize int) (*common.Paginate, error) {
@@ -12,9 +11,9 @@ func SearchServiceLines(name string, pageNo, pageSize int) (*common.Paginate, er
 		return nil, err
 	}
 	serviceLineList := paginate.List.([]linedao.ServiceLine)
-	var serviceLineVoList []model.ServiceLineVO
+	var serviceLineVoList []ServiceLineVO
 	for _, item := range serviceLineList {
-		vo := model.ServiceLineVO{
+		vo := ServiceLineVO{
 			Id:              item.Id,
 			ServiceLineName: item.ServiceLineName,
 			GmtModified:     item.GmtModified.Format(common.DefaultTimeFormat),

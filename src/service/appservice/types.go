@@ -97,3 +97,13 @@ func (at *AppTemplateVO) GetHealthConfig() string {
 func (at *AppTemplateVO) IsHost() bool {
 	return at.NetworkMode == "host"
 }
+
+type AppVO struct {
+	Id              uint   `json:"id"`
+	AppName         string `json:"appName"`
+	ServiceLineName string `json:"serviceLineName"`
+	ServiceLineId   uint   `json:"serviceLineId"`
+	ServiceName     string `json:"serviceName"`
+	GmtCreate       string `json:"gmtCreate"`
+	GmtModified     string `json:"gmtModified"`
+}

@@ -3,9 +3,9 @@ package rule
 import (
 	"devops/src/common"
 	"devops/src/dao/ruledao"
-	"devops/src/model"
 	"devops/src/service"
 	"devops/src/service/ruleservice"
+	"devops/src/webapi/form"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
@@ -19,7 +19,7 @@ func AddRule(c *gin.Context) {
 		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
 		return
 	}
-	var forbiddenRule model.ForbiddenRuleForm
+	var forbiddenRule form.ForbiddenRuleForm
 	err = json.Unmarshal(rawData, &forbiddenRule)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
@@ -71,7 +71,7 @@ func Search(c *gin.Context) {
 		return
 	}
 
-	var search model.SearchForm
+	var search form.SearchForm
 	err = json.Unmarshal(rawData, &search)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))

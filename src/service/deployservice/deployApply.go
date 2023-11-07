@@ -8,7 +8,6 @@ import (
 	"devops/src/dao/userdao"
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
-	"devops/src/model"
 	"devops/src/service/kubesphere"
 	"devops/src/service/userservice"
 	"github.com/prometheus/client_golang/prometheus"
@@ -26,7 +25,7 @@ var (
 func SearchUserDeploys(ext userroledao.UserRoleExt, appName string, statusList []common.DeployStatus, fromDate, endDate *time.Time, pageNo, pageSize int) (*common.Paginate, error) {
 	paginate, err := deploydao.SearchUserDeploys(ext, appName, statusList, fromDate, endDate, pageNo, pageSize)
 	deployList := paginate.List.([]deploydao.DeployApply)
-	var resultList []model.DeployVO
+	var resultList []DeployVO
 	if len(deployList) <= 0 {
 		paginate.SetList(resultList)
 		return paginate, nil
@@ -72,7 +71,7 @@ func SearchUserDeploys(ext userroledao.UserRoleExt, appName string, statusList [
 			reason = rejectReason.String
 		}
 
-		deploy := model.DeployVO{
+		deploy := DeployVO{
 			Id:                  item.Id,
 			AppName:             appName,
 			ImageVersion:        item.ImageVersion,
@@ -162,7 +161,7 @@ func processApproveStatus() {
 		return
 	}
 	list := paginate.List
-	array := list.([]model.DeployVO)
+	array := list.([]DeployVO)
 	ids := make([]uint, 0)
 	for _, r := range array {
 		id := r.Id
