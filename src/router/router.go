@@ -43,6 +43,8 @@ func AddRouter(r *gin.Engine) {
 	rpmAuthorized.DELETE(common.ContainerDeletePath, kubephere.DeletePod)
 	rpmAuthorized.GET(common.DeployYmlInfoPath, kubephere.GetYmlInfo)
 	rpmAuthorized.POST(common.YmlDeployPath, kubephere.YmlDeploy)
+	rpmAuthorized.GET(common.AppRestartPath, app.AppRestart)
+	rpmAuthorized.POST(common.AppRollbackPath, app.AppRollback)
 
 	adminAuthorized.POST(common.UserAddPath, user.AddUser)
 	adminAuthorized.POST(common.UserUpdatePath, user.ModifyUser)
@@ -69,11 +71,11 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.GET(common.ContainerListPath, docker.ListContainer)
 	adminAuthorized.GET(common.ContainerStartPath, docker.StartContainer)
 	adminAuthorized.GET(common.ContainerStopPath, docker.StopContainer)
-	adminAuthorized.GET(common.ContainerDockerLogPath, docker.GetContainerLog)
+	baseAuthorized.GET(common.ContainerDockerLogPath, docker.GetContainerLog)
 	adminAuthorized.GET(common.ContainerRemovePath, docker.RemoveContainer)
-	adminAuthorized.GET(common.ContainerDockerRestartPath, docker.RestartContainer)
+	rpmAuthorized.GET(common.ContainerDockerRestartPath, docker.RestartContainer)
 	adminAuthorized.POST(common.ContainerCreatePath, docker.CreateContainer)
-	adminAuthorized.GET(common.ContainerInspectPath, docker.InspectContainer)
+	baseAuthorized.GET(common.ContainerInspectPath, docker.InspectContainer)
 
 	baseAuthorized.GET(common.UserRolePath, user.ListRoles)
 	baseAuthorized.POST(common.UserListPath, user.ListUser)
@@ -81,6 +83,7 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.POST(common.UserChangePasswordPath, user.ChangePassword)
 	baseAuthorized.GET(common.HarborAppInfoPath, harbor.GetAppInfo)
 	baseAuthorized.GET(common.HarborImagePaths, harbor.GetImagePaths)
+	baseAuthorized.GET(common.AppContainerPath, app.FetchAppContainers)
 
 	baseAuthorized.GET(common.DeployResourcesPath, kubephere.GetK8sResources)
 	baseAuthorized.GET(common.DeployPodsPath, kubephere.GetK8sPods)

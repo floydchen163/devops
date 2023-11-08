@@ -8,6 +8,7 @@ import (
 	"devops/src/logger"
 	"devops/src/service"
 	"devops/src/service/appservice"
+	"devops/src/service/dockerservice"
 	"devops/src/webapi/form"
 	"encoding/json"
 	"fmt"
@@ -470,4 +471,31 @@ func UserSearchApp(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(paginate))
+}
+
+func AppRestart(c *gin.Context) {
+	c.GetQuery("id")
+
+}
+
+func AppRollback(c *gin.Context) {
+
+}
+
+func FetchAppContainers(c *gin.Context) {
+	appName := strings.Trim(c.Query("appName"), " ")
+	if appName == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入应用名称"))
+		return
+	}
+	go func() {
+		dockerservice.SyncAppContainers(appName)
+	}()
+	containers, err := dockerservice.SearchContainers(nil, appName, false)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(containers))
 }

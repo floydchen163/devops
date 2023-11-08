@@ -131,12 +131,20 @@ func DeleteContainersByIds(containerIds []string) (bool, error) {
 	return true, nil
 }
 
-func FetchContainers(id uint, containerName string) ([]Container, error) {
+func FetchContainers(nodeIds []uint, containerName string, isLike bool) ([]Container, error) {
 	db := commondao.GetPool()
 	containerTable := db.Table(ContainerTable)
-	whereClause := gorm.Expr("node_id=?", id)
+	whereClause := gorm.Expr("1=1")
+	if nodeIds != nil && len(nodeIds) > 0 {
+		whereClause = gorm.Expr("? and node_id in ?", whereClause, nodeIds)
+	}
+
 	if containerName != "" {
-		whereClause = gorm.Expr("? and container_name like ?", whereClause, containerName+"%")
+		if isLike {
+			whereClause = gorm.Expr("? and container_name like ?", whereClause, containerName+"%")
+		} else {
+			whereClause = gorm.Expr("? and container_name = ?", whereClause, containerName)
+		}
 	}
 
 	containerTable.Clauses(whereClause)
@@ -149,10 +157,18 @@ func FetchContainers(id uint, containerName string) ([]Container, error) {
 	return containers, nil
 }
 
-func FetchContainersByNames(names []string) ([]Container, error) {
+func FetchContainersByCondition(names []string, status []int) ([]Container, error) {
 	db := commondao.GetPool()
 	tab := db.Table(ContainerTable)
-	whereClause := gorm.Expr("container_name in ?", names)
+	whereClause := gorm.Expr("1=1")
+	if len(names) > 0 {
+		whereClause = gorm.Expr("? and container_name in ?", whereClause, names)
+	}
+
+	if len(status) > 0 {
+		whereClause = gorm.Expr("? and status in ?", whereClause, status)
+	}
+
 	tab.Clauses(whereClause)
 	var containers []Container
 	err := tab.Find(&containers).Error

@@ -146,11 +146,11 @@ CREATE TABLE IF NOT EXISTS `container` (
     `gmt_create` DATETIME NOT NULL COMMENT '记录创建时间',
     `gmt_modified` DATETIME NOT NULL COMMENT '记录修改时间',
     PRIMARY KEY (`id`),
-    INDEX `idx_container_id` (`container_id`),
     INDEX `idx_node_id` (`node_id`),
     INDEX `idx_container_name` (`container_name`))
     ENGINE = InnoDB
     COMMENT = '容器表';
+alter table container add unique key `uniq_container_id` (`container_id`);
 
 alter table container add column target_status tinyint(1) default 0 comment '期待状态';
 alter table container add column target_status_time DATETIME default null comment '期待状态开始时间';

@@ -253,12 +253,16 @@ func SyncContainerList(id uint) (bool, error) {
 		return false, err
 	}
 
-	var containerMap = make(map[string]containerdao.Container, 0)
-	for i, item := range dbContainers {
-		containerMap[item.ContainerId] = dbContainers[i]
+	return SyncContainers(dbNode, dbContainers)
+}
+
+func SyncContainers(nodeInfo *nodedao.Node, nodeContainers []containerdao.Container) (bool, error) {
+	var containerMap = make(map[string]containerdao.Container)
+	for i, item := range nodeContainers {
+		containerMap[item.ContainerId] = nodeContainers[i]
 	}
 
-	url := dbNode.Url
+	url := nodeInfo.Url
 	operator := dockerproxy.CreateOperator(url)
 
 	containers, err := operator.List("")
@@ -271,7 +275,7 @@ func SyncContainerList(id uint) (bool, error) {
 	var updateList []containerdao.Container
 	var containerIds []string
 	for _, item := range containers {
-		c := ConvertDbContainer(id, item)
+		c := ConvertDbContainer(nodeInfo.Id, item)
 		containerId := item.ID
 		dbObj, exists := containerMap[containerId]
 		if exists {

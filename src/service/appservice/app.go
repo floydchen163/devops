@@ -194,7 +194,7 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 		serviceLineMap, _ = linedao.LoadByIds(serviceLineIds)
 	}
 
-	containers, _ := containerdao.FetchContainersByNames(appNames)
+	containers, _ := containerdao.FetchContainersByCondition(appNames, []int{3})
 	var nodeIdMap = make(map[uint]byte)
 	var appNodeMap = make(map[string](*[]uint))
 	for _, c := range containers {

@@ -151,7 +151,7 @@ func ListContainer(c *gin.Context) {
 	go func() {
 		dockerservice.SyncContainerList(uint(id))
 	}()
-	containers, err := dockerservice.SearchContainers(uint(id), containerName)
+	containers, err := dockerservice.SearchContainers([]uint{uint(id)}, containerName, true)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

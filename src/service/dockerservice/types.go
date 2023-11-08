@@ -5,6 +5,8 @@ import "time"
 type ContainerVO struct {
 	Id               uint       `json:"id"`
 	NodeId           uint       `json:"nodeId"`
+	Ip               string     `json:"ip,omitempty"`
+	Permission       bool       `json:"permission"`
 	ContainerId      string     `json:"containerId"`
 	ContainerName    string     `json:"containerName"`
 	ContainerImage   string     `json:"containerImage"`

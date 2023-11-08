@@ -12,10 +12,15 @@ import {
 import React from 'react';
 import PropTypes from 'prop-types';
 import { request } from '../../globalLib';
+import './UserAppList.scss';
+import { isJsonString } from '../../utils/nacosutil';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
 const { Column } = Table;
+
+const { token = '{}' } = localStorage;
+const { roleName } = isJsonString(token) ? JSON.parse(token).data || {} : {};
 
 @ConfigProvider.config
 class UserAppList extends React.Component {
@@ -82,6 +87,19 @@ class UserAppList extends React.Component {
         });
     }
 
+    restartApp = (record) => {
+
+    }
+
+    viewApp = (record) => {
+        const { resources } = this.state;
+        location.href = '#/appContainer/' + record.appName;
+    }
+
+    rollback = (record) => {
+
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -92,10 +110,13 @@ class UserAppList extends React.Component {
             pubNoData,
             columnAppName,
             columnServiceLineName,
-            columnServiceName,
-            columnCreateTime,
+            statusLabel,
             columnModifiedTime,
+            machineLabel,
             operation,
+            viewApp,
+            restartApp,
+            rollback,
         } = locale;
 
         const { appInput, currentPage } = this.state;
@@ -142,26 +163,81 @@ class UserAppList extends React.Component {
                             >
                                 <Column title={columnAppName} dataIndex="appName" />
                                 <Column title={columnServiceLineName} dataIndex="serviceLineName" />
-                                <Column title={columnServiceName} dataIndex="serviceName" />
-                                <Column title={columnCreateTime} dataIndex="gmtCreate" />
+                                <Column
+                                  title={statusLabel}
+                                  cell={(value, index, record) => {
+                                      let status = '停止(0)';
+                                      let style = 'bi-circle-fill-gray';
+                                      let ips = (record.ips === undefined) ? [] : record.ips;
+                                      if (ips.length > 0) {
+                                          status = '运行(' + ips.length + ')';
+                                          style = 'bi-circle-fill';
+                                      }
+
+                                      return (
+                                          <div className="deploy-status">
+                                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" fill="currentColor" className={`${style}`} viewBox="0 0 8 8" >
+                                                  <circle cx="4" cy="4" r="4" />
+                                              </svg>
+                                              {status}
+                                          </div>
+                                      );
+                                  }
+                                }
+                                />
+                                <Column
+                                  title={machineLabel}
+                                  cell={(value, index, record) => {
+                                      let ips = (record.ips === undefined) ? [] : record.ips;
+                                      let ipEles = [];
+                                      ips.forEach(e => {
+                                          ipEles.push(<div key={e}>{e}</div>);
+                                      });
+
+                                      return (
+                                          <div>{ipEles}</div>
+                                      );
+                                  }
+                                }
+                                />
                                 <Column title={columnModifiedTime} dataIndex="gmtModified" />
                                 <Column
                                   title={operation}
                                   align="center"
                                   cell={(value, index, record) => {
-                                        let app = {};
-                                        app.id = record.id;
-                                        app.serviceLineName = record.serviceLineName;
-                                        app.appName = record.appName;
-                                        app.serviceName = record.serviceName;
-                                        if (record.serviceLineId > 0) {
-                                            app.serviceLineId = record.serviceLineId;
-                                        }
-                                        return (
-                                            <div>
-                                                ok
-                                            </div>
-                                        );
+                                      let ops = [];
+                                      ops.push(
+                                          <a onClick={() => this.viewApp(record)} style={{ marginRight: 6 }} key={index + '-v'} title={viewApp}>
+                                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-file-earmark-text" viewBox="0 0 16 16">
+                                                  <path d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5zm0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5z" />
+                                                  <path d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5L9.5 0zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z" />
+                                              </svg>
+                                          </a>
+                                      );
+
+                                      if (roleName === 'ADMIN' || roleName === 'RPM') {
+                                          ops.push(
+                                              <a onClick={() => this.restartApp(record)} style={{ marginRight: 6 }} key={index + '-r'} title={restartApp}>
+                                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-arrow-counterclockwise" viewBox="0 0 16 16">
+                                                      <path fillRule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2v1z" />
+                                                      <path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466z" />
+                                                  </svg>
+                                              </a>
+                                          );
+
+                                          ops.push(
+                                              <a onClick={() => this.rollback(record)} style={{ marginRight: 6 }} key={index + '-rollback'} title={rollback}>
+                                                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-repeat" viewBox="0 0 16 16">
+                                                      <path d="M11 5.466V4H5a4 4 0 0 0-3.584 5.777.5.5 0 1 1-.896.446A5 5 0 0 1 5 3h6V1.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384l-2.36 1.966a.25.25 0 0 1-.41-.192Zm3.81.086a.5.5 0 0 1 .67.225A5 5 0 0 1 11 13H5v1.466a.25.25 0 0 1-.41.192l-2.36-1.966a.25.25 0 0 1 0-.384l2.36-1.966a.25.25 0 0 1 .41.192V12h6a4 4 0 0 0 3.585-5.777.5.5 0 0 1 .225-.67Z" />
+                                                  </svg>
+                                              </a>
+                                          );
+                                      }
+                                      return (
+                                          <div>
+                                              {ops}
+                                          </div>
+                                      );
                                     }
                                     }
                                 />
