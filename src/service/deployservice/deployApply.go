@@ -8,6 +8,7 @@ import (
 	"devops/src/dao/userdao"
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
+	"devops/src/service/dockerservice"
 	"devops/src/service/kubesphere"
 	"devops/src/service/userservice"
 	"github.com/prometheus/client_golang/prometheus"
@@ -215,4 +216,77 @@ func DeployApp(resources, appName, imageVersion string, replicas int64, callback
 	}
 	appdao.ModifyApp(&mApp)
 	return r, err
+}
+
+func LoadById(id uint64) (*deploydao.DeployApply, error) {
+	return deploydao.LoadById(id)
+}
+
+func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
+	id := da.Id
+	ext, err := deploydao.LoadDeployApplyExtById(id)
+	if err != nil {
+		return false, err
+	}
+
+	app, err := appdao.GetAppByName(da.AppName)
+	if err != nil {
+		return false, err
+	}
+
+	nodeApplyStatuses, err := ext.GetNodeStatus()
+	if err != nil {
+		return false, err
+	}
+
+	result := true
+	for i, s := range nodeApplyStatuses {
+		nodeId := s.NodeId
+		status := s.Status
+		if status != 0 {
+			continue
+		}
+		ch := make(chan string, 5000)
+		go func() {
+			for {
+				exit := false
+				select {
+				case t, ok := <-ch:
+					if ok {
+						ext, _ := deploydao.LoadDeployApplyExtById(id)
+						ext.Logs = ext.Logs + "\n" + t
+						deploydao.UpdateDeployApplyExt(ext, "logs")
+					} else {
+						exit = true
+					}
+				default:
+				}
+
+				if exit {
+					break
+				}
+			}
+		}()
+		success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i, ch)
+		result = result && success
+		if !result {
+			nodeApplyStatuses[i].Status = -1
+			ext.SetNodeStatus(nodeApplyStatuses)
+			deploydao.UpdateDeployApplyExt(ext, "node_status")
+
+			apply := &deploydao.DeployApply{
+				Id:     id,
+				Status: common.Approve,
+			}
+
+			deploydao.ModifyDeployInfo(apply)
+			break
+		} else {
+			nodeApplyStatuses[i].Status = 1
+			ext.SetNodeStatus(nodeApplyStatuses)
+			deploydao.UpdateDeployApplyExt(ext, "node_status")
+		}
+	}
+
+	return result, nil
 }

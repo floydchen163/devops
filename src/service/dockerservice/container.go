@@ -3,10 +3,11 @@ package dockerservice
 import (
 	"devops/src/common"
 	"devops/src/dao/containerdao"
+	"devops/src/service/dockerservice/dockerproxy"
 )
 
-func FetchContainers(id uint, containerName string) ([]ContainerVO, error) {
-	containers, err := containerdao.FetchContainers(id, containerName)
+func SearchContainers(nodeId uint, containerName string) ([]ContainerVO, error) {
+	containers, err := containerdao.FetchContainers(nodeId, containerName)
 	if err != nil {
 		return nil, err
 	}
@@ -48,6 +49,26 @@ func FetchContainers(id uint, containerName string) ([]ContainerVO, error) {
 	return result, nil
 }
 
-func FetchNodeContainer(nodeId uint, appName string) (*containerdao.Container, error) {
+func FetchDbNodeContainer(nodeId uint, appName string) (*containerdao.Container, error) {
 	return containerdao.FetchNodeContainer(nodeId, appName)
+}
+
+func FetchNodeContainer(nodeId uint, appName string) (*containerdao.Container, error) {
+	operator, err := dockerproxy.CreateOperatorByNodeId(nodeId)
+	if err != nil {
+		return nil, err
+	}
+
+	containers, err := operator.List(appName)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(containers) <= 0 {
+		return &containerdao.Container{}, nil
+	}
+
+	item := containers[0]
+	result := ConvertDbContainer(nodeId, item)
+	return &result, nil
 }

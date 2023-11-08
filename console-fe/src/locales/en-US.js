@@ -100,6 +100,7 @@ const I18N_CONF = {
     restartContentPrompt: 'You Confirm Restart',
     containerNamePlaceholder: 'Please Input Container Name',
     create: 'Create',
+    containerInspectLabel: 'Inspect',
   },
 
   AppTemplateDialog: {
@@ -372,6 +373,9 @@ const I18N_CONF = {
   },
   YmlEditDialog: {
     ymlEditLabel: 'Deploy Yml Config',
+  },
+  CodeMirrorDialog: {
+    codeMirrorLabel: 'View Setting',
   },
 };
 

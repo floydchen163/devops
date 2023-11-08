@@ -4,24 +4,24 @@ import (
 	"database/sql"
 	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/containerdao"
 	"devops/src/dao/deploydao"
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userroledao"
-	"devops/src/logger"
 	"devops/src/service"
 	"devops/src/service/deployservice"
-	"devops/src/service/healthservice"
 	"devops/src/service/kubesphere"
 	"devops/src/service/noticeservice"
 	"devops/src/service/ruleservice"
 	"devops/src/service/tagservice"
 	"devops/src/service/userservice"
 	"encoding/json"
+	"fmt"
 	"github.com/gin-gonic/gin"
 	"math/rand"
 	"net/http"
+	"sort"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -57,15 +57,8 @@ func Apply(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
+
 	imageVersion := deployForm.ImageVersion
-	var replicas int64 = -1
-	replicasInput := deployForm.Replicas
-	if replicasInput != "" && common.IsNum(replicasInput) {
-		repNum, _ := strconv.ParseInt(replicasInput, 0, 64)
-		if repNum >= 0 {
-			replicas = repNum
-		}
-	}
 
 	var statusList []common.DeployStatus
 	statusList = append(statusList, common.Approve)
@@ -76,14 +69,21 @@ func Apply(c *gin.Context) {
 		return
 	}
 
-	resource, err := kubesphere.GetResourceInfo(app.Resources, appName)
+	containers, err := containerdao.FetchContainersByName(appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
-	deployInfo := resource.GetDeployInfo()
-	if imageVersion == deployInfo.ImageVersion {
+	if len(containers) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail(fmt.Sprintf("请联系管理员添加应用[%s]容器", appName)))
+		return
+	}
+
+	replicas := len(containers)
+	container := containers[0]
+	existImageVersion := fmt.Sprintf("%s:%s", container.ContainerImage, container.ImageVersion)
+	if imageVersion == existImageVersion {
 		c.JSON(http.StatusOK, common.DefaultFail("当前版本正在使用，请修改版本！"))
 		return
 	}
@@ -105,10 +105,10 @@ func Apply(c *gin.Context) {
 	now := time.Now()
 	deployApply := deploydao.DeployApply{
 		AppName:          appName,
-		FromImageVersion: deployInfo.ImageVersion,
-		FromReplicas:     deployInfo.Replicas,
+		FromImageVersion: existImageVersion,
+		FromReplicas:     int64(replicas),
 		ImageVersion:     imageVersion,
-		Replicas:         replicas,
+		Replicas:         int64(replicas),
 		Description:      deployForm.Description,
 		Status:           common.Apply,
 		ApplyId:          userId,
@@ -117,7 +117,35 @@ func Apply(c *gin.Context) {
 		Resources:        app.Resources,
 	}
 
-	success, err := deploydao.SaveDeployApply(&deployApply)
+	id, err := deploydao.SaveDeployApply(&deployApply)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	var nodeStatuses []deploydao.NodeApplyStatus
+	for _, item := range containers {
+		nodeStatus := deploydao.NodeApplyStatus{
+			NodeId: item.NodeId,
+			Status: 0, // 0 未发布 -1:发布失败 1:发布成功
+		}
+
+		nodeStatuses = append(nodeStatuses, nodeStatus)
+	}
+
+	ext := &deploydao.DeployApplyExt{
+		Id:          id,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
+	_, err = ext.SetNodeStatus(nodeStatuses)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	_, err = deploydao.SaveDeployApplyExt(ext)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -139,7 +167,7 @@ func Apply(c *gin.Context) {
 		noticeservice.AddMsg(msgVO)
 	}
 
-	c.JSON(http.StatusOK, common.SuccessData(success))
+	c.JSON(http.StatusOK, common.SuccessData(id))
 }
 
 // 关闭发布单
@@ -413,7 +441,6 @@ func RejectDeploy(c *gin.Context) {
 
 // 发布发布单
 func Deploy(c *gin.Context) {
-	log := logger.GetInstance()
 	val, ok := c.GetQuery("id")
 	if !ok {
 		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
@@ -425,7 +452,7 @@ func Deploy(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	applyInfo, err := deploydao.LoadById(id)
+	applyInfo, err := deployservice.LoadById(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -436,77 +463,97 @@ func Deploy(c *gin.Context) {
 		return
 	}
 
-	appName := applyInfo.AppName
-	fromImageVersion := applyInfo.FromImageVersion
-	imageVersion := applyInfo.ImageVersion
-
-	resource, err := kubesphere.GetResourceInfo(applyInfo.Resources, appName)
+	containers, err := containerdao.FetchContainersByName(applyInfo.AppName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
-	deployInfo := resource.GetDeployInfo()
-	if fromImageVersion != deployInfo.ImageVersion {
-		currentImageVersion := deployInfo.ImageVersion
-		if currentImageVersion == imageVersion {
-			c.JSON(http.StatusOK, common.DefaultFail("当前版本已发布，请手动关闭发布单！"))
-			return
-		}
-
-		imageName := applyInfo.GetImageName()
-		appTags, err := tagservice.GetAppTags(imageName)
-		if err != nil || len(appTags) <= 0 {
-			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
-			return
-		}
-
-		tagMap := make(map[string]tagdao.ImageTag)
-		for _, item := range appTags {
-			tagMap[item.Name] = item
-		}
-
-		// 新发布版本比现有版本新，允许发布，否则提现
-		currentVersion := getVersion(currentImageVersion)
-		toVersion := getVersion(imageVersion)
-		currentTag, exists := tagMap[currentVersion]
-		if !exists {
-			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
-			return
-		}
-
-		tag, exists := tagMap[toVersion]
-		if !exists {
-			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
-			return
-		}
-
-		if tag.Id < currentTag.Id {
-			c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
-			return
-		}
-	}
-
-	replicas := applyInfo.Replicas
-	callback := func(num int) {
-		app, err := appdao.GetAppByName(appName)
-		if err != nil {
-			log.Error("fetch data cause error:" + err.Error())
-			return
-		}
-		serviceName := app.GetServiceName()
-		if serviceName != "" {
-			healthservice.DelayAlarm(serviceName, num)
+	var versionMap = make(map[string]int)
+	for _, item := range containers {
+		k, exist := versionMap[item.ImageVersion]
+		if !exist {
+			versionMap[item.ImageVersion] = 1
 		} else {
-			log.Info("serviceName is empty for:" + appName)
+			versionMap[item.ImageVersion] = k + 1
 		}
 	}
 
-	resource, err = deployservice.DeployApp(applyInfo.Resources, appName, imageVersion, replicas, callback)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+	pairs := make([]Pair, len(versionMap))
+	i := 0
+	for k, v := range versionMap {
+		pairs[i] = Pair{k, v}
+		i++
+	}
+
+	sort.Slice(pairs, func(i, j int) bool { return pairs[i].Value > pairs[j].Value })
+	version := pairs[0].Key
+
+	currentImageVersion := fmt.Sprintf("%s:%s", containers[0].ContainerImage, version)
+	fromImageVersion := applyInfo.FromImageVersion
+
+	if fromImageVersion != currentImageVersion {
+		c.JSON(http.StatusOK, common.DefaultFail("当前版本已发布，请手动关闭发布单！"))
 		return
 	}
+
+	imageName := applyInfo.GetImageName()
+	appTags, err := tagservice.GetAppTags(imageName)
+	if err != nil || len(appTags) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+		return
+	}
+
+	tagMap := make(map[string]tagdao.ImageTag)
+	for _, item := range appTags {
+		tagMap[item.Name] = item
+	}
+
+	// 新发布版本比现有版本新，允许发布，否则提示
+	currentVersion := version
+	toVersion := applyInfo.GetVersion()
+	currentTag, exists := tagMap[currentVersion]
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+		return
+	}
+
+	tag, exists := tagMap[toVersion]
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+		return
+	}
+
+	if tag.Id < currentTag.Id {
+		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+		return
+	}
+
+	// 发布
+	go func() {
+		deployservice.DockerDeployApp(applyInfo)
+	}()
+
+	//replicas := applyInfo.Replicas
+	//callback := func(num int) {
+	//	app, err := appdao.GetAppByName(appName)
+	//	if err != nil {
+	//		log.Error("fetch data cause error:" + err.Error())
+	//		return
+	//	}
+	//	serviceName := app.GetServiceName()
+	//	if serviceName != "" {
+	//		healthservice.DelayAlarm(serviceName, num)
+	//	} else {
+	//		log.Info("serviceName is empty for:" + appName)
+	//	}
+	//}
+	//
+	//resource, err = deployservice.DeployApp(applyInfo.Resources, appName, imageVersion, replicas, callback)
+	//if err != nil {
+	//	c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+	//	return
+	//}
 
 	now := time.Now()
 	newDeployInfo := deploydao.DeployApply{
@@ -524,13 +571,18 @@ func Deploy(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
-func getVersion(imageVersion string) string {
-	images := strings.Split(imageVersion, ":")
-	if len(images) <= 1 {
-		return ""
-	}
-	return images[1]
+type Pair struct {
+	Key   string
+	Value int
 }
+
+//func getVersion(imageVersion string) string {
+//	images := strings.Split(imageVersion, ":")
+//	if len(images) <= 1 {
+//		return ""
+//	}
+//	return images[1]
+//}
 
 func GetLogs(c *gin.Context) {
 	podName, exists := c.GetQuery("podName")

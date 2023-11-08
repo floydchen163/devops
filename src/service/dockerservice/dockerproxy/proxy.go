@@ -1,0 +1,166 @@
+package dockerproxy
+
+import (
+	"context"
+	"devops/src/common"
+	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/filters"
+	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
+	"go.uber.org/zap/buffer"
+	"io"
+)
+
+type DockerOperator struct {
+	url string
+}
+
+func (d *DockerOperator) getClient() (*client.Client, error) {
+	url := d.url
+	httpClient := common.GetHttpClientInstance()
+	cli, err := client.NewClient(url, common.DockerApiVersion, httpClient, map[string]string{})
+	return cli, err
+}
+
+func (d *DockerOperator) Start(id string) (bool, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return false, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	err = client.ContainerStart(ctx, id, types.ContainerStartOptions{})
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (d *DockerOperator) Stop(id string) (bool, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return false, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	err = client.ContainerStop(ctx, id, container.StopOptions{})
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (d *DockerOperator) Remove(id string) (bool, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return false, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	err = client.ContainerRemove(ctx, id, types.ContainerRemoveOptions{})
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (d *DockerOperator) GetLogs(id string) (string, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return "", err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+
+	reader, err := client.ContainerLogs(ctx, id, types.ContainerLogsOptions{ShowStdout: true, Tail: "1000"})
+	var writer io.Writer = new(buffer.Buffer)
+	stdcopy.StdCopy(writer, writer, reader)
+	buff, _ := writer.(*buffer.Buffer)
+	return buff.String(), nil
+}
+
+func (d *DockerOperator) Restart(id string) (bool, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return false, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	err = client.ContainerRestart(ctx, id, container.StopOptions{})
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (d *DockerOperator) List(name string) ([]types.Container, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	var listOption types.ContainerListOptions
+	if name != "" {
+		listOption = types.ContainerListOptions{
+			All: true,
+			Filters: filters.NewArgs(filters.KeyValuePair{
+				Key:   "name",
+				Value: name,
+			}),
+		}
+	} else {
+		listOption = types.ContainerListOptions{
+			All: true,
+		}
+	}
+
+	return client.ContainerList(ctx, listOption)
+}
+
+func (d *DockerOperator) PullImage(imageUrl string) (io.ReadCloser, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	return client.ImagePull(ctx, imageUrl, types.ImagePullOptions{})
+}
+
+func (d *DockerOperator) Create(config *container.Config, hostConfig *container.HostConfig, containerName string) (*container.CreateResponse, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	r, err := client.ContainerCreate(ctx, config, hostConfig, nil, nil, containerName)
+	return &r, err
+}
+
+func (d *DockerOperator) Inspect(id string) (*types.ContainerJSON, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+
+	c, err := client.ContainerInspect(ctx, id)
+	return &c, err
+}

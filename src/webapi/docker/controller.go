@@ -151,7 +151,7 @@ func ListContainer(c *gin.Context) {
 	go func() {
 		dockerservice.SyncContainerList(uint(id))
 	}()
-	containers, err := dockerservice.FetchContainers(uint(id), containerName)
+	containers, err := dockerservice.SearchContainers(uint(id), containerName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -252,7 +252,7 @@ func CreateContainer(c *gin.Context) {
 		return
 	}
 	var deployForm DeployForm
-	err = json.Unmarshal([]byte(rawData), &deployForm)
+	err = json.Unmarshal(rawData, &deployForm)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail("Json数据不符合规范"))
 		return
@@ -277,6 +277,7 @@ func CreateContainer(c *gin.Context) {
 		return
 	}
 
+	// 为了及时，直接获取节点docker信息
 	container, err := dockerservice.FetchNodeContainer(deployForm.NodeId, deployForm.AppName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -294,7 +295,7 @@ func CreateContainer(c *gin.Context) {
 	}
 
 	go func() {
-		_, ch := dockerservice.Deploy(deployForm.NodeId, deployForm.AppId, deployForm.ImageVersion, defaultSeq)
+		ch := make(chan string, 5000)
 		go func() {
 			for {
 				exit := false
@@ -314,7 +315,24 @@ func CreateContainer(c *gin.Context) {
 				}
 			}
 		}()
+		dockerservice.Deploy(deployForm.NodeId, deployForm.AppId, deployForm.ImageVersion, defaultSeq, ch)
 	}()
 
 	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func InspectContainer(c *gin.Context) {
+	id := c.Query("id")
+	if len(id) != 64 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不符合格式，请检查"))
+		return
+	}
+
+	jsonStr, err := dockerservice.InspectContainer(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(jsonStr))
 }

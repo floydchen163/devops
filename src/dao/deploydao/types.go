@@ -3,6 +3,7 @@ package deploydao
 import (
 	"database/sql"
 	"devops/src/common"
+	"encoding/json"
 	"strings"
 	"time"
 )
@@ -23,6 +24,42 @@ type DeployApply struct {
 	GmtCreate        *time.Time          `gorm:"type:datetime not null"`
 	GmtModified      *time.Time          `gorm:"type:datetime not null"`
 	Resources        string              `gorm:"type:varchar(30) not null"`
+}
+
+type NodeApplyStatus struct {
+	NodeId uint
+	Status int
+}
+
+type DeployApplyExt struct {
+	Id          uint
+	NodeStatus  string
+	Logs        string
+	GmtCreate   *time.Time
+	GmtModified *time.Time
+}
+
+func (d *DeployApplyExt) GetNodeStatus() ([]NodeApplyStatus, error) {
+	nodeStatus := d.NodeStatus
+	var nodeStatuses []NodeApplyStatus
+	err := json.Unmarshal([]byte(nodeStatus), &nodeStatuses)
+	if err != nil {
+		return nil, err
+	}
+	return nodeStatuses, nil
+}
+
+func (d *DeployApplyExt) SetNodeStatus(s []NodeApplyStatus) (bool, error) {
+	if len(s) <= 0 {
+		return false, nil
+	}
+	nodeStatusesStr, err := json.Marshal(s)
+	if err != nil {
+		return false, err
+	}
+
+	d.NodeStatus = string(nodeStatusesStr)
+	return true, nil
 }
 
 func (d *DeployApply) GetApprovalMsg(approval string) string {
@@ -98,6 +135,14 @@ func (d *DeployApply) GetImageName() string {
 	idx := strings.Index(a, "/")
 	appImagePath := a[idx+1:]
 	return appImagePath
+}
+
+func (d *DeployApply) GetVersion() string {
+	images := strings.Split(d.ImageVersion, ":")
+	if len(images) <= 1 {
+		return ""
+	}
+	return images[1]
 }
 
 func (d *DeployApply) IsApply() bool {

@@ -1,0 +1,38 @@
+package dockerproxy
+
+import (
+	"devops/src/dao/nodedao"
+	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/api/types/container"
+	"io"
+)
+
+type Operator interface {
+	Start(id string) (bool, error)
+	Stop(id string) (bool, error)
+	Remove(id string) (bool, error)
+	GetLogs(id string) (string, error)
+	Restart(id string) (bool, error)
+	List(name string) ([]types.Container, error)
+	PullImage(imageUrl string) (io.ReadCloser, error)
+	Create(config *container.Config, hostConfig *container.HostConfig, containerName string) (*container.CreateResponse, error)
+	Inspect(id string) (*types.ContainerJSON, error)
+}
+
+func CreateOperator(url string) Operator {
+	var operator Operator
+	operator = &DockerOperator{
+		url: url,
+	}
+
+	return operator
+}
+
+func CreateOperatorByNodeId(nodeId uint) (Operator, error) {
+	node, err := nodedao.FetchNode(nodeId)
+	if err != nil {
+		return nil, err
+	}
+
+	return CreateOperator(node.Url), nil
+}

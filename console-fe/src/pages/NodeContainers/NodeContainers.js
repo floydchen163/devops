@@ -16,6 +16,7 @@ import PropTypes from 'prop-types';
 
 import ContainerLogDialog from '../ContainerLogDialog';
 import NodeDeployDialog from '../NodeDeployDialog';
+import CodeMirrorDialog from '../CodeMirrorDialog';
 import './NodeContainers.scss';
 
 const FormItem = Form.Item;
@@ -44,6 +45,7 @@ class NodeContainers extends React.Component {
         };
         this.logDialog = React.createRef();
         this.deployDialog = React.createRef();
+        this.codeDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -57,6 +59,14 @@ class NodeContainers extends React.Component {
         if (this.timer != null) {
             clearInterval(this.timer);
         }
+    }
+
+    inspectContainer = (record) => {
+        let app = {};
+        let id = record.containerId;
+        app.url = 'ops/container/inspect?id=' + id;
+        app.mode = 'text/json';
+        this.codeDialog.current.getInstance().show(app);
     }
 
     queryContainers = () => {
@@ -328,6 +338,7 @@ class NodeContainers extends React.Component {
             containerRemoveCmd,
             containerStartCmd,
             containerLogLabel,
+            containerInspectLabel,
             containerRestartCmd,
             containerNamePlaceholder,
             query,
@@ -453,6 +464,11 @@ class NodeContainers extends React.Component {
                                       let locked = record.recordLock;
                                       // 运行 重启
                                       if (status == 3 || status == 2) {
+                                          eles.push(
+                                              <a key={key + '-view'} onClick={() => this.inspectContainer(record)} style={{ marginRight: 5 }}>
+                                                  {containerInspectLabel}
+                                              </a>
+                                          );
                                           if (locked) {
                                               eles.push(
                                                   <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
@@ -497,6 +513,11 @@ class NodeContainers extends React.Component {
                                               );
                                           }
                                       } else if (status == 1 || status == 5 || status == 6) {
+                                          eles.push(
+                                              <a key={key + '-view'} onClick={() => this.inspectContainer(record)} style={{ marginRight: 5 }}>
+                                                  {containerInspectLabel}
+                                              </a>
+                                          );
                                           eles.push(
                                               <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
                                                   {containerLogLabel}
@@ -564,6 +585,7 @@ class NodeContainers extends React.Component {
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
                 />
+                <CodeMirrorDialog ref={this.codeDialog} />
             </div>
         );
     }

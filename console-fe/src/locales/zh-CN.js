@@ -100,6 +100,7 @@ const I18N_CONF = {
     restartContentPrompt: '您确认重启',
     containerNamePlaceholder: '请输入容器名称',
     create: '创建',
+    containerInspectLabel: '查看',
   },
   NodeDialog: {
     createNode: '添加节点',
@@ -374,6 +375,9 @@ const I18N_CONF = {
   },
   YmlEditDialog: {
     ymlEditLabel: '发布Yml设置',
+  },
+  CodeMirrorDialog: {
+    codeMirrorLabel: '查看配置',
   },
 };
 

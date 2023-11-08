@@ -172,4 +172,14 @@ CREATE TABLE IF NOT EXISTS `app_template` (
     `gmt_create` DATETIME NULL,
     `gmt_modified` DATETIME NULL,
     PRIMARY KEY (`id`),
-    INDEX `idx_app_id` (`app_id`)) ENGINE = InnoDB;
+    INDEX `idx_app_id` (`app_id`)
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `apply_deploy_ext` (
+    `id` BIGINT(20) NOT NULL,
+    `node_status` TEXT NOT NULL COMMENT '节点发布状态，json',
+    `logs` MEDIUMTEXT NULL COMMENT '发布日志',
+    `gmt_create` DATETIME NULL,
+    `gmt_modified` DATETIME NULL,
+    PRIMARY KEY (`id`)
+) ENGINE = InnoDB;

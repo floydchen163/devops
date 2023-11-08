@@ -8,14 +8,13 @@ import (
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
 	"devops/src/service/appservice"
+	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/service/nacosservice"
 	"encoding/json"
 	"fmt"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/filters"
 	"github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/stdcopy"
 	"github.com/docker/go-connections/nat"
 	"go.uber.org/zap/buffer"
 	"io"
@@ -260,14 +259,9 @@ func SyncContainerList(id uint) (bool, error) {
 	}
 
 	url := dbNode.Url
-	httpClient := common.GetHttpClientInstance()
-	cli, err := client.NewClient(url, common.DockerApiVersion, httpClient, map[string]string{})
-	defer cli.Close()
-	ctx := context.Background()
-	options := types.ContainerListOptions{
-		All: true,
-	}
-	containers, err := cli.ContainerList(ctx, options)
+	operator := dockerproxy.CreateOperator(url)
+
+	containers, err := operator.List("")
 	if err != nil {
 		return false, err
 	}
@@ -426,17 +420,9 @@ func StartContainer(id string) (bool, error) {
 		return false, err
 	}
 
-	httpClient := common.GetHttpClientInstance()
-	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
-	defer cli.Close()
-	ctx := context.Background()
+	operator := dockerproxy.CreateOperator(node.Url)
 
-	err = cli.ContainerStart(ctx, id, types.ContainerStartOptions{})
-	if err != nil {
-		return false, err
-	}
-
-	return true, nil
+	return operator.Start(id)
 }
 
 func StopContainer(id string) (bool, error) {
@@ -468,19 +454,9 @@ func StopContainer(id string) (bool, error) {
 
 	// 优雅下线等待时间
 	go func() {
-		httpClient := common.GetHttpClientInstance()
-		cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
-		if err != nil {
-			log.Error(fmt.Sprintf("create client:[%s] cause error:%v", id, err))
-			return
-		}
-		defer cli.Close()
-		ctx := context.Background()
-		timeout := 60
-		err = cli.ContainerStop(ctx, id, container.StopOptions{
-			Timeout: &timeout,
-		})
+		operator := dockerproxy.CreateOperator(node.Url)
 
+		_, err = operator.Stop(id)
 		if err != nil {
 			log.Error(fmt.Sprintf("stop container:[%s] cause error:%v", id, err))
 		}
@@ -505,17 +481,8 @@ func GetContainerLog(id string) (string, error) {
 		return "", err
 	}
 
-	httpClient := common.GetHttpClientInstance()
-	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
-	defer cli.Close()
-	ctx := context.Background()
-	reader, err := cli.ContainerLogs(ctx, id, types.ContainerLogsOptions{ShowStdout: true, Tail: "1000"})
-
-	var writer io.Writer = new(buffer.Buffer)
-	stdcopy.StdCopy(writer, writer, reader)
-
-	buff, _ := writer.(*buffer.Buffer)
-	return buff.String(), nil
+	operator := dockerproxy.CreateOperator(node.Url)
+	return operator.GetLogs(id)
 }
 
 func RemoveContainer(id string) (bool, error) {
@@ -533,12 +500,8 @@ func RemoveContainer(id string) (bool, error) {
 		return false, err
 	}
 
-	httpClient := common.GetHttpClientInstance()
-	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
-	defer cli.Close()
-	ctx := context.Background()
-
-	err = cli.ContainerRemove(ctx, id, types.ContainerRemoveOptions{})
+	operator := dockerproxy.CreateOperator(node.Url)
+	_, err = operator.Remove(id)
 	if err != nil {
 		return false, err
 	}
@@ -578,18 +541,10 @@ func RestartContainer(id string) (bool, error) {
 	}
 
 	go func() {
-		httpClient := common.GetHttpClientInstance()
-		cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
-		if err != nil {
-			log.Error(fmt.Sprintf("create client:[%s] cause error:%v", id, err))
-		}
-		defer cli.Close()
-		ctx := context.Background()
-		timeout := 60
-		err = cli.ContainerRestart(ctx, id, container.StopOptions{
-			Timeout: &timeout,
-		})
 
+		operator := dockerproxy.CreateOperator(node.Url)
+
+		_, err = operator.Restart(id)
 		if err != nil {
 			log.Error(fmt.Sprintf("restart container:[%s] cause error:%v", id, err))
 		}
@@ -611,13 +566,12 @@ func RestartContainer(id string) (bool, error) {
 }
 
 // docker发布
-func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
-	ch := make(chan string, 5000)
+func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool {
 	defer close(ch)
 	node, err := nodedao.FetchNode(nodeId)
 	if err != nil {
 		ch <- fmt.Sprintf("%s 获取节点[%s]信息出现错误:%v", time.Now().Format(common.DefaultMillTimeFormat), nodeId, err)
-		return false, ch
+		return false
 	}
 
 	nodeLog := NodeLog{
@@ -626,32 +580,25 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("获取应用[%s]出现错误%v", appId, err))
-		return false, ch
+		return false
 	}
 	appTemplate, err := appservice.GetAppTemplateVO(appId)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("获取应用[%s]出现错误%v", appId, err))
-		return false, ch
+		return false
 	}
 
 	appName := appTemplate.AppName
 	ch <- nodeLog.getLog(fmt.Sprintf("开始部署容器[%s]", appName))
-	httpClient := common.GetHttpClientInstance()
-	cli, err := client.NewClient(node.Url, common.DockerApiVersion, httpClient, map[string]string{})
-	if err != nil {
-		ch <- nodeLog.getLog(fmt.Sprintf("创建docker client[%s]出现错误:%v", appTemplate.AppName, err))
-		return false, ch
-	}
-	defer cli.Close()
-	ctx := context.Background()
 	harborAddress := common.GetWebConfigInstance().GetHarborAddress()
 	imageUrl := fmt.Sprintf("%s/%s:%s", harborAddress, appTemplate.Image, version)
 
 	ch <- nodeLog.getLog(fmt.Sprintf("拉取应用镜像[%s]...", imageUrl))
-	reader, err := cli.ImagePull(ctx, imageUrl, types.ImagePullOptions{})
+	operator := dockerproxy.CreateOperator(node.Url)
+	reader, err := operator.PullImage(imageUrl)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("拉取镜像[%s]信息出现错误:%v", imageUrl, err))
-		return false, ch
+		return false
 	}
 
 	defer reader.Close()
@@ -674,17 +621,10 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("进行应用[%s]查询...", appName))
-	listOption := types.ContainerListOptions{
-		All: true,
-		Filters: filters.NewArgs(filters.KeyValuePair{
-			Key:   "name",
-			Value: appTemplate.AppName,
-		}),
-	}
-	cn, err := cli.ContainerList(ctx, listOption)
+	cn, err := operator.List(appTemplate.AppName)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("检查容器[%s]出现错误%v", appName, err))
-		return false, ch
+		return false
 	}
 
 	// 容器存在
@@ -710,17 +650,17 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 			}
 
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行停止操作...", appName, cn[0].Image))
-			err = cli.ContainerStop(ctx, cid, container.StopOptions{})
+			_, err = operator.Stop(cid)
 			if err != nil {
 				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]停止失败%v...", appName, cn[0].Image, err))
-				return false, ch
+				return false
 			}
 		}
 
-		err = cli.ContainerRemove(ctx, cid, types.ContainerRemoveOptions{})
+		_, err = operator.Remove(cid)
 		if err != nil {
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]去除容器失败%v...", appName, err))
-			return false, ch
+			return false
 		}
 	} else {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]不存在, 容器删除跳过...", appTemplate.AppName))
@@ -775,7 +715,7 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 		hostConfig.Binds = binds
 	}
 
-	// healthservice
+	// health
 	hvo := appTemplate.HealthConfig
 	if hvo != nil {
 		health := container.HealthConfig{
@@ -807,21 +747,21 @@ func Deploy(nodeId, appId uint, version string, seq int) (bool, <-chan string) {
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]创建...", appName))
-	w, err := cli.ContainerCreate(ctx, &config, &hostConfig, nil, nil, appName)
+	w, err := operator.Create(&config, &hostConfig, appName)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]创建失败%v", appName, err))
-		return false, ch
+		return false
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]启动...", appName))
-	err = cli.ContainerStart(ctx, w.ID, types.ContainerStartOptions{})
+	_, err = operator.Start(w.ID)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动失败%v", appName, err))
-		return false, ch
+		return false
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动成功", appName))
-	return true, ch
+	return true
 }
 
 func replaceParams(s, ip, seq string) string {
@@ -902,4 +842,43 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 
 	paginate.SetList(nodeVOList)
 	return paginate, nil
+}
+
+func InspectContainer(id string) (string, error) {
+	containerInfo, err := containerdao.FetchContainer(id)
+	if err != nil {
+		return "", err
+	}
+
+	if (*containerInfo == containerdao.Container{}) {
+		return "", common.OpsError("当前容器不存在，请刷新！")
+	}
+
+	nodeId := containerInfo.NodeId
+	node, err := nodedao.FetchNode(nodeId)
+	if err != nil {
+		return "", err
+	}
+
+	operator := dockerproxy.CreateOperator(node.Url)
+	jsonObj, err := operator.Inspect(id)
+	if err != nil {
+		return "", err
+	}
+
+	var buff buffer.Buffer
+	err = PrettyEncode(jsonObj, &buff)
+	if err != nil {
+		return "", err
+	}
+	return buff.String(), nil
+}
+
+func PrettyEncode(data interface{}, out io.Writer) error {
+	enc := json.NewEncoder(out)
+	enc.SetIndent("", " ")
+	if err := enc.Encode(data); err != nil {
+		return err
+	}
+	return nil
 }
