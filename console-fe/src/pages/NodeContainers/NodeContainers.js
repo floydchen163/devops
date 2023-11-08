@@ -14,7 +14,7 @@ import {
 } from '@alifd/next';
 import PropTypes from 'prop-types';
 
-import ContainerLogDialog from '../ContainerLogDialog';
+import LogDialog from '../LogDialog';
 import NodeDeployDialog from '../NodeDeployDialog';
 import CodeMirrorDialog from '../CodeMirrorDialog';
 import './NodeContainers.scss';
@@ -306,10 +306,12 @@ class NodeContainers extends React.Component {
     }
 
     logContainer = (record) => {
-        let containerInfo = {};
-        containerInfo.id = record.containerId;
-        containerInfo.name = record.containerName;
-        this.logDialog.current.getInstance().show(containerInfo);
+        let info = {};
+        let id = record.containerId;
+        let url = 'ops/container/logs?id=' + id;
+        info.url = url;
+        info.name = record.containerName;
+        this.logDialog.current.getInstance().show(info);
     }
 
     openDeployDialog = () => {
@@ -575,7 +577,7 @@ class NodeContainers extends React.Component {
                         </Col>
                     </Row>
                 </Loading>
-                <ContainerLogDialog
+                <LogDialog
                   ref={this.logDialog}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}

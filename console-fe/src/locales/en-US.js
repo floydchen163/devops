@@ -42,6 +42,7 @@ const I18N_CONF = {
     serviceLine: 'Service Line Setting',
     appList: 'App Manager',
     ruleList: 'Deploy Forbidden Manager',
+    userAppList: 'App List',
   },
   NodeList: {
     nodeManager: 'Node Manager',
@@ -295,6 +296,19 @@ const I18N_CONF = {
     deleteConfirm: 'You Confirm Delete This App',
     create: 'Create',
     editTemplate: 'Template',
+  },
+  UserAppList: {
+    appManager: 'App List',
+    appNameLabel: 'App Name',
+    appNamePlaceholder: 'Please Input App Name',
+    query: 'Search',
+    pubNoData: 'No Data',
+    columnAppName: 'App Name',
+    columnServiceLineName: 'Service Line',
+    columnServiceName: 'Service Name',
+    columnCreateTime: 'Create Time',
+    columnModifiedTime: 'Modified Time',
+    operation: 'Operation',
   },
   EditAppDialog: {
     modifyApp: 'Modify App',

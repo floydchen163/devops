@@ -589,7 +589,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 
 	appName := appTemplate.AppName
-	ch <- nodeLog.getLog(fmt.Sprintf("开始部署容器[%s]", appName))
+	ch <- nodeLog.getLog(fmt.Sprintf("-----------开始部署容器[%s]----------", appName))
 	harborAddress := common.GetWebConfigInstance().GetHarborAddress()
 	imageUrl := fmt.Sprintf("%s/%s:%s", harborAddress, appTemplate.Image, version)
 

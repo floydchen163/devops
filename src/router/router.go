@@ -47,7 +47,7 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.POST(common.UserAddPath, user.AddUser)
 	adminAuthorized.POST(common.UserUpdatePath, user.ModifyUser)
 	adminAuthorized.GET(common.UserDeletePath, user.DelUser)
-	adminAuthorized.POST(common.UserSearchPath, app.SearchApp)
+	adminAuthorized.POST(common.AppSearchPath, app.SearchApp)
 	adminAuthorized.POST(common.AppUpdatePath, app.Modify)
 	adminAuthorized.GET(common.AppDeletePath, app.Delete)
 	adminAuthorized.POST(common.AppAddPath, app.Add)
@@ -90,4 +90,7 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.GET(common.UserDeployClosePath, deploy.CloseDeploy)
 	baseAuthorized.GET(common.UserDeployPath, deploy.Deploy)
 	baseAuthorized.GET(common.ContainerLogPath, deploy.GetLogs)
+	baseAuthorized.GET(common.DeployLogPath, deploy.GetDeployLog)
+	baseAuthorized.POST(common.UserSearchPath, app.UserSearchApp)
+
 }

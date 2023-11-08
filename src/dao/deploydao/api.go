@@ -50,10 +50,6 @@ func LoadDeployApplyExtById(id uint) (*DeployApplyExt, error) {
 		return nil, err
 	}
 
-	if deployApplyExt == (DeployApplyExt{}) {
-		return nil, common.OpsError("记录不存在，请确认")
-	}
-
 	return &deployApplyExt, nil
 }
 
@@ -168,6 +164,16 @@ func SearchUserDeploys(ext userroledao.UserRoleExt, appName string, statusList [
 		serviceLineUserMap, err := userlinedao.GetUserServiceLines(inputUserIds)
 		if err != nil {
 			return nil, err
+		}
+		// 未设置业务线，无记录显示
+		if len(serviceLineUserMap) <= 0 {
+			paginate := common.Paginate{
+				PageNum:  pageNo,
+				Total:    0,
+				PageSize: pageSize,
+			}
+			paginate.SetList([]DeployApply{})
+			return &paginate, nil
 		}
 		serviceLineIds, exists := serviceLineUserMap[inputUserId]
 		if exists {

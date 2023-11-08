@@ -121,3 +121,32 @@ func FetchAllNodes() ([]Node, error) {
 
 	return nodeList, nil
 }
+
+func FetchNodesByIds(ids []uint) ([]Node, error) {
+	db := commondao.GetPool()
+	tab := db.Table(NodeTable)
+	var nodeList []Node
+	err := tab.Where("id in ?", ids).Find(&nodeList).Error
+	if err != nil {
+		log.Error(fmt.Sprintf("fetch all node cause error:%v", err))
+		return nil, err
+	}
+
+	return nodeList, nil
+}
+
+func FetchNodeMapByIds(ids []uint) (map[uint]Node, error) {
+	nodes, err := FetchNodesByIds(ids)
+	if err != nil {
+		return nil, err
+	}
+
+	r := make(map[uint]Node, 0)
+	if len(nodes) <= 0 {
+		return r, nil
+	}
+	for i, n := range nodes {
+		r[n.Id] = nodes[i]
+	}
+	return r, nil
+}

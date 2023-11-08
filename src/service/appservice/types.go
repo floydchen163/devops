@@ -99,11 +99,12 @@ func (at *AppTemplateVO) IsHost() bool {
 }
 
 type AppVO struct {
-	Id              uint   `json:"id"`
-	AppName         string `json:"appName"`
-	ServiceLineName string `json:"serviceLineName"`
-	ServiceLineId   uint   `json:"serviceLineId"`
-	ServiceName     string `json:"serviceName"`
-	GmtCreate       string `json:"gmtCreate"`
-	GmtModified     string `json:"gmtModified"`
+	Id              uint     `json:"id"`
+	AppName         string   `json:"appName"`
+	ServiceLineName string   `json:"serviceLineName"`
+	ServiceLineId   uint     `json:"serviceLineId"`
+	ServiceName     string   `json:"serviceName"`
+	Ips             []string `json:"ips,omitempty"`
+	GmtCreate       string   `json:"gmtCreate"`
+	GmtModified     string   `json:"gmtModified"`
 }

@@ -17,6 +17,7 @@ import {
 } from '@alifd/next';
 import MyApplyDeployDialog from '../MyApplyDeployDialog';
 import ViewDeployDialog from '../ViewDeployDialog';
+import LogDialog from '../LogDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -45,6 +46,7 @@ class DeployList extends React.Component {
         this.field = new Field(this);
         this.applyDeployDialog = React.createRef();
         this.viewDialog = React.createRef();
+        this.viewLogDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -154,6 +156,7 @@ class DeployList extends React.Component {
                             });
                             return;
                         }
+
                         location.href = '#/deployDetail/' + resources + '/' + record.appName;
                     },
 
@@ -167,6 +170,14 @@ class DeployList extends React.Component {
             }
         });
 
+    }
+
+    viewLog = (record) => {
+        let info = {};
+        let url = 'ops/deploy/log?id=' + record.id;
+        info.url = url;
+        info.name = '发布日志';
+        this.viewLogDialog.current.getInstance().show(info);
     }
 
     viewRecord = record => {
@@ -216,6 +227,7 @@ class DeployList extends React.Component {
             columnApplyName,
             columnApprovalName,
             create,
+            viewLogLabel,
         } = locale;
 
         const { appNameInput, statusInput } = this.state;
@@ -346,6 +358,11 @@ class DeployList extends React.Component {
                                               {viewLabel}
                                           </a>
                                       );
+                                      ops.push(
+                                          <a onClick={() => this.viewLog(record)} style={{ marginRight: 5 }} key={record.id + '-log'}>
+                                              {viewLogLabel}
+                                          </a>
+                                      );
                                       if (status == 1) {
                                           ops.push(
                                               <span style={{ marginRight: 5 }} key={record.id + '-deploy'}>
@@ -421,6 +438,7 @@ class DeployList extends React.Component {
                   queryDeployList={() => this.setState({ currentPage: 1 }, () => this.queryDeployList())}
                 />
                 <ViewDeployDialog ref={this.viewDialog} />
+                <LogDialog ref={this.viewLogDialog} />
             </div>
         );
     }

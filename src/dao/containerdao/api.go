@@ -148,3 +148,16 @@ func FetchContainers(id uint, containerName string) ([]Container, error) {
 
 	return containers, nil
 }
+
+func FetchContainersByNames(names []string) ([]Container, error) {
+	db := commondao.GetPool()
+	tab := db.Table(ContainerTable)
+	whereClause := gorm.Expr("container_name in ?", names)
+	tab.Clauses(whereClause)
+	var containers []Container
+	err := tab.Find(&containers).Error
+	if err != nil {
+		return nil, err
+	}
+	return containers, nil
+}

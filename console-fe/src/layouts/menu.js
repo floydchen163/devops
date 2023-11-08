@@ -44,6 +44,10 @@ export default function(model) {
       url: '/welcomePage',
     },
     {
+      key: 'userAppList',
+      url: '/userAppList',
+    },
+    {
       key: 'deployments',
       url: '/deployments',
     },

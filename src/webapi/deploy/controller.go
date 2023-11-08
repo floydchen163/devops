@@ -489,13 +489,13 @@ func Deploy(c *gin.Context) {
 	sort.Slice(pairs, func(i, j int) bool { return pairs[i].Value > pairs[j].Value })
 	version := pairs[0].Key
 
-	currentImageVersion := fmt.Sprintf("%s:%s", containers[0].ContainerImage, version)
-	fromImageVersion := applyInfo.FromImageVersion
+	//currentImageVersion := fmt.Sprintf("%s:%s", containers[0].ContainerImage, version)
+	//fromImageVersion := applyInfo.FromImageVersion
 
-	if fromImageVersion != currentImageVersion {
-		c.JSON(http.StatusOK, common.DefaultFail("当前版本已发布，请手动关闭发布单！"))
-		return
-	}
+	//if fromImageVersion != currentImageVersion {
+	//	c.JSON(http.StatusOK, common.DefaultFail("当前版本已发布，请手动关闭发布单！"))
+	//	return
+	//}
 
 	imageName := applyInfo.GetImageName()
 	appTags, err := tagservice.GetAppTags(imageName)
@@ -534,27 +534,6 @@ func Deploy(c *gin.Context) {
 		deployservice.DockerDeployApp(applyInfo)
 	}()
 
-	//replicas := applyInfo.Replicas
-	//callback := func(num int) {
-	//	app, err := appdao.GetAppByName(appName)
-	//	if err != nil {
-	//		log.Error("fetch data cause error:" + err.Error())
-	//		return
-	//	}
-	//	serviceName := app.GetServiceName()
-	//	if serviceName != "" {
-	//		healthservice.DelayAlarm(serviceName, num)
-	//	} else {
-	//		log.Info("serviceName is empty for:" + appName)
-	//	}
-	//}
-	//
-	//resource, err = deployservice.DeployApp(applyInfo.Resources, appName, imageVersion, replicas, callback)
-	//if err != nil {
-	//	c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-	//	return
-	//}
-
 	now := time.Now()
 	newDeployInfo := deploydao.DeployApply{
 		Id:          applyInfo.Id,
@@ -576,13 +555,31 @@ type Pair struct {
 	Value int
 }
 
-//func getVersion(imageVersion string) string {
-//	images := strings.Split(imageVersion, ":")
-//	if len(images) <= 1 {
-//		return ""
-//	}
-//	return images[1]
-//}
+func GetDeployLog(c *gin.Context) {
+	val, exists := c.GetQuery("id")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	ext, err := deployservice.LoadExtById(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	content := ""
+	if *ext != (deploydao.DeployApplyExt{}) {
+		content = ext.Logs
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(content))
+}
 
 func GetLogs(c *gin.Context) {
 	podName, exists := c.GetQuery("podName")

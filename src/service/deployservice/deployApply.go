@@ -222,6 +222,10 @@ func LoadById(id uint64) (*deploydao.DeployApply, error) {
 	return deploydao.LoadById(id)
 }
 
+func LoadExtById(id uint64) (*deploydao.DeployApplyExt, error) {
+	return deploydao.LoadDeployApplyExtById(uint(id))
+}
+
 func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	id := da.Id
 	ext, err := deploydao.LoadDeployApplyExtById(id)
@@ -243,7 +247,7 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	for i, s := range nodeApplyStatuses {
 		nodeId := s.NodeId
 		status := s.Status
-		if status != 0 {
+		if status == 1 {
 			continue
 		}
 		ch := make(chan string, 5000)

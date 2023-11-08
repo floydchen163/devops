@@ -3,7 +3,9 @@ package appservice
 import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/containerdao"
 	"devops/src/dao/linedao"
+	"devops/src/dao/nodedao"
 	"devops/src/logger"
 	"fmt"
 )
@@ -164,19 +166,27 @@ var (
 //	return nil
 // }
 
-func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) {
-	paginate, err := appdao.SearchApps(appName, pageNo, pageSize)
+func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.Paginate, error) {
+	paginate, err := appdao.SearchApps(appName, lineIds, pageNo, pageSize)
 	if err != nil {
 		return nil, err
 	}
 
 	ap := paginate.List
 	appList := ap.([]appdao.App)
+	if len(appList) <= 0 {
+		paginate.SetList([]AppVO{})
+		return paginate, nil
+	}
+
 	serviceLineIds := make([]uint, 0)
+	var appNames []string
 	for _, app := range appList {
 		if app.ServiceLineId > 0 {
 			serviceLineIds = append(serviceLineIds, app.ServiceLineId)
 		}
+
+		appNames = append(appNames, app.AppName)
 	}
 
 	var serviceLineMap map[uint]linedao.ServiceLine
@@ -184,13 +194,53 @@ func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) 
 		serviceLineMap, _ = linedao.LoadByIds(serviceLineIds)
 	}
 
+	containers, _ := containerdao.FetchContainersByNames(appNames)
+	var nodeIdMap = make(map[uint]byte)
+	var appNodeMap = make(map[string](*[]uint))
+	for _, c := range containers {
+		nodeList, exists := appNodeMap[c.ContainerName]
+		if !exists {
+			a := make([]uint, 0)
+			nodeList = &a
+			appNodeMap[c.ContainerName] = &a
+		}
+		*nodeList = append(*nodeList, c.NodeId)
+		_, exists = nodeIdMap[c.NodeId]
+		if exists {
+			continue
+		}
+		nodeIdMap[c.NodeId] = 0x1
+	}
+
+	var nodeIds []uint
+	for k, _ := range nodeIdMap {
+		nodeIds = append(nodeIds, k)
+	}
+
+	nodeMap, _ := nodedao.FetchNodeMapByIds(nodeIds)
+
 	var appVOList []AppVO
 	for _, app := range appList {
+		n := app.AppName
+		nn, ok := appNodeMap[n]
+		var nodeIps []string
+		if ok {
+			if len(*nn) > 0 {
+				for _, e := range *nn {
+					node, exits := nodeMap[e]
+					if exits {
+						nodeIps = append(nodeIps, node.Ip)
+					}
+				}
+			}
+		}
+
 		vo := AppVO{
 			Id:            app.Id,
 			AppName:       app.AppName,
 			ServiceName:   app.GetServiceName(),
 			ServiceLineId: app.ServiceLineId,
+			Ips:           nodeIps,
 			GmtCreate:     app.GmtCreate.Format(common.DefaultTimeFormat),
 			GmtModified:   app.GmtModified.Format(common.DefaultTimeFormat),
 		}

@@ -223,23 +223,6 @@ class MyApplyDeployDialog extends React.Component {
                 </Form>
                 <Form.Item
                   {...formItemLayout}
-                  label={`${replicasLabel}:`}
-                  required
-                >
-                    <Select value={deployInfo.replicas} style={{ width: 200 }} onChange={replicas => this.fieldValueChange({ replicas })}>
-                        <Select.Option value={'-1'}>不变</Select.Option>
-                        <Select.Option value={'1'}>1</Select.Option>
-                        <Select.Option value={'2'}>2</Select.Option>
-                        <Select.Option value={'3'}>3</Select.Option>
-                        <Select.Option value={'4'}>4</Select.Option>
-                        <Select.Option value={'5'}>5</Select.Option>
-                        <Select.Option value={'6'}>6</Select.Option>
-                        <Select.Option value={'7'}>7</Select.Option>
-                        <Select.Option value={'8'}>8</Select.Option>
-                    </Select>
-                </Form.Item>
-                <Form.Item
-                  {...formItemLayout}
                   required
                   label={`${deployDescLabel}:`}
                 >

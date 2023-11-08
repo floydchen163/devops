@@ -2,12 +2,12 @@ import React from 'react';
 import { ConfigProvider, Dialog, Form, Input, Message, Icon, Button } from '@alifd/next';
 import { request } from '../../globalLib';
 import PropTypes from 'prop-types';
-import './ContainerLogDialog.scss';
+import './LogDialog.scss';
 
 @ConfigProvider.config
-class ContainerLogDialog extends React.Component {
+class LogDialog extends React.Component {
 
-    static displayName = 'ContainerLogDialog';
+    static displayName = 'LogDialog';
     static propTypes = {
         locale: PropTypes.object,
     };
@@ -17,7 +17,7 @@ class ContainerLogDialog extends React.Component {
         this.state = {
             logs: '',
             dialogVisible: false,
-            containerInfo: {},
+            info: {},
             errors: {},
         };
     }
@@ -29,13 +29,10 @@ class ContainerLogDialog extends React.Component {
     }
 
     fetchLogs = () => {
-        const { containerInfo } = this.state;
-        let id = containerInfo.id;
-        const params = [
-            `id=${id}`,
-        ];
+        const { info } = this.state;
+        let url = info.url;
         request({
-            url: `ops/container/logs?${params.join('&')}`,
+            url,
             method: 'GET',
             success: (res) => {
                 if (!res.success) {
@@ -63,11 +60,9 @@ class ContainerLogDialog extends React.Component {
         });
     }
 
-    show(_containerInfo) {
-        let container = _containerInfo;
-        this.setState({
-            containerInfo: container,
-        });
+    show(_info) {
+        let info = _info;
+        this.setState({ info });
         setTimeout(this.fetchLogs, 50);
     }
 
@@ -78,8 +73,8 @@ class ContainerLogDialog extends React.Component {
 
     render() {
         const formItemLayout = this.getFormItemLayout();
-        const { dialogVisible, containerInfo, logs, errors } = this.state;
-        let viewLogTipLabel = containerInfo.name;
+        const { dialogVisible, info, logs, errors } = this.state;
+        let viewLogTipLabel = info.name;
         const helpTip = (
             <span>
             <Icon
@@ -93,7 +88,7 @@ class ContainerLogDialog extends React.Component {
 
         const footer = (
             <div className={'next-dialog-right'}>
-                <Button className={'next-btn next-medium next-btn-help  next-dialog-btn'} onClick={() => this.setState({ containerInfo }, this.fetchLogs())}>刷新日志</Button>
+                <Button className={'next-btn next-medium next-btn-help  next-dialog-btn'} onClick={() => this.setState({ info }, this.fetchLogs())}>刷新日志</Button>
                 <Button className={'next-btn next-medium next-btn-normal  next-dialog-btn'} onClick={() => this.hide()}>取消</Button>
             </div>
         );
@@ -128,4 +123,4 @@ class ContainerLogDialog extends React.Component {
     }
 }
 
-export default ContainerLogDialog;
+export default LogDialog;

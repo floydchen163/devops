@@ -3,6 +3,7 @@ package appdao
 import (
 	"devops/src/common"
 	"devops/src/dao/commondao"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
@@ -180,14 +181,20 @@ func GetAllApp() ([]App, error) {
 	return result, nil
 }
 
-func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) {
-	db := commondao.GetPool().Table(AppTab)
-
+func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.Paginate, error) {
+	db := commondao.GetPool()
+	tab := db.Table(AppTab)
+	whereClause := gorm.Expr("1=1")
 	if appName != "" {
-		db = db.Where("app_name like ?", appName+"%")
+		whereClause = gorm.Expr("? and app_name like ?", whereClause, appName+"%")
 	}
+	if lineIds != nil && len(lineIds) > 0 {
+		whereClause = gorm.Expr("? and service_line_id in ?", whereClause, lineIds)
+	}
+	tab.Clauses(whereClause)
+
 	var count int64
-	err := db.Count(&count).Error
+	err := tab.Count(&count).Error
 	if err != nil {
 		return nil, err
 	}
@@ -198,8 +205,8 @@ func SearchApps(appName string, pageNo, pageSize int) (*common.Paginate, error) 
 	}
 
 	var appList []App
-	db.Order("id desc")
-	err = db.Scopes(commondao.PaginateHandler(&paginate)).Find(&appList).Error
+	tab.Order("id desc")
+	err = tab.Scopes(commondao.PaginateHandler(&paginate)).Find(&appList).Error
 	if err != nil {
 		return nil, err
 	}
