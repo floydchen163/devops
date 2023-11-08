@@ -133,12 +133,7 @@ func SyncAppContainers(appName string) (bool, error) {
 	var wg sync.WaitGroup
 	wg.Add(len(nodes))
 	for _, node := range nodes {
-		if !node.IsOnline() {
-			wg.Done()
-			continue
-		}
 		nodeId := node.Id
-
 		go func() {
 			defer wg.Done()
 			SyncContainerList(nodeId)

@@ -545,9 +545,7 @@ func RestartContainer(id string) (bool, error) {
 	}
 
 	go func() {
-
 		operator := dockerproxy.CreateOperator(node.Url)
-
 		_, err = operator.Restart(id)
 		if err != nil {
 			log.Error(fmt.Sprintf("restart container:[%s] cause error:%v", id, err))

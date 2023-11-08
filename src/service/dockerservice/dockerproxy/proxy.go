@@ -81,6 +81,9 @@ func (d *DockerOperator) GetLogs(id string) (string, error) {
 	ctx := context.Background()
 
 	reader, err := client.ContainerLogs(ctx, id, types.ContainerLogsOptions{ShowStdout: true, Tail: "1000"})
+	if err != nil {
+		return "", err
+	}
 	var writer io.Writer = new(buffer.Buffer)
 	stdcopy.StdCopy(writer, writer, reader)
 	buff, _ := writer.(*buffer.Buffer)

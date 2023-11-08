@@ -134,9 +134,9 @@ CREATE TABLE IF NOT EXISTS `container` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
     `node_id` BIGINT(20) NOT NULL COMMENT '节点ID',
     `container_id` VARCHAR(64) NOT NULL COMMENT '容器id',
-    `container_name` VARCHAR(45) NOT NULL COMMENT '容器名称',
+    `container_name` VARCHAR(128) NOT NULL COMMENT '容器名称',
     `container_image` VARCHAR(256) NOT NULL COMMENT '镜像',
-    `image_version` VARCHAR(20) NULL COMMENT '镜像版本',
+    `image_version` VARCHAR(64) NULL COMMENT '镜像版本',
     `status` TINYINT(1) NOT NULL COMMENT '容器状态',
     `status_info` VARCHAR(128) NULL COMMENT '容器状态文字版本',
     `ports` TEXT NULL COMMENT '端口信息',
@@ -151,7 +151,6 @@ CREATE TABLE IF NOT EXISTS `container` (
     ENGINE = InnoDB
     COMMENT = '容器表';
 alter table container add unique key `uniq_container_id` (`container_id`);
-
 alter table container add column target_status tinyint(1) default 0 comment '期待状态';
 alter table container add column target_status_time DATETIME default null comment '期待状态开始时间';
 
