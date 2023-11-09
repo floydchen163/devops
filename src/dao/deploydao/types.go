@@ -145,6 +145,14 @@ func (d *DeployApply) GetVersion() string {
 	return images[1]
 }
 
+func (d *DeployApply) GetFromVersion() string {
+	images := strings.Split(d.FromImageVersion, ":")
+	if len(images) <= 1 {
+		return ""
+	}
+	return images[1]
+}
+
 func (d *DeployApply) IsApply() bool {
 	return d.Status == common.Apply
 }

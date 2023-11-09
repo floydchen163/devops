@@ -1,10 +1,5 @@
 service:
   port: 8080
-kubesphere:
-  url: http://pre-k8s-apiservice.proxy.com
-  username: pre-project-admin
-  password: 7LvawGGLS93jj08
-  namespace: lyzh
 health:
   url: http://pre-health.proxy.com
 mysql:
@@ -22,3 +17,6 @@ ding:
   tokens:
     - 8594bb0614fee3379aeb3c8c9b628baeb3eff8a6c058b1793a6f62bbcd24f861
     - 6d296bb3284038c0c3e7576851a161f2ed2f72010c8cd0a8ad6e2887b6fc1548
+nacos:
+  address: http://192.168.10.72:8848
+  namespaceId: 84bd767e-76e9-4501-8e60-f2fefdeaab4b

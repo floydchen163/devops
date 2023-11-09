@@ -125,6 +125,10 @@ type DefaultRequestInfo struct {
 	Headers map[string]string
 }
 
+func (r *DefaultRequestInfo) IsRaw() bool {
+	return false
+}
+
 type HttpMethod string
 
 const (
@@ -299,6 +303,10 @@ type RawRequestInfo struct {
 	Method  HttpMethod
 	Headers map[string]string
 	Json    string
+}
+
+func (r *RawRequestInfo) IsRaw() bool {
+	return true
 }
 
 func (r *RawRequestInfo) GetUrl() string {

@@ -29,7 +29,7 @@ class RollbackDialog extends React.Component {
             `appName=${app.appName}`,
         ];
         request({
-            url: `ops/kubephere/getRollbackTags?${params.join('&')}`,
+            url: `ops/app/getRollbackTags?${params.join('&')}`,
             method: 'GET',
             success: (res) => {
                 if (!res.success) {
@@ -74,7 +74,7 @@ class RollbackDialog extends React.Component {
         request({
             method: 'POST',
             dataType: 'json',
-            url: 'ops/kubephere/rollback',
+            url: 'ops/app/rollback',
             data: deployInfo,
             success: (res) => {
                 if (!res.success) {

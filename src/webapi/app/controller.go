@@ -4,16 +4,20 @@ import (
 	"database/sql"
 	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/nodedao"
+	"devops/src/dao/tagdao"
 	"devops/src/dao/userlinedao"
 	"devops/src/logger"
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
+	"devops/src/service/tagservice"
 	"devops/src/webapi/form"
 	"encoding/json"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -474,12 +478,93 @@ func UserSearchApp(c *gin.Context) {
 }
 
 func AppRestart(c *gin.Context) {
-	c.GetQuery("id")
+	appName, exists := c.GetQuery("appName")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入appName"))
+		return
+	}
 
+	containers, err := dockerservice.SearchContainers(nil, appName, false)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if len(containers) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("无容器,请检查！"))
+		return
+	}
+
+	go func() {
+		for _, item := range containers {
+			node, err := nodedao.FetchNode(item.NodeId)
+			if err != nil {
+				log.Error(fmt.Sprintf("fetch node[%d] cause error:%v", item.NodeId, err))
+				return
+			}
+			_, err = dockerservice.SyncRestart(node, item.ContainerId, item.ContainerName)
+			if err != nil {
+				log.Error(fmt.Sprintf("restart container[%s] for node[%s] cause error:%v", item.ContainerName, node.Ip, err))
+				return
+			}
+		}
+	}()
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
 }
 
-func AppRollback(c *gin.Context) {
+func GetAppTags(c *gin.Context) {
+	appName, ok := c.GetQuery("appName")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称"))
+		return
+	}
+	if appName == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称不能为空!"))
+		return
+	}
 
+	app, _ := appdao.GetAppByName(appName)
+	if app == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("应用不存在，请检查!"))
+		return
+	}
+
+	imgVersion := app.ImgVersion.String
+	appInfo := tagservice.FetchAppInfo(app.GetShortImage())
+	if appInfo == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("应用版本获取出错了"))
+		return
+	}
+
+	tags := appInfo.Tags
+	if len(tags) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("应用版本信息为空，请检查"))
+		return
+	}
+
+	sort.SliceStable(tags, func(i, j int) bool {
+		return tags[i].PushTime.Sub(*tags[j].PushTime) > 0
+	})
+
+	newTags := make([]tagdao.AppTag, 0)
+	k := -1
+	for i, e := range tags {
+		if e.Name == imgVersion {
+			k = i
+		}
+
+		if k != -1 && i > k {
+			newTags = append(newTags, tags[i])
+		}
+
+		if len(newTags) >= 5 {
+			break
+		}
+	}
+
+	appInfo.Tags = newTags
+	c.JSON(http.StatusOK, common.SuccessData(appInfo))
 }
 
 func FetchAppContainers(c *gin.Context) {

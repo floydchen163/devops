@@ -39,6 +39,18 @@ func (d *DockerOperator) Start(id string) (bool, error) {
 	return true, nil
 }
 
+func (d *DockerOperator) Info() (*types.Info, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	result, err := client.Info(ctx)
+	return &result, err
+}
+
 func (d *DockerOperator) Stop(id string) (bool, error) {
 	client, err := d.getClient()
 	if err != nil {

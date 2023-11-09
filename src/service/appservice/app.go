@@ -1,6 +1,7 @@
 package appservice
 
 import (
+	"database/sql"
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
@@ -319,4 +320,31 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 
 func HasSeq(appId uint) (bool, error) {
 	return appdao.HasSeq(appId)
+}
+
+func GetAppByName(appName string) (*appdao.App, error) {
+	return appdao.GetAppByName(appName)
+}
+
+func GetAppById(id uint) (*appdao.App, error) {
+	return appdao.GetAppById(id)
+}
+
+// 更新应用最新发布版本
+func UpdateAppImageVersion(appName string, imageVersion string) (bool, error) {
+	app, err := appdao.GetAppByName(appName)
+	if err != nil {
+		return false, err
+	}
+
+	iv := sql.NullString{
+		Valid:  true,
+		String: imageVersion,
+	}
+	updateOjb := &appdao.App{
+		Id:         app.Id,
+		ImgVersion: iv,
+	}
+
+	return appdao.ModifyApp(updateOjb)
 }

@@ -48,10 +48,6 @@ export default function(model) {
       url: '/userAppList',
     },
     {
-      key: 'deployments',
-      url: '/deployments',
-    },
-    {
       key: 'applyDeployList',
       url: '/applyDeployList',
     },

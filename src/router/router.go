@@ -6,7 +6,6 @@ import (
 	"devops/src/webapi/deploy"
 	"devops/src/webapi/docker"
 	"devops/src/webapi/harbor"
-	"devops/src/webapi/kubephere"
 	"devops/src/webapi/metrics"
 	"devops/src/webapi/rule"
 	"devops/src/webapi/server"
@@ -35,16 +34,9 @@ func AddRouter(r *gin.Engine) {
 
 	rpmAuthorized.GET(common.DeployApprovePath, deploy.ApproveDeploy)
 	rpmAuthorized.GET(common.DeployRejectPath, deploy.RejectDeploy)
-	rpmAuthorized.GET(common.ContainerShellPath, kubephere.Exec)
-	rpmAuthorized.PATCH(common.ContainerRestartPath, kubephere.RestartDeploy)
-	rpmAuthorized.POST(common.ContainerScalePath, kubephere.ScaleApp)
-	rpmAuthorized.POST(common.ContainerRollbackPath, kubephere.Rollback)
-	rpmAuthorized.GET(common.RollbackTagPath, kubephere.GetAppTags)
-	rpmAuthorized.DELETE(common.ContainerDeletePath, kubephere.DeletePod)
-	rpmAuthorized.GET(common.DeployYmlInfoPath, kubephere.GetYmlInfo)
-	rpmAuthorized.POST(common.YmlDeployPath, kubephere.YmlDeploy)
+	rpmAuthorized.GET(common.RollbackTagPath, app.GetAppTags)
 	rpmAuthorized.GET(common.AppRestartPath, app.AppRestart)
-	rpmAuthorized.POST(common.AppRollbackPath, app.AppRollback)
+	rpmAuthorized.POST(common.AppRollbackPath, deploy.Rollback)
 
 	adminAuthorized.POST(common.UserAddPath, user.AddUser)
 	adminAuthorized.POST(common.UserUpdatePath, user.ModifyUser)
@@ -85,14 +77,11 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.GET(common.HarborImagePaths, harbor.GetImagePaths)
 	baseAuthorized.GET(common.AppContainerPath, app.FetchAppContainers)
 
-	baseAuthorized.GET(common.DeployResourcesPath, kubephere.GetK8sResources)
-	baseAuthorized.GET(common.DeployPodsPath, kubephere.GetK8sPods)
 	baseAuthorized.POST(common.UserDeployApplyPath, deploy.Apply)
 	baseAuthorized.POST(common.UserDeployListPath, deploy.SearchDeploys)
 	baseAuthorized.POST(common.UserDeploySearchPath, deploy.ApproveSearch)
 	baseAuthorized.GET(common.UserDeployClosePath, deploy.CloseDeploy)
 	baseAuthorized.GET(common.UserDeployPath, deploy.Deploy)
-	baseAuthorized.GET(common.ContainerLogPath, deploy.GetLogs)
 	baseAuthorized.GET(common.DeployLogPath, deploy.GetDeployLog)
 	baseAuthorized.POST(common.UserSearchPath, app.UserSearchApp)
 

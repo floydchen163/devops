@@ -17,6 +17,7 @@ type Operator interface {
 	PullImage(imageUrl string) (io.ReadCloser, error)
 	Create(config *container.Config, hostConfig *container.HostConfig, containerName string) (*container.CreateResponse, error)
 	Inspect(id string) (*types.ContainerJSON, error)
+	Info() (*types.Info, error)
 }
 
 func CreateOperator(url string) Operator {

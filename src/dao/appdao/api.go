@@ -119,12 +119,12 @@ func CountByLine(serviceLineId uint64) (int64, error) {
 	return count, nil
 }
 
-func UpdateApps(apps []App) (bool, error) {
+func UpdateApps(apps []App, selects []string) (bool, error) {
 	db := commondao.GetPool().Table(AppTab)
 
 	err := db.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"image_path", "img_version", "app_status", "gmt_modified", "resources"}),
+		DoUpdates: clause.AssignmentColumns(selects),
 	}).Create(&apps).Error
 
 	if err != nil {

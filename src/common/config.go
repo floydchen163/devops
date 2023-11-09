@@ -8,25 +8,15 @@ import (
 )
 
 type LocalConfig struct {
-	Service    Service    `yaml:"service"`
-	Kubesphere Kubesphere `yaml:"kubesphere"`
-	Health     Health     `yaml:"healthservice"`
-	Ding       Ding       `yaml:"ding"`
-}
-
-type Kubesphere struct {
-	Url       string `yaml:"url"`
-	Username  string `yaml:"username"`
-	Password  string `yaml:"password"`
-	Namespace string `yaml:"namespace"`
+	Service Service `yaml:"service"`
+	Health  Health  `yaml:"health"`
+	Ding    Ding    `yaml:"ding"`
+	Nacos   Nacos   `yaml:"nacos"`
 }
 
 type Nacos struct {
 	Address     string `yaml:"address"`
-	Port        uint64 `yaml:"port,omitempty"`
-	Path        string `yaml:"path"`
 	NamespaceId string `yaml:"namespaceId"`
-	Group       string `yaml:"group"`
 }
 
 type Health struct {
@@ -55,7 +45,7 @@ func GetLocalConfigInstance() *LocalConfig {
 		}
 		err = yaml.Unmarshal(yamlFile, &doc)
 		if err != nil {
-			log.Error("nacosservice info from bootstrap.yml cause error:" + err.Error())
+			log.Error("yaml info from bootstrap.yml cause error:" + err.Error())
 		}
 
 		_, err = yaml.Marshal(doc)

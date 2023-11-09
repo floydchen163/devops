@@ -1,10 +1,5 @@
 package form
 
-type ScaleAppForm struct {
-	AppName  string `json:"appName" validate:"required"`
-	Replicas string `json:"replicas" validate:"required"`
-}
-
 type SearchForm struct {
 	Name     string `json:"name"`
 	PageNum  int    `json:"pageNum"`

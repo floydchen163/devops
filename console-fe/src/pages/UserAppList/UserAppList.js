@@ -7,13 +7,14 @@ import {
     Loading,
     Pagination,
     Grid,
-    Table,
+    Table, Dialog,
 } from '@alifd/next';
 import React from 'react';
 import PropTypes from 'prop-types';
 import { request } from '../../globalLib';
 import './UserAppList.scss';
 import { isJsonString } from '../../utils/nacosutil';
+import RollbackDialog from '../RollbackDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -42,6 +43,7 @@ class UserAppList extends React.Component {
             dataSource: [],
         };
         this.field = new Field(this);
+        this.rollbackDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -88,7 +90,45 @@ class UserAppList extends React.Component {
     }
 
     restartApp = (record) => {
+        let appName = record.appName;
+        const { restartContainerPrompt, restartContentPrompt } = this.props.locale;
+        const params = [
+            `appName=${appName}`,
+        ];
 
+        Dialog.confirm({
+                title: restartContainerPrompt,
+                content: restartContentPrompt + appName,
+                onOk: () => {
+                    request({
+                        method: 'GET',
+                        url: `ops/app/restart?${params.join('&')}`,
+                        success: (res) => {
+                            this.setState({
+                                loading: false,
+                            });
+                            if (!res.success) {
+                                Dialog.error({
+                                    title: '错误提示',
+                                    content: res.msg,
+                                });
+                                return;
+                            }
+
+                            location.href = '#/appContainer/' + appName;
+                        },
+                        error: res => {
+                            this.setState({
+                                loading: false,
+                            });
+                            Dialog.error({
+                                title: '错误提示',
+                                content: res.msg,
+                            });
+                        }
+                    });
+                }
+            });
     }
 
     viewApp = (record) => {
@@ -97,7 +137,9 @@ class UserAppList extends React.Component {
     }
 
     rollback = (record) => {
-
+        let app = {};
+        app.appName = record.appName;
+        this.rollbackDialog.current.getInstance().show(app);
     }
 
     render() {
@@ -262,6 +304,11 @@ class UserAppList extends React.Component {
                         </div>
                     )}
                 </Loading>
+                <RollbackDialog
+                  ref={this.rollbackDialog}
+                  openLoading={() => this.openLoading()}
+                  closeLoading={() => this.closeLoading()}
+                />
             </div>
         );
     }

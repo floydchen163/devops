@@ -38,12 +38,10 @@ import PropTypes from 'prop-types';
 import Welcome from './pages/Welcome/Welcome';
 import WelcomePage from './pages/WelcomePage';
 import UserList from './pages/UserList';
-import Deployments from './pages/Deployments';
 import DeployList from './pages/DeployList';
 import ApproveList from './pages/ApproveList';
 import LineList from './pages/LineList';
 import AppList from './pages/AppList';
-import DeployDetail from './pages/DeployDetail';
 import RuleList from './pages/RuleList';
 import TermDialog from './pages/Terminal';
 import NodeList from './pages/NodeList';
@@ -73,14 +71,12 @@ const MENU = [
   { path: '/nodeList', component: (props) => <NodeList {...props} /> },
   { path: '/welcomePage', component: (props) => <WelcomePage {...props} /> },
   { path: '/userList', component: (props) => <UserList {...props} /> },
-  { path: '/deployments', component: (props) => <Deployments {...props} /> },
   { path: '/applyDeployList', component: (props) => <DeployList {...props} /> },
   { path: '/approveList', component: (props) => <ApproveList {...props} /> },
   { path: '/serviceLine', component: (props) => <LineList {...props} /> },
   { path: '/appList', component: (props) => <AppList {...props} /> },
   { path: '/userAppList', component: (props) => <UserAppList {...props} /> },
   { path: '/RuleList', component: (props) => <RuleList {...props} /> },
-  { path: '/deployDetail/:resources/:appName', component: (props) => <DeployDetail {...props} /> },
   { path: '/node/:id/:nodeName', component: (props) => <NodeContainers {...props} /> },
   { path: '/appContainer/:appName', component: (props) => <AppContainer {...props} /> },
 ];

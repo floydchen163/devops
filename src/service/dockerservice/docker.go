@@ -3,7 +3,9 @@ package dockerservice
 import (
 	"bufio"
 	"context"
+	"database/sql"
 	"devops/src/common"
+	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
@@ -18,6 +20,7 @@ import (
 	"github.com/docker/go-connections/nat"
 	"go.uber.org/zap/buffer"
 	"io"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -119,19 +122,10 @@ func Add(url string) (uint, error) {
 }
 
 func Update(id uint) (bool, error) {
-	dbNode, err := nodedao.FetchNode(id)
-	if *dbNode == (nodedao.Node{}) {
-		return true, nil
-	}
-
-	url := dbNode.Url
 	now := time.Now()
-	var node nodedao.Node
-	httpClient := common.GetHttpClientInstance()
-	cli, err := client.NewClient(url, common.DockerApiVersion, httpClient, map[string]string{})
-	defer cli.Close()
+	operator, err := dockerproxy.CreateOperatorByNodeId(id)
 	if err != nil {
-		node = nodedao.Node{
+		node := nodedao.Node{
 			Id:          id,
 			Status:      -1,
 			GmtModified: &now,
@@ -141,10 +135,9 @@ func Update(id uint) (bool, error) {
 		return false, err
 	}
 
-	ctx := context.Background()
-	info, err := cli.Info(ctx)
+	info, err := operator.Info()
 	if err != nil {
-		node = nodedao.Node{
+		node := nodedao.Node{
 			Id:          id,
 			Status:      -1,
 			GmtModified: &now,
@@ -154,7 +147,7 @@ func Update(id uint) (bool, error) {
 		return false, err
 	}
 
-	node = nodedao.Node{
+	node := nodedao.Node{
 		Id:               id,
 		NodeName:         info.Name,
 		ContainerRunning: info.ContainersRunning,
@@ -188,7 +181,7 @@ func Update(id uint) (bool, error) {
 
 func SyncInfo() {
 	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(time.Minute),
+		Ticker: time.NewTicker(2 * time.Minute),
 		Runner: doSyncApp,
 	}
 	go func() {
@@ -230,7 +223,95 @@ func doSyncApp() error {
 	}
 
 	wg.Wait()
+
+	doUpdateApp()
 	return nil
+}
+
+func doUpdateApp() (bool, error) {
+	paginate, err := appdao.SearchApps("", nil, 1, 1000)
+	if err != nil {
+		return false, err
+	}
+
+	appList := paginate.List.([]appdao.App)
+	if len(appList) <= 0 {
+		return true, nil
+	}
+
+	var appMap = make(map[string]appdao.App)
+	var appNames []string
+	for _, app := range appList {
+		appMap[app.AppName] = app
+		appNames = append(appNames, app.AppName)
+	}
+
+	containers, err := containerdao.FetchContainersByCondition(appNames, nil)
+	if err != nil {
+		return false, err
+	}
+
+	if len(containers) <= 0 {
+		return true, nil
+	}
+
+	var containerMap = make(map[string](*[]containerdao.Container))
+	for i, c := range containers {
+		l, exists := containerMap[c.ContainerName]
+		if !exists {
+			t := make([]containerdao.Container, 0)
+			l = &t
+			containerMap[c.ContainerName] = &t
+		}
+		*l = append(*l, containers[i])
+	}
+
+	var updateObjs []appdao.App
+	for k, v := range containerMap {
+		app, ok := appMap[k]
+		if !ok {
+			continue
+		}
+
+		version := JudgeVersion(*v)
+		imgVersion := sql.NullString{
+			Valid:  true,
+			String: version,
+		}
+
+		app.ImgVersion = imgVersion
+		updateObjs = append(updateObjs, app)
+	}
+
+	return appdao.UpdateApps(updateObjs, []string{"img_version"})
+}
+
+type Pair struct {
+	Key   string
+	Value int
+}
+
+func JudgeVersion(containers []containerdao.Container) string {
+	var versionMap = make(map[string]int)
+	for _, item := range containers {
+		k, exist := versionMap[item.ImageVersion]
+		if !exist {
+			versionMap[item.ImageVersion] = 1
+		} else {
+			versionMap[item.ImageVersion] = k + 1
+		}
+	}
+
+	pairs := make([]Pair, len(versionMap))
+	i := 0
+	for k, v := range versionMap {
+		pairs[i] = Pair{k, v}
+		i++
+	}
+
+	sort.Slice(pairs, func(i, j int) bool { return pairs[i].Value > pairs[j].Value })
+	version := pairs[0].Key
+	return version
 }
 
 func SyncContainerList(id uint) (bool, error) {
@@ -288,7 +369,7 @@ func SyncContainers(nodeInfo *nodedao.Node, nodeContainers []containerdao.Contai
 				c.TargetStatusTime = nil
 			} else {
 				if targetStatusTime != nil {
-					if time.Now().Sub(*targetStatusTime) > 10*time.Minute {
+					if time.Now().Sub(*targetStatusTime) > 5*time.Minute {
 						c.TargetStatus = 0
 						c.TargetStatusTime = nil
 					} else {
@@ -458,9 +539,7 @@ func StopContainer(id string) (bool, error) {
 
 	// 优雅下线等待时间
 	go func() {
-		operator := dockerproxy.CreateOperator(node.Url)
-
-		_, err = operator.Stop(id)
+		_, err := SyncStop(node, containerInfo.ContainerId, containerInfo.ContainerName)
 		if err != nil {
 			log.Error(fmt.Sprintf("stop container:[%s] cause error:%v", id, err))
 		}
@@ -543,14 +622,13 @@ func RestartContainer(id string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-
 	go func() {
-		operator := dockerproxy.CreateOperator(node.Url)
-		_, err = operator.Restart(id)
+		// 下线服务
+		_, err := SyncRestart(node, containerInfo.ContainerId, containerInfo.ContainerName)
 		if err != nil {
-			log.Error(fmt.Sprintf("restart container:[%s] cause error:%v", id, err))
+			log.Error(fmt.Sprintf("restart container cause error:%v", err))
 		}
-
+		now := time.Now()
 		updateObj := containerdao.Container{
 			Id:               containerInfo.Id,
 			TargetStatus:     0,
@@ -560,9 +638,45 @@ func RestartContainer(id string) (bool, error) {
 		}
 		_, err = containerdao.UpdateContainer(updateObj, "target_status", "target_status_time", "status", "gmt_modified")
 		if err != nil {
-			log.Error(fmt.Sprintf("update container:[%s] cause error:%v", id, err))
+			log.Error(fmt.Sprintf("update container info cause error:%v", err))
 		}
 	}()
+
+	return true, nil
+}
+
+func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, error) {
+	app, err := appservice.GetAppByName(containerName)
+	if err == nil {
+		sn := app.ServiceName
+		if sn.Valid && sn.String != "" {
+			nacosservice.DownService(containerName, node.Ip)
+		}
+	}
+
+	operator := dockerproxy.CreateOperator(node.Url)
+	_, err = operator.Restart(containerId)
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
+func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, error) {
+	app, err := appservice.GetAppByName(containerName)
+	if err == nil {
+		sn := app.ServiceName
+		if sn.Valid && sn.String != "" {
+			nacosservice.DownService(containerName, node.Ip)
+		}
+	}
+
+	operator := dockerproxy.CreateOperator(node.Url)
+	_, err = operator.Stop(containerId)
+	if err != nil {
+		return false, err
+	}
 
 	return true, nil
 }

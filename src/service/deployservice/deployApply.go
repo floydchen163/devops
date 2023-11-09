@@ -1,7 +1,6 @@
 package deployservice
 
 import (
-	"database/sql"
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/deploydao"
@@ -9,12 +8,10 @@ import (
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
 	"devops/src/service/dockerservice"
-	"devops/src/service/kubesphere"
 	"devops/src/service/userservice"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/robfig/cron"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -177,10 +174,37 @@ func processApproveStatus() {
 	log.Info("batch cancel approve num:" + strconv.FormatInt(num, 10))
 }
 
-func DeployApp(resources, appName, imageVersion string, replicas int64, callback kubesphere.DeployCallback) (*kubesphere.ResourceInfo, error) {
-	r, err := kubesphere.DeployApp(resources, appName, imageVersion, replicas, callback)
+func LoadById(id uint64) (*deploydao.DeployApply, error) {
+	return deploydao.LoadById(id)
+}
+
+func LoadExtById(id uint64) (*deploydao.DeployApplyExt, error) {
+	return deploydao.LoadDeployApplyExtById(uint(id))
+}
+
+func SaveDeployApply(apply *deploydao.DeployApply) (uint, error) {
+	return deploydao.SaveDeployApply(apply)
+}
+
+func ModifyDeployInfo(apply *deploydao.DeployApply) (bool, error) {
+	return deploydao.ModifyDeployInfo(apply)
+}
+
+func DockerRollback() {
+
+}
+
+func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
+	id := da.Id
+	appName := da.AppName
+	ext, err := deploydao.LoadDeployApplyExtById(id)
 	if err != nil {
-		return nil, err
+		return false, err
+	}
+
+	app, err := appdao.GetAppByName(da.AppName)
+	if err != nil {
+		return false, err
 	}
 
 	appCounter := prometheus.NewCounter(
@@ -197,46 +221,6 @@ func DeployApp(resources, appName, imageVersion string, replicas int64, callback
 		prometheus.MustRegister(prometheusCounter)
 	}
 	prometheusCounter.Inc()
-	if imageVersion == "" {
-		return r, nil
-	}
-
-	app, err := appdao.GetAppByName(appName)
-	chooseVersion := strings.Split(imageVersion, ":")[1]
-	dImageVersion := sql.NullString{
-		String: chooseVersion,
-		Valid:  true,
-	}
-
-	now := time.Now()
-	mApp := appdao.App{
-		Id:          app.Id,
-		ImgVersion:  dImageVersion,
-		GmtModified: &now,
-	}
-	appdao.ModifyApp(&mApp)
-	return r, err
-}
-
-func LoadById(id uint64) (*deploydao.DeployApply, error) {
-	return deploydao.LoadById(id)
-}
-
-func LoadExtById(id uint64) (*deploydao.DeployApplyExt, error) {
-	return deploydao.LoadDeployApplyExtById(uint(id))
-}
-
-func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
-	id := da.Id
-	ext, err := deploydao.LoadDeployApplyExtById(id)
-	if err != nil {
-		return false, err
-	}
-
-	app, err := appdao.GetAppByName(da.AppName)
-	if err != nil {
-		return false, err
-	}
 
 	nodeApplyStatuses, err := ext.GetNodeStatus()
 	if err != nil {
@@ -271,26 +255,31 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 				}
 			}
 		}()
+
 		success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i, ch)
+		ns := -1
+		if success {
+			ns = 1
+		}
+		nodeApplyStatuses[i].Status = ns
+		ext.SetNodeStatus(nodeApplyStatuses)
+		deploydao.UpdateDeployApplyExt(ext, "node_status")
+
 		result = result && success
 		if !result {
-			nodeApplyStatuses[i].Status = -1
-			ext.SetNodeStatus(nodeApplyStatuses)
-			deploydao.UpdateDeployApplyExt(ext, "node_status")
-
-			apply := &deploydao.DeployApply{
-				Id:     id,
-				Status: common.Approve,
-			}
-
-			deploydao.ModifyDeployInfo(apply)
 			break
-		} else {
-			nodeApplyStatuses[i].Status = 1
-			ext.SetNodeStatus(nodeApplyStatuses)
-			deploydao.UpdateDeployApplyExt(ext, "node_status")
 		}
 	}
 
+	applyStatus := common.Approve
+	if result {
+		applyStatus = common.Close
+	}
+	apply := &deploydao.DeployApply{
+		Id:     id,
+		Status: applyStatus,
+	}
+
+	deploydao.ModifyDeployInfo(apply)
 	return result, nil
 }
