@@ -558,7 +558,7 @@ func GetAppTags(c *gin.Context) {
 			newTags = append(newTags, tags[i])
 		}
 
-		if len(newTags) >= 5 {
+		if len(newTags) >= 10 {
 			break
 		}
 	}

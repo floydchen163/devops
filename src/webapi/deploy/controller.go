@@ -679,7 +679,7 @@ func Deploy(c *gin.Context) {
 	}
 
 	if tag.Id < currentTag.Id {
-		c.JSON(http.StatusOK, common.DefaultFail("发布版本比现有版本老，你确认回滚？"))
+		c.JSON(http.StatusOK, common.DefaultFail("发布版本比现有版本老，回滚请到应用回滚页面操作？"))
 		return
 	}
 
