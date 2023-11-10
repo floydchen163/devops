@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS `user` (
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),
   UNIQUE INDEX `unq_user_name` (`user_name`)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `role` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS `role` (
   `gmt_create` DATETIME NOT NULL,
   `gmt_modified` DATETIME NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `user_role` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS `user_role` (
   `gmt_modified` DATETIME NOT NULL,
   `gmt_create` DATETIME NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `app_image_info` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT 'Id',
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS `app_image_info` (
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),
   INDEX `idx_name` (`name`)
-) ENGINE = InnoDB COMMENT = '应用镜像信息';
+) ENGINE = InnoDB COMMENT = '应用镜像信息' default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `apply_deploy` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS `apply_deploy` (
   `gmt_modified` DATETIME NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `idx_app_name_version` (`app_name` ASC, `image_version` ASC)
-) ENGINE = InnoDB COMMENT = '申请发布';
+) ENGINE = InnoDB COMMENT = '申请发布' default charset utf8mb4;
 
 alter table apply_deploy add column `resources` varchar(30) not null default 'deployments';
 
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS `service_line` (
   `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`)
-) ENGINE = InnoDB COMMENT = '业务线';
+) ENGINE = InnoDB COMMENT = '业务线' default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `app` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS `app` (
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),
   INDEX `idx_app_name` (`app_name` ASC)
-) ENGINE = InnoDB COMMENT = '应用';
+) ENGINE = InnoDB COMMENT = '应用' default charset utf8mb4;
 
 alter table app add column `app_status` tinyint(2) not null default 1;
 alter table app add column `resources` varchar(30) not null default 'deployments';
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS `user_service_line` (
   `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`)
-) ENGINE = InnoDB COMMENT = '用户业务线关系表';
+) ENGINE = InnoDB COMMENT = '用户业务线关系表' default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `deploy_forbidden_rule` (
   `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS `deploy_forbidden_rule` (
   `gmt_create` DATETIME NOT NULL,
   `gmt_modified` DATETIME NOT NULL,
   PRIMARY KEY (`id`))
-ENGINE = InnoDB COMMENT = '发布禁止表';
+ENGINE = InnoDB COMMENT = '发布禁止表' default charset utf8mb4;
 
 insert into role(id, role_name, gmt_create, gmt_modified) values (1, 'ADMIN', now(),now());
 insert into role(id, role_name, gmt_create, gmt_modified) values (2, 'RPM', now(),now());
@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS `node` (
     `server_version` VARCHAR(20) NULL COMMENT 'docker版本',
     `gmt_create` DATETIME NULL COMMENT '创建时间',
     `gmt_modified` DATETIME NULL COMMENT '修改时间',
-PRIMARY KEY (`id`)) ENGINE = InnoDB;
+PRIMARY KEY (`id`)) ENGINE = InnoDB default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `container` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -149,7 +149,7 @@ CREATE TABLE IF NOT EXISTS `container` (
     INDEX `idx_node_id` (`node_id`),
     INDEX `idx_container_name` (`container_name`))
     ENGINE = InnoDB
-    COMMENT = '容器表';
+    COMMENT = '容器表' default charset utf8mb4;
 alter table container add unique key `uniq_container_id` (`container_id`);
 alter table container add column target_status tinyint(1) default 0 comment '期待状态';
 alter table container add column target_status_time DATETIME default null comment '期待状态开始时间';
@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS `app_template` (
     `gmt_modified` DATETIME NULL,
     PRIMARY KEY (`id`),
     INDEX `idx_app_id` (`app_id`)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `apply_deploy_ext` (
     `id` BIGINT(20) NOT NULL,
@@ -184,4 +184,4 @@ CREATE TABLE IF NOT EXISTS `apply_deploy_ext` (
     `gmt_create` DATETIME NULL,
     `gmt_modified` DATETIME NULL,
     PRIMARY KEY (`id`)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB default charset utf8mb4;

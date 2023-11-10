@@ -113,7 +113,7 @@ func fetchDockerImages(user, password, host, repository string) []tagdao.AppInfo
 	var appInfos []tagdao.AppInfo
 	err = json.Unmarshal(bytes, &appInfos)
 	if err != nil {
-		log.Error("harbor info parse error:" + err.Error())
+		log.Error(fmt.Sprintf("harbor info %s parse error:%v", string(bytes), err.Error()))
 	}
 
 	t0 := time.Now()
