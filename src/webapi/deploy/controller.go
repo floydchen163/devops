@@ -571,7 +571,7 @@ func Rollback(c *gin.Context) {
 		ImageVersion:     imageVersion,
 		Replicas:         int64(replicas),
 		Description:      deployForm.Description,
-		Status:           common.Approve,
+		Status:           common.Close,
 		ApplyId:          userId,
 		OperatorId:       userId,
 		GmtModified:      &now,

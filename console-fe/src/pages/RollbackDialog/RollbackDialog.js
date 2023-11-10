@@ -83,6 +83,7 @@ class RollbackDialog extends React.Component {
                 }
 
                 this.hide();
+                this.props.callback();
             },
             error: (res) => {
                 this.showError(res);

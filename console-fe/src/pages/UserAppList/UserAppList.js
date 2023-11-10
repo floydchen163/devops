@@ -142,6 +142,10 @@ class UserAppList extends React.Component {
         this.rollbackDialog.current.getInstance().show(app);
     }
 
+    redirectCallback = () => {
+        location.href = '#/applyDeployList';
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -312,6 +316,7 @@ class UserAppList extends React.Component {
                 </Loading>
                 <RollbackDialog
                   ref={this.rollbackDialog}
+                  callback={() => this.redirectCallback()}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
                 />

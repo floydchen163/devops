@@ -653,6 +653,8 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, e
 		if sn.Valid && sn.String != "" {
 			healthservice.DelayAlarm(sn.String, 1)
 			nacosservice.DownService(sn.String, node.Ip)
+			// 优雅下线等待一分钟
+			time.Sleep(time.Minute)
 		}
 	}
 
@@ -672,6 +674,8 @@ func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, erro
 		if sn.Valid && sn.String != "" {
 			healthservice.DelayAlarm(sn.String, 1)
 			nacosservice.DownService(sn.String, node.Ip)
+			// 优雅下线等待一分钟
+			time.Sleep(time.Minute)
 		}
 	}
 
@@ -766,6 +770,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 					ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线失败:%v", serverName, err))
 					// 继续
 				}
+				ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线等待一分钟", serverName))
+				time.Sleep(time.Minute)
 			}
 
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行停止操作...", appName, cn[0].Image))
