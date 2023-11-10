@@ -94,6 +94,7 @@ func fetchDockerImages(user, password, host, repository string) []tagdao.AppInfo
 	params["page_size"] = common.DefaultOnePageSize
 
 	authInfo := common.AuthorizationHeader(user, password)
+	log.Info(fmt.Sprintf("urlPath:%s auth info:%s", urlPath, authInfo))
 	headers := make(map[string]string)
 	headers[common.AUTHORIZATION] = authInfo
 
@@ -113,7 +114,7 @@ func fetchDockerImages(user, password, host, repository string) []tagdao.AppInfo
 	var appInfos []tagdao.AppInfo
 	err = json.Unmarshal(bytes, &appInfos)
 	if err != nil {
-		log.Error(fmt.Sprintf("harbor info %s parse error:%v", string(bytes), err.Error()))
+		log.Error(fmt.Sprintf("harbor info parse error:%v", err.Error()))
 	}
 
 	t0 := time.Now()
