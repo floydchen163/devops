@@ -210,9 +210,15 @@ class UserAppList extends React.Component {
                                   cell={(value, index, record) => {
                                       let status = '停止(0)';
                                       let style = 'bi-circle-fill-gray';
-                                      let ips = (record.ips === undefined) ? [] : record.ips;
-                                      if (ips.length > 0) {
-                                          status = '运行(' + ips.length + ')';
+                                      let hosts = (record.hosts === undefined) ? [] : record.hosts;
+                                      if (hosts.length > 0) {
+                                          let runNum = 0;
+                                          hosts.forEach(e => {
+                                              if (e.status == 3) {
+                                                  runNum = runNum + 1;
+                                              }
+                                          });
+                                          status = '运行(' + runNum + '/' + hosts.length + ')';
                                           style = 'bi-circle-fill';
                                       }
 
@@ -230,10 +236,10 @@ class UserAppList extends React.Component {
                                 <Column
                                   title={machineLabel}
                                   cell={(value, index, record) => {
-                                      let ips = (record.ips === undefined) ? [] : record.ips;
+                                      let hosts = (record.hosts === undefined) ? [] : record.hosts;
                                       let ipEles = [];
-                                      ips.forEach(e => {
-                                          ipEles.push(<div key={e}>{e}</div>);
+                                      hosts.forEach(e => {
+                                          ipEles.push(<div key={e.ip}>{e.ip}</div>);
                                       });
 
                                       return (

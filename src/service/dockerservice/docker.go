@@ -11,6 +11,7 @@ import (
 	"devops/src/logger"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice/dockerproxy"
+	"devops/src/service/healthservice"
 	"devops/src/service/nacosservice"
 	"encoding/json"
 	"fmt"
@@ -650,16 +651,17 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, e
 	if err == nil {
 		sn := app.ServiceName
 		if sn.Valid && sn.String != "" {
-			nacosservice.DownService(containerName, node.Ip)
+			healthservice.DelayAlarm(sn.String, 1)
+			nacosservice.DownService(sn.String, node.Ip)
 		}
 	}
 
 	operator := dockerproxy.CreateOperator(node.Url)
 	_, err = operator.Restart(containerId)
+
 	if err != nil {
 		return false, err
 	}
-
 	return true, nil
 }
 
@@ -668,7 +670,8 @@ func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, erro
 	if err == nil {
 		sn := app.ServiceName
 		if sn.Valid && sn.String != "" {
-			nacosservice.DownService(containerName, node.Ip)
+			healthservice.DelayAlarm(sn.String, 1)
+			nacosservice.DownService(sn.String, node.Ip)
 		}
 	}
 
@@ -877,7 +880,35 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动成功", appName))
-	return true
+	checkUrl := appTemplate.HealthCheckUrl
+	if checkUrl == "" {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查未设置，跳过", appName))
+		return true
+	}
+
+	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]进行外部健康检查%s", appName, checkUrl))
+	now := time.Now()
+
+	url := appTemplate.GetHealthUrl(node.Ip)
+	var result = false
+	for {
+		healthChecker := healthservice.CreateHealthChecker(uint(*appTemplate.HealthCheckType), url)
+		result, err = healthChecker.Check()
+		t := time.Now()
+		if err != nil {
+			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查出现错误%v", appName, err))
+		}
+
+		// 健康检查成功或者超过4分钟
+		if result || t.Sub(now) > 4*time.Minute {
+			break
+		}
+
+		time.Sleep(5 * time.Second)
+	}
+
+	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查%t", appName, result))
+	return result
 }
 
 func replaceParams(s, ip, seq string) string {

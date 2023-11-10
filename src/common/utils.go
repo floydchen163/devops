@@ -116,6 +116,7 @@ type RequestInfo interface {
 	GetHeader() map[string]string
 	IsRaw() bool
 	DoRequest() ([]byte, error)
+	DoRequestWithCode() (int, error)
 }
 
 type DefaultRequestInfo struct {
@@ -203,7 +204,7 @@ func GetHttpClientInstance() *http.Client {
 
 	httpClient = &http.Client{
 		Transport: tr,
-		Timeout:   300 * time.Second,
+		Timeout:   120 * time.Second,
 	}
 	return httpClient
 }
@@ -220,7 +221,7 @@ func (r *DefaultRequestInfo) GetHeader() map[string]string {
 	return r.Headers
 }
 
-func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
+func (r *DefaultRequestInfo) doRequest() (*http.Response, error) {
 	client := GetHttpClientInstance()
 	httpMethod := r.GetMethod()
 	urlPath := r.GetUrl()
@@ -268,6 +269,19 @@ func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
 		}
 	}
 	resp, err := client.Do(req)
+	return resp, err
+}
+
+func (r *DefaultRequestInfo) DoRequestWithCode() (int, error) {
+	resp, err := r.doRequest()
+	if err != nil {
+		return 0, err
+	}
+	return resp.StatusCode, nil
+}
+
+func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
+	resp, err := r.doRequest()
 	if err != nil {
 		return nil, err
 	}
@@ -321,7 +335,7 @@ func (r *RawRequestInfo) GetHeader() map[string]string {
 	return r.Headers
 }
 
-func (r *RawRequestInfo) DoRequest() ([]byte, error) {
+func (r *RawRequestInfo) doRequest() (*http.Response, error) {
 	client := GetHttpClientInstance()
 	httpMethod := r.GetMethod()
 	urlPath := r.GetUrl()
@@ -339,6 +353,20 @@ func (r *RawRequestInfo) DoRequest() ([]byte, error) {
 		}
 	}
 	resp, err := client.Do(req)
+	return resp, err
+}
+
+func (r *RawRequestInfo) DoRequestWithCode() (int, error) {
+	resp, err := r.doRequest()
+	if err != nil {
+		return 0, err
+	}
+
+	return resp.StatusCode, nil
+}
+
+func (r *RawRequestInfo) DoRequest() ([]byte, error) {
+	resp, err := r.doRequest()
 	if err != nil {
 		return nil, err
 	}

@@ -190,10 +190,6 @@ func ModifyDeployInfo(apply *deploydao.DeployApply) (bool, error) {
 	return deploydao.ModifyDeployInfo(apply)
 }
 
-func DockerRollback() {
-
-}
-
 func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	id := da.Id
 	appName := da.AppName

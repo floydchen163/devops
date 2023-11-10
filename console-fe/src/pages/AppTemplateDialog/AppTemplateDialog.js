@@ -345,7 +345,12 @@ class AppTemplateDialog extends React.Component {
             checkIntervalLabel,
             checkRetriesLabel,
             checkStartPeriodLabel,
-            checkTimeoutLabel
+            checkTimeoutLabel,
+            healthCheckAddressLabel,
+            healthCheckPathLabel,
+            healthCheckAddressPlaceholder,
+            healthCheckPathPlaceholder,
+            healthCheckTypeLabel,
         } = locale;
 
         // 镜像路径
@@ -471,6 +476,7 @@ class AppTemplateDialog extends React.Component {
                         <div style={{ marginBottom: '8px' }}>
                             <span style={{ paddingRight: '6px' }}>{checkIntervalLabel}</span>
                             <Select value={interval} style={{ width: 300 }} onChange={interval => this.healthConfigFieldChange({ interval })} >
+                                <Select.Option value={30}>30秒</Select.Option>
                                 <Select.Option value={60}>1分钟</Select.Option>
                                 <Select.Option value={120}>2分钟</Select.Option>
                                 <Select.Option value={180}>3分钟</Select.Option>
@@ -618,6 +624,43 @@ class AppTemplateDialog extends React.Component {
                     </Select>
                 </Form.Item>
                 {portsElement}
+                <Form.Item
+                  required
+                  {...formItemLayout}
+                  label={`${healthCheckAddressLabel}:`}
+                >
+                    <Input
+                      addonTextBefore="http://${ip}:"
+                      size="small"
+                      value={template.healthCheckUrl}
+                      onChange={healthCheckUrl => this.fieldValueChange({ healthCheckUrl })}
+                      placeholder={healthCheckAddressPlaceholder}
+                    />
+                </Form.Item>
+
+                <Form.Item
+                  {...formItemLayout}
+                  required
+                  label={`${healthCheckPathLabel}:`}
+                >
+                    <Input
+                      size="small"
+                      value={template.healthCheckPath}
+                      onChange={healthCheckPath => this.fieldValueChange({ healthCheckPath })}
+                      placeholder={healthCheckPathPlaceholder}
+                    />
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  required
+                  label={`${healthCheckTypeLabel}:`}
+                >
+                    <Select value={template.healthCheckType} style={{ width: 300 }} onChange={healthCheckType => this.fieldValueChange({ healthCheckType })} >
+                        <Select.Option value={1}>UP</Select.Option>
+                        <Select.Option value={2}>200</Select.Option>
+                    </Select>
+                </Form.Item>
+
                 <Form.Item
                   {...formItemLayout}
                   label={`${healthConfigLabel}:`}

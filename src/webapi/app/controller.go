@@ -11,6 +11,7 @@ import (
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
+	"devops/src/service/healthservice"
 	"devops/src/service/tagservice"
 	"devops/src/webapi/form"
 	"encoding/json"
@@ -321,19 +322,22 @@ func EditAppTemplate(c *gin.Context) {
 	now := time.Now()
 	if isAdd {
 		at = &appdao.AppTemplate{
-			AppId:         templateVO.AppId,
-			AppName:       templateVO.AppName,
-			Image:         templateVO.Image,
-			Envs:          templateVO.GetEnvs(),
-			Ports:         templateVO.GetPorts(),
-			Mounts:        templateVO.GetMount(),
-			NetworkMode:   templateVO.NetworkMode,
-			Health:        templateVO.GetHealthConfig(),
-			CloseWait:     *templateVO.StopWait,
-			HasSeq:        hasSeq,
-			RestartPolicy: templateVO.RestartPolicy,
-			GmtModified:   &now,
-			GmtCreate:     &now,
+			AppId:           templateVO.AppId,
+			AppName:         templateVO.AppName,
+			Image:           templateVO.Image,
+			HealthCheckUrl:  templateVO.HealthCheckUrl,
+			HealthCheckType: *templateVO.HealthCheckType,
+			HealthCheckPath: templateVO.HealthCheckPath,
+			Envs:            templateVO.GetEnvs(),
+			Ports:           templateVO.GetPorts(),
+			Mounts:          templateVO.GetMount(),
+			NetworkMode:     templateVO.NetworkMode,
+			Health:          templateVO.GetHealthConfig(),
+			CloseWait:       *templateVO.StopWait,
+			HasSeq:          hasSeq,
+			RestartPolicy:   templateVO.RestartPolicy,
+			GmtModified:     &now,
+			GmtCreate:       &now,
 		}
 
 		_, err = appdao.AddAppTemplate(at)
@@ -343,19 +347,22 @@ func EditAppTemplate(c *gin.Context) {
 		}
 	} else {
 		at = &appdao.AppTemplate{
-			Id:            at.Id,
-			AppId:         templateVO.AppId,
-			AppName:       templateVO.AppName,
-			Image:         templateVO.Image,
-			Envs:          templateVO.GetEnvs(),
-			Ports:         templateVO.GetPorts(),
-			Mounts:        templateVO.GetMount(),
-			NetworkMode:   templateVO.NetworkMode,
-			Health:        templateVO.GetHealthConfig(),
-			CloseWait:     *templateVO.StopWait,
-			RestartPolicy: templateVO.RestartPolicy,
-			HasSeq:        hasSeq,
-			GmtModified:   &now,
+			Id:              at.Id,
+			AppId:           templateVO.AppId,
+			AppName:         templateVO.AppName,
+			Image:           templateVO.Image,
+			HealthCheckUrl:  templateVO.HealthCheckUrl,
+			HealthCheckType: *templateVO.HealthCheckType,
+			HealthCheckPath: templateVO.HealthCheckPath,
+			Envs:            templateVO.GetEnvs(),
+			Ports:           templateVO.GetPorts(),
+			Mounts:          templateVO.GetMount(),
+			NetworkMode:     templateVO.NetworkMode,
+			Health:          templateVO.GetHealthConfig(),
+			CloseWait:       *templateVO.StopWait,
+			RestartPolicy:   templateVO.RestartPolicy,
+			HasSeq:          hasSeq,
+			GmtModified:     &now,
 		}
 
 		_, err = appdao.EditAppTemplate(at,
@@ -364,9 +371,12 @@ func EditAppTemplate(c *gin.Context) {
 			"ports",
 			"mounts",
 			"network_mode",
-			"healthservice",
+			"health",
 			"close_wait",
 			"restart_policy",
+			"health_check_url",
+			"health_check_path",
+			"health_check_type",
 			"has_seq",
 			"gmt_modified")
 		if err != nil {
@@ -484,6 +494,18 @@ func AppRestart(c *gin.Context) {
 		return
 	}
 
+	app, err := appservice.GetAppByName(appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	appTemplate, err := appservice.GetAppTemplateVO(app.Id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
 	containers, err := dockerservice.SearchContainers(nil, appName, false)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -506,6 +528,21 @@ func AppRestart(c *gin.Context) {
 			if err != nil {
 				log.Error(fmt.Sprintf("restart container[%s] for node[%s] cause error:%v", item.ContainerName, node.Ip, err))
 				return
+			}
+
+			url := appTemplate.GetHealthUrl(node.Ip)
+			now := time.Now()
+			for {
+				healthChecker := healthservice.CreateHealthChecker(uint(*appTemplate.HealthCheckType), url)
+				result, _ := healthChecker.Check()
+				t := time.Now()
+
+				// 健康检查成功或者超过4分钟
+				if result || t.Sub(now) > 4*time.Minute {
+					break
+				}
+
+				time.Sleep(5 * time.Second)
 			}
 		}
 	}()

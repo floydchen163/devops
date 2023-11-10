@@ -15,158 +15,6 @@ var (
 	log = logger.GetInstance()
 )
 
-//func SyncAppInfos() {
-//	timeTicker := common.TimeTicker{
-//		Ticker: time.NewTicker(5 * time.Minute),
-//		Runner: doSyncApp,
-//	}
-//	go func() {
-//		timeTicker.Start()
-//	}()
-//}
-
-//func doSyncApp() error {
-//	apps, err := GetAllApp()
-//	if err != nil {
-//		return err
-//	}
-//
-//	dbAppMap := make(map[string]App)
-//	for i, app := range apps {
-//		dbAppMap[app.AppName] = apps[i]
-//	}
-//
-//	pageNo := "1"
-//	pageSize := common.DefaultOnePageSize
-//	resources1, err := kubesphere.GetResourceInfos(common.DefaultDeployments, "", "", pageNo, pageSize, "")
-//	if err != nil {
-//		return err
-//	}
-//
-//	addList := make([]App, 0)
-//	updateList := make([]App, 0)
-//	now := time.Now()
-//	for _, e := range resources1.Items {
-//		appName := e.GetDeployName()
-//		if appName == "" {
-//			continue
-//		}
-//
-//		imagePath := ""
-//		imgVersion := ""
-//		var appStatus uint = 0
-//		di := e.GetDeployInfo()
-//		if di != nil {
-//			imagePath = di.GetImagePath()
-//			imgVersion = di.GetImgVersion()
-//			if di.Replicas > 0 {
-//				appStatus = 1
-//			} else {
-//				appStatus = 0
-//			}
-//		}
-//
-//		dbApp, exists := dbAppMap[appName]
-//		if !exists {
-//			app := App{
-//				AppName:     appName,
-//				ImagePath:   imagePath,
-//				AppStatus:   appStatus,
-//				GmtModified: &now,
-//				GmtCreate:   &now,
-//				Resources:   common.DefaultDeployments,
-//			}
-//			addList = append(addList, app)
-//		} else {
-//			imgVersionNull := sql.NullString{
-//				Valid:  imgVersion != "",
-//				String: imgVersion,
-//			}
-//
-//			app := App{
-//				Id:            dbApp.Id,
-//				AppName:       dbApp.AppName,
-//				ServiceLineId: dbApp.ServiceLineId,
-//				ImagePath:     imagePath,
-//				ImgVersion:    imgVersionNull,
-//				AppStatus:     appStatus,
-//				Resources:     common.DefaultDeployments,
-//				GmtCreate:     &now,
-//				GmtModified:   &now,
-//			}
-//
-//			updateList = append(updateList, app)
-//		}
-//	}
-//
-//	resources2, err := kubesphere.GetResourceInfos(common.DefaultStatefulSets, "", "", pageNo, pageSize, "")
-//	if err != nil {
-//		return err
-//	}
-//
-//	for _, e := range resources2.Items {
-//		appName := e.GetDeployName()
-//		if appName == "" {
-//			continue
-//		}
-//
-//		imagePath := ""
-//		imgVersion := ""
-//		var appStatus uint = 0
-//		di := e.GetDeployInfo()
-//		if di != nil {
-//			imagePath = di.GetImagePath()
-//			imgVersion = di.GetImgVersion()
-//			if di.Replicas > 0 {
-//				appStatus = 1
-//			} else {
-//				appStatus = 0
-//			}
-//		}
-//
-//		dbApp, exists := dbAppMap[appName]
-//		if !exists {
-//			app := App{
-//				AppName:     appName,
-//				ImagePath:   imagePath,
-//				AppStatus:   appStatus,
-//				GmtModified: &now,
-//				GmtCreate:   &now,
-//				Resources:   common.DefaultStatefulSets,
-//			}
-//			addList = append(addList, app)
-//		} else {
-//			imgVersionNull := sql.NullString{
-//				Valid:  imgVersion != "",
-//				String: imgVersion,
-//			}
-//
-//			app := App{
-//				Id:            dbApp.Id,
-//				AppName:       dbApp.AppName,
-//				ServiceLineId: dbApp.ServiceLineId,
-//				ImagePath:     imagePath,
-//				ImgVersion:    imgVersionNull,
-//				AppStatus:     appStatus,
-//				GmtCreate:     &now,
-//				GmtModified:   &now,
-//				Resources:     common.DefaultStatefulSets,
-//			}
-//
-//			updateList = append(updateList, app)
-//		}
-//	}
-//
-//	if len(addList) > 0 {
-//		AddApps(addList)
-//	}
-//
-//	if len(updateList) > 0 {
-//		UpdateApps(updateList)
-//	}
-//	return nil
-// }
-
 func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.Paginate, error) {
 	paginate, err := appdao.SearchApps(appName, lineIds, pageNo, pageSize)
 	if err != nil {
@@ -195,10 +43,12 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 		serviceLineMap, _ = linedao.LoadByIds(serviceLineIds)
 	}
 
-	containers, _ := containerdao.FetchContainersByCondition(appNames, []int{3})
+	containers, _ := containerdao.FetchContainersByCondition(appNames, nil)
 	var nodeIdMap = make(map[uint]byte)
 	var appNodeMap = make(map[string](*[]uint))
-	for _, c := range containers {
+	var nodeContainerMap = make(map[uint](*containerdao.Container))
+	for i, c := range containers {
+		nodeContainerMap[c.NodeId] = &containers[i]
 		nodeList, exists := appNodeMap[c.ContainerName]
 		if !exists {
 			a := make([]uint, 0)
@@ -224,13 +74,18 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 	for _, app := range appList {
 		n := app.AppName
 		nn, ok := appNodeMap[n]
-		var nodeIps []string
+		var hosts []Host
 		if ok {
 			if len(*nn) > 0 {
 				for _, e := range *nn {
 					node, exits := nodeMap[e]
-					if exits {
-						nodeIps = append(nodeIps, node.Ip)
+					c, ok := nodeContainerMap[e]
+					if exits && ok {
+						host := Host{
+							Ip:     node.Ip,
+							Status: c.Status,
+						}
+						hosts = append(hosts, host)
 					}
 				}
 			}
@@ -241,7 +96,7 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 			AppName:       app.AppName,
 			ServiceName:   app.GetServiceName(),
 			ServiceLineId: app.ServiceLineId,
-			Ips:           nodeIps,
+			Hosts:         hosts,
 			GmtCreate:     app.GmtCreate.Format(common.DefaultTimeFormat),
 			GmtModified:   app.GmtModified.Format(common.DefaultTimeFormat),
 		}
@@ -298,22 +153,26 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 	if err != nil {
 		log.Error(fmt.Sprintf("env parser cause error:%v---for appId:%d", err, appId))
 	}
+
 	result = AppTemplateVO{
-		Id:            template.Id,
-		AppId:         template.AppId,
-		AppName:       template.AppName,
-		Image:         template.Image,
-		ServiceName:   serviceName,
-		Mounts:        mounts,
-		Ports:         ports,
-		HealthConfig:  healthConfigVO,
-		HealthEnable:  healthConfigVO != nil,
-		NetworkMode:   template.NetworkMode,
-		StopWait:      &template.CloseWait,
-		RestartPolicy: template.RestartPolicy,
-		Envs:          envs,
-		GmtCreate:     template.GmtCreate.Format(common.DefaultTimeFormat),
-		GmtModified:   template.GmtModified.Format(common.DefaultTimeFormat),
+		Id:              template.Id,
+		AppId:           template.AppId,
+		AppName:         template.AppName,
+		Image:           template.Image,
+		ServiceName:     serviceName,
+		Mounts:          mounts,
+		Ports:           ports,
+		HealthConfig:    healthConfigVO,
+		HealthCheckPath: template.HealthCheckPath,
+		HealthCheckType: &template.HealthCheckType,
+		HealthEnable:    healthConfigVO != nil,
+		NetworkMode:     template.NetworkMode,
+		HealthCheckUrl:  template.HealthCheckUrl,
+		StopWait:        &template.CloseWait,
+		RestartPolicy:   template.RestartPolicy,
+		Envs:            envs,
+		GmtCreate:       template.GmtCreate.Format(common.DefaultTimeFormat),
+		GmtModified:     template.GmtModified.Format(common.DefaultTimeFormat),
 	}
 	return &result, nil
 }

@@ -45,21 +45,24 @@ func (a *App) GetFullImage() string {
 }
 
 type AppTemplate struct {
-	Id            uint
-	AppId         uint
-	AppName       string
-	Shell         string
-	Image         string
-	Envs          string
-	Ports         string
-	Mounts        string
-	NetworkMode   string
-	Health        string
-	CloseWait     int
-	HasSeq        bool
-	RestartPolicy string
-	GmtCreate     *time.Time
-	GmtModified   *time.Time
+	Id              uint
+	AppId           uint
+	AppName         string
+	Shell           string
+	Image           string
+	Envs            string
+	Ports           string
+	Mounts          string
+	NetworkMode     string
+	Health          string
+	HealthCheckUrl  string
+	HealthCheckType int
+	HealthCheckPath string
+	CloseWait       int
+	HasSeq          bool
+	RestartPolicy   string
+	GmtCreate       *time.Time
+	GmtModified     *time.Time
 }
 
 type MountInfo struct {
