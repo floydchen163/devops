@@ -475,7 +475,6 @@ func UserSearchApp(c *gin.Context) {
 		} else {
 			serviceLineIds = lineIds
 		}
-
 	}
 
 	paginate, err := appservice.SearchApps(search.Name, serviceLineIds, pageNo, pageSize)

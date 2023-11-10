@@ -7,6 +7,7 @@ import (
 	"devops/src/service/deployservice"
 	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
+	"devops/src/service/tagservice"
 	"fmt"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -21,7 +22,7 @@ const HttpLogPath = "./log/http.log"
 
 func main() {
 	// sync harbor info
-	//harbor.SyncHarborInfo()
+	tagservice.SyncHarborInfo()
 	// sync app info
 	dockerservice.SyncInfo()
 

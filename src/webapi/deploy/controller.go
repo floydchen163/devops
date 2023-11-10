@@ -9,6 +9,7 @@ import (
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userlinedao"
 	"devops/src/dao/userroledao"
+	"devops/src/logger"
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
@@ -25,6 +26,8 @@ import (
 	"strings"
 	"time"
 )
+
+var log = logger.GetInstance()
 
 // 申请发布单
 func Apply(c *gin.Context) {
@@ -685,15 +688,7 @@ func Deploy(c *gin.Context) {
 
 	// 发布
 	go func() {
-		success, err := deployservice.DockerDeployApp(applyInfo)
-		if err != nil {
-			return
-		}
-
-		if success {
-			// 更新最新版本
-			appservice.UpdateAppImageVersion(applyInfo.AppName, toVersion)
-		}
+		deployservice.DockerDeployApp(applyInfo)
 	}()
 
 	now := time.Now()

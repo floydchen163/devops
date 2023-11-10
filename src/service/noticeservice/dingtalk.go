@@ -1,6 +1,8 @@
 package noticeservice
 
 import (
+	"devops/src/logger"
+	"fmt"
 	"github.com/blinkbean/dingtalk"
 	"sync"
 )
@@ -8,6 +10,7 @@ import (
 var (
 	dingMap  = make(map[string]*dingtalk.DingTalk)
 	dingLock sync.Mutex
+	log      = logger.GetInstance()
 )
 
 func GetDingTalkClient(token string) *dingtalk.DingTalk {
@@ -47,9 +50,11 @@ func Send(msg MsgVO) bool {
 	receivers := msg.Receivers
 	if len(receivers) > 0 {
 		at := dingtalk.WithAtMobiles(receivers)
-		cli.SendMarkDownMessage(title, text, at)
+		err := cli.SendMarkDownMessage(title, text, at)
+		log.Error(fmt.Sprintf("send msg cause error:%v", err))
 	} else {
-		cli.SendMarkDownMessage(title, text)
+		err := cli.SendMarkDownMessage(title, text)
+		log.Error(fmt.Sprintf("send msg cause error:%v", err))
 	}
 	return true
 }

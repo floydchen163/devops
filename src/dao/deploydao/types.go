@@ -128,6 +128,36 @@ func (d *DeployApply) GetApplyMsg(name string) string {
 	return st.String()
 }
 
+func (d *DeployApply) GetDeploySuccessMsg() string {
+	fromImage := d.FromImageVersion
+	idx := strings.Index(fromImage, "/")
+	if idx != -1 {
+		fromImage = fromImage[idx+1:]
+	}
+
+	toImage := d.ImageVersion
+	idx = strings.Index(toImage, "/")
+	if idx != -1 {
+		toImage = toImage[idx+1:]
+	}
+	var st strings.Builder
+	st.WriteString("## 发布成功信息")
+	st.WriteString("\r\n")
+	st.WriteString("#### 应用名称：")
+	st.WriteString(d.AppName)
+	st.WriteString("\r\n")
+	st.WriteString("#### 老版本：")
+	st.WriteString(fromImage)
+	st.WriteString("\r\n")
+	st.WriteString("#### 新版本：")
+	st.WriteString(toImage)
+	st.WriteString("\r\n")
+	st.WriteString("#### 完成时间：")
+	st.WriteString(time.Now().Format(common.DefaultTimeFormat))
+	st.WriteString("\r\n")
+	return st.String()
+}
+
 func (d *DeployApply) GetImageName() string {
 	version := d.ImageVersion
 	images := strings.Split(version, ":")

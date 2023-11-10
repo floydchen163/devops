@@ -156,7 +156,7 @@ class DeployList extends React.Component {
                             return;
                         }
 
-                        location.href = '#/appContainer/' + record.appName;
+                        this.queryDeployList();
                     },
 
                     error: res => {

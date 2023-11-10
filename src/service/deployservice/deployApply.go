@@ -7,10 +7,13 @@ import (
 	"devops/src/dao/userdao"
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
+	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
+	"devops/src/service/noticeservice"
 	"devops/src/service/userservice"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/robfig/cron"
+	"math/rand"
 	"strconv"
 	"sync"
 	"time"
@@ -277,5 +280,25 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	}
 
 	deploydao.ModifyDeployInfo(apply)
+
+	if result {
+		// 设置当前发布版本
+		appservice.UpdateAppImageVersion(da.AppName, da.GetVersion())
+
+		// dingding通知
+		config := common.GetLocalConfigInstance()
+		tokens := config.Ding.Tokens
+		token := tokens[rand.Intn(len(tokens))]
+		msgContent := da.GetDeploySuccessMsg()
+		msgVO := noticeservice.MsgVO{
+			Title: "健康检查-发布",
+			Msg:   msgContent,
+			Token: token,
+		}
+
+		// 发送钉钉提醒
+		noticeservice.AddMsg(msgVO)
+	}
+
 	return result, nil
 }
