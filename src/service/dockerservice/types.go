@@ -1,6 +1,10 @@
 package dockerservice
 
-import "time"
+import (
+	"github.com/docker/docker/api/types"
+	"strings"
+	"time"
+)
 
 type ContainerVO struct {
 	Id               uint       `json:"id"`
@@ -45,4 +49,53 @@ type NodeVO struct {
 	MemoryTotal      int64  `json:"memoryTotal"`
 	ServerVersion    string `json:"serverVersion"`
 	GmtModifiedStr   string `json:"gmtModifiedStr"`
+}
+
+type PortsSlice []types.Port
+
+func NewPortsSlice(ports []types.Port) PortsSlice {
+	var ps PortsSlice = make([]types.Port, 0)
+	if len(ports) > 0 {
+		for i := 0; i < len(ports); i++ {
+			ps = append(ps, ports[i])
+		}
+	}
+
+	return ps
+}
+
+func (ps PortsSlice) Len() int {
+	return len(ps)
+}
+
+func (ps PortsSlice) Less(i, j int) bool {
+	return ps[i].PrivatePort < ps[j].PrivatePort
+}
+
+func (ps PortsSlice) Swap(i, j int) {
+	ps[i], ps[j] = ps[j], ps[i]
+}
+
+type MountsSlice []types.MountPoint
+
+func NewMountPointsSlice(mounts []types.MountPoint) MountsSlice {
+	var ps MountsSlice = make([]types.MountPoint, 0)
+	if len(mounts) > 0 {
+		for i := 0; i < len(mounts); i++ {
+			ps = append(ps, mounts[i])
+		}
+	}
+	return ps
+}
+
+func (m MountsSlice) Len() int {
+	return len(m)
+}
+
+func (m MountsSlice) Less(i, j int) bool {
+	return strings.Compare(m[i].Source, m[j].Source) < 0
+}
+
+func (m MountsSlice) Swap(i, j int) {
+	m[i], m[j] = m[j], m[i]
 }

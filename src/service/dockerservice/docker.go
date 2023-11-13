@@ -435,9 +435,10 @@ func ConvertDbContainer(id uint, item types.Container) containerdao.Container {
 
 	ports := ""
 	mount := ""
-	portList := item.Ports
+	portList := NewPortsSlice(item.Ports)
 	size := len(portList)
 	if size > 0 {
+		sort.Sort(portList)
 		for i := 0; i < size; i++ {
 			e := portList[i]
 			ports = ports + e.IP + ":" +
@@ -450,9 +451,10 @@ func ConvertDbContainer(id uint, item types.Container) containerdao.Container {
 		}
 	}
 
-	mountList := item.Mounts
+	mountList := NewMountPointsSlice(item.Mounts)
 	size = len(mountList)
 	if size > 0 {
+		sort.Sort(mountList)
 		for i := 0; i < size; i++ {
 			e := mountList[i]
 			mount = mount + e.Source +

@@ -682,8 +682,9 @@ func Deploy(c *gin.Context) {
 	}
 
 	if tag.Id < currentTag.Id {
-		c.JSON(http.StatusOK, common.DefaultFail("发布版本比现有版本老，回滚请到应用回滚页面操作？"))
-		return
+		//	c.JSON(http.StatusOK, common.DefaultFail("发布版本比现有版本老，回滚请到应用回滚页面操作？"))
+		//	return
+		log.Info(fmt.Sprintf("发布版本比现有版本老，进行版本回滚,操作者:%d", c.GetUint(common.ContextUserId)))
 	}
 
 	// 发布
@@ -737,33 +738,3 @@ func GetDeployLog(c *gin.Context) {
 
 	c.JSON(http.StatusOK, common.SuccessData(content))
 }
-
-//func GetLogs(c *gin.Context) {
-//	podName, exists := c.GetQuery("podName")
-//	if !exists {
-//		c.JSON(http.StatusOK, common.DefaultFail("请输入Pod名称"))
-//		return
-//	}
-//	containerName, exists := c.GetQuery("containerName")
-//	if !exists {
-//		c.JSON(http.StatusOK, common.DefaultFail("请输入容器名称"))
-//		return
-//	}
-//	tailLine, exists := c.GetQuery("tailLine")
-//	if !exists {
-//		tailLine = "1000"
-//	}
-//
-//	follow, exists := c.GetQuery("follow")
-//	if !exists {
-//		follow = "false"
-//	}
-//
-//	bytes, err := kubesphere.GetPodsLogs(podName, containerName, tailLine, follow)
-//	if err != nil {
-//		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-//		return
-//	}
-//
-//	c.JSON(http.StatusOK, common.SuccessData(string(bytes)))
-//}
