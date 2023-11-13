@@ -94,7 +94,6 @@ func fetchDockerImages(user, password, host, repository string) []tagdao.AppInfo
 	params["page_size"] = common.DefaultOnePageSize
 
 	authInfo := common.AuthorizationHeader(user, password)
-	log.Info(fmt.Sprintf("urlPath:%s auth info:%s", urlPath, authInfo))
 	headers := make(map[string]string)
 	headers[common.AUTHORIZATION] = authInfo
 

@@ -11,6 +11,7 @@ import (
 	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
 	"devops/src/service/userservice"
+	"fmt"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/robfig/cron"
 	"math/rand"
@@ -298,6 +299,9 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 
 		// 发送钉钉提醒
 		noticeservice.AddMsg(msgVO)
+		ext, _ := deploydao.LoadDeployApplyExtById(id)
+		ext.Logs = ext.Logs + "\n" + fmt.Sprintf("%s 版本发布[%s]成功", time.Now().Format(common.DefaultMillTimeFormat), da.GetVersion())
+		deploydao.UpdateDeployApplyExt(ext, "logs")
 	}
 
 	return result, nil
