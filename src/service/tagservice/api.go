@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	ImageAppUrlFormat string = "%s/webapi/v2.0/projects/%s/repositories"
-	ImageTagUrlFormat string = "%s/webapi/v2.0/projects/%s/repositories/%s/artifacts"
+	ImageAppUrlFormat string = "%s/api/v2.0/projects/%s/repositories"
+	ImageTagUrlFormat string = "%s/api/v2.0/projects/%s/repositories/%s/artifacts"
 )
 
 func SyncHarborInfo() {
@@ -98,11 +98,14 @@ func fetchDockerImages(user, password, host, repository string) []tagdao.AppInfo
 	headers := make(map[string]string)
 	headers[common.AUTHORIZATION] = authInfo
 
+	client := common.GetTlsHttpClientInstance()
+
 	requestInfo := common.DefaultRequestInfo{
 		Url:     urlPath,
 		Data:    params,
 		Method:  common.GET,
 		Headers: headers,
+		Client:  client,
 	}
 
 	bytes, err := requestInfo.DoRequest()
@@ -155,11 +158,13 @@ func FetchAppTags(authInfo, host, repository, appName string) []tagdao.AppTag {
 	headers := make(map[string]string)
 	headers["Authorization"] = authInfo
 
+	client := common.GetTlsHttpClientInstance()
 	tagRequestInfo := common.DefaultRequestInfo{
 		Url:     tagUrl,
 		Data:    tagParams,
 		Method:  common.GET,
 		Headers: headers,
+		Client:  client,
 	}
 	bytes, err := tagRequestInfo.DoRequest()
 

@@ -120,6 +120,7 @@ type RequestInfo interface {
 }
 
 type DefaultRequestInfo struct {
+	Client  *http.Client
 	Url     string
 	Method  HttpMethod
 	Data    map[string]string
@@ -150,23 +151,25 @@ var (
 	}
 
 	httpClient *http.Client
+	tlsClient  *http.Client
+	tlsLock    sync.Mutex
 	lock       sync.Mutex
+	dnsCache   = dnscache.New(time.Minute * 5)
 )
 
-func GetHttpClientInstance() *http.Client {
-	if httpClient != nil {
-		return httpClient
+func GetTlsHttpClientInstance() *http.Client {
+	if tlsClient != nil {
+		return tlsClient
 	}
 
-	lock.Lock()
-	defer lock.Unlock()
-	if httpClient != nil {
-		return httpClient
+	tlsLock.Lock()
+	defer tlsLock.Unlock()
+	if tlsClient != nil {
+		return tlsClient
 	}
-	newResolver := dnscache.New(time.Minute * 5)
 	newDial := func(ctx context.Context, network, address string) (net.Conn, error) {
 		separator := strings.LastIndex(address, ":")
-		ip, err := newResolver.FetchOneString(address[:separator])
+		ip, err := dnsCache.FetchOneString(address[:separator])
 		if err != nil {
 			fmt.Println(fmt.Sprintf("parse address:%s--cause error:%s", address, err.Error()))
 			return net.Dial(network, address)
@@ -179,10 +182,65 @@ func GetHttpClientInstance() *http.Client {
 		Dial:     newDial,
 	}
 
-	caCert, _ := ioutil.ReadFile("./ca.pem")
+	caCert, _ := ioutil.ReadFile("./certs/harbor-ca.crt")
 	caCertPool := x509.NewCertPool()
 	caCertPool.AppendCertsFromPEM(caCert)
-	cliCert, _ := tls.LoadX509KeyPair("./cert.pem", "./key.pem")
+	cliCert, _ := tls.LoadX509KeyPair("./certs/harbor.crt", "./certs/harbor.key")
+	config := &tls.Config{
+		Certificates:       []tls.Certificate{cliCert},
+		RootCAs:            caCertPool,
+		InsecureSkipVerify: true,
+	}
+
+	tr := &http.Transport{
+		Proxy:           http.ProxyFromEnvironment,
+		TLSClientConfig: config,
+		DialContext: (&net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 40 * time.Second,
+			Resolver:  resolver,
+		}).DialContext,
+		MaxIdleConns:        50,
+		IdleConnTimeout:     60 * time.Second,
+		MaxIdleConnsPerHost: 50,
+	}
+
+	tlsClient = &http.Client{
+		Transport: tr,
+		Timeout:   120 * time.Second,
+	}
+	return httpClient
+}
+
+func GetHttpClientInstance() *http.Client {
+	if httpClient != nil {
+		return httpClient
+	}
+
+	lock.Lock()
+	defer lock.Unlock()
+	if httpClient != nil {
+		return httpClient
+	}
+	newDial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		separator := strings.LastIndex(address, ":")
+		ip, err := dnsCache.FetchOneString(address[:separator])
+		if err != nil {
+			fmt.Println(fmt.Sprintf("parse address:%s--cause error:%s", address, err.Error()))
+			return net.Dial(network, address)
+		}
+		return net.Dial(network, ip+address[separator:])
+	}
+
+	resolver := &net.Resolver{
+		PreferGo: true,
+		Dial:     newDial,
+	}
+
+	caCert, _ := ioutil.ReadFile("./certs/ca.pem")
+	caCertPool := x509.NewCertPool()
+	caCertPool.AppendCertsFromPEM(caCert)
+	cliCert, _ := tls.LoadX509KeyPair("./certs/cert.pem", "./certs/key.pem")
 	config := &tls.Config{
 		Certificates:       []tls.Certificate{cliCert},
 		RootCAs:            caCertPool,
@@ -222,7 +280,10 @@ func (r *DefaultRequestInfo) GetHeader() map[string]string {
 }
 
 func (r *DefaultRequestInfo) doRequest() (*http.Response, error) {
-	client := GetHttpClientInstance()
+	client := r.Client
+	if client == nil {
+		client = GetHttpClientInstance()
+	}
 	httpMethod := r.GetMethod()
 	urlPath := r.GetUrl()
 	paramsData := r.Data
@@ -313,6 +374,7 @@ func (t *TimeTicker) Start() {
 }
 
 type RawRequestInfo struct {
+	Client  *http.Client
 	Url     string
 	Method  HttpMethod
 	Headers map[string]string
@@ -336,7 +398,10 @@ func (r *RawRequestInfo) GetHeader() map[string]string {
 }
 
 func (r *RawRequestInfo) doRequest() (*http.Response, error) {
-	client := GetHttpClientInstance()
+	client := r.Client
+	if client == nil {
+		client = GetHttpClientInstance()
+	}
 	httpMethod := r.GetMethod()
 	urlPath := r.GetUrl()
 	reader := strings.NewReader(r.Json)
