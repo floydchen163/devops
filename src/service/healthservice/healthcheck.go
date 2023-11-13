@@ -4,6 +4,7 @@ import (
 	"devops/src/common"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 type HealthChecker interface {
@@ -19,11 +20,7 @@ type CodeHealthChecker struct {
 }
 
 type HealthStatusResp struct {
-	Status *HealthStatusCode `json:"status,omitempty"`
-}
-
-type HealthStatusCode struct {
-	Code string `json:"code"`
+	Status interface{} `json:"status,omitempty"`
 }
 
 func (up *UpHealthChecker) Check() (bool, error) {
@@ -38,21 +35,42 @@ func (up *UpHealthChecker) Check() (bool, error) {
 		return false, err
 	}
 
-	var statusMap HealthStatusResp
-	err = json.Unmarshal(bytes, &statusMap)
+	var statusResp HealthStatusResp
+	err = json.Unmarshal(bytes, &statusResp)
 	if err != nil {
 		return false, err
 	}
 
-	if statusMap.Status == nil {
-		return false, common.OpsError("response status not found")
-	}
+	result := GetUpInfo(&statusResp)
 
-	if statusMap.Status.Code == "UP" {
+	if strings.ToLower(result) == "up" {
 		return true, nil
 	}
 
-	return false, common.OpsError(fmt.Sprintf("response status is %s", statusMap.Status.Code))
+	return false, common.OpsError(fmt.Sprintf("response status is %s", result))
+}
+
+// 不同的版本返回的结构不一样
+// "{\"details\":{},\"status\":{\"code\":\"UP\",\"description\":\"\"}}"
+// "{\"status\":\"UP\"}"
+func GetUpInfo(resp *HealthStatusResp) string {
+	var result = ""
+	status := resp.Status
+	switch status.(type) {
+	case string:
+		result = status.(string)
+		break
+	case map[string]interface{}:
+		sm := status.(map[string]interface{})
+		o, exists := sm["code"]
+		if exists {
+			result = o.(string)
+		}
+		break
+	default:
+	}
+
+	return result
 }
 
 func (code *CodeHealthChecker) Check() (bool, error) {
