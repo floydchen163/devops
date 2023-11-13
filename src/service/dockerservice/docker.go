@@ -797,12 +797,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]不存在, 容器删除跳过...", appTemplate.AppName))
 	}
 
-	config := container.Config{
-		AttachStderr: true,
-		AttachStdin:  true,
-		AttachStdout: true,
-		Tty:          true,
-	}
+	config := container.Config{}
 
 	config.Image = imageUrl
 	config.StopTimeout = appTemplate.StopWait
