@@ -773,7 +773,11 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 					// 继续
 				}
 				ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线等待一分钟", serverName))
-				time.Sleep(time.Minute)
+				for i := 6; i > 0; i-- {
+					ch <- nodeLog.getLog(fmt.Sprintf("等待还剩%d秒", i*10))
+					// 稍微提前点
+					time.Sleep(9500 * time.Millisecond)
+				}
 			}
 
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行停止操作...", appName, cn[0].Image))
