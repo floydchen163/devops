@@ -85,6 +85,7 @@ class TermDialog extends React.Component {
 
         let Authorization = encodeURIComponent(token.data.Authorization);
         this.socket = new WebSocket(url, Authorization);
+        this.socket.binaryType = 'arraybuffer';
         this.socket.onopen = this.onConnectionOpen.bind(this);
         this.socket.onmessage = this.onConnectionMessage.bind(this);
         this.socket.onclose = this.onConnectionClose.bind(this);
