@@ -426,7 +426,6 @@ class NodeContainers extends React.Component {
                                   title={containerImageLabel}
                                   cell={(value, index, record) => {
                                       let image = record.containerImage;
-                                      image = image.replaceAll('192.168.10.31/', '');
                                       return (
                                           <div>{image}</div>
                                       );

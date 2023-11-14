@@ -62,7 +62,7 @@ func Apply(c *gin.Context) {
 		return
 	}
 
-	imageVersion := deployForm.ImageVersion
+	imageVersion := deployForm.GetImageVersion()
 
 	var statusList []common.DeployStatus
 	statusList = append(statusList, common.Approve)
@@ -475,7 +475,7 @@ func Rollback(c *gin.Context) {
 	}
 
 	appName := deployForm.AppName
-	imageVersion := deployForm.ImageVersion
+	imageVersion := deployForm.GetImageVersion()
 	app, _ := appdao.GetAppByName(appName)
 	if app == nil {
 		c.JSON(http.StatusOK, common.DefaultFail(fmt.Sprintf("App:%s不存在，请检查", appName)))

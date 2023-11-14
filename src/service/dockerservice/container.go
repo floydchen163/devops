@@ -40,6 +40,7 @@ func SearchContainers(nodeIds []uint, containerName string, isLike bool) ([]Cont
 	}
 
 	var result []ContainerVO
+	imageAddress := common.GetWebConfigInstance().GetHarborAddress()
 	for _, item := range containers {
 		s := item.TargetStatus
 		statusInfo := item.StatusInfo
@@ -60,7 +61,7 @@ func SearchContainers(nodeIds []uint, containerName string, isLike bool) ([]Cont
 			NodeId:         item.NodeId,
 			ContainerName:  item.ContainerName,
 			ContainerId:    item.ContainerId,
-			ContainerImage: item.ContainerImage,
+			ContainerImage: item.GetShortContainerImage(imageAddress + "/"),
 			ImageVersion:   item.ImageVersion,
 			Command:        item.Command,
 			Status:         item.Status,

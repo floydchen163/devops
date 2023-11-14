@@ -117,12 +117,12 @@ class RollbackDialog extends React.Component {
         if (imageVersions.tags !== undefined) {
             let tags = imageVersions.tags;
             const name = imageVersions.name;
-            let fullName = '192.168.10.31/' + name;
+            // let fullName = '192.168.10.31/' + name;
 
             if (tags && tags.length > 0) {
                 tags.forEach(item => {
                     versionArray.push(
-                        <Select.Option value={fullName + ':' + item.name} key={item.name}>{item.name + '  '}</Select.Option>
+                        <Select.Option value={name + ':' + item.name} key={item.name}>{item.name + '  '}</Select.Option>
                     );
                 });
             }

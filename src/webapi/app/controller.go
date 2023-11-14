@@ -318,7 +318,7 @@ func EditAppTemplate(c *gin.Context) {
 	}
 
 	configService := common.GetWebConfigInstance()
-	imagePath := configService.GetHarborAddress() + "/" + templateVO.Image
+	imagePath := fmt.Sprintf("%s/%s", configService.GetHarborAddress(), templateVO.Image)
 	now := time.Now()
 	if isAdd {
 		at = &appdao.AppTemplate{

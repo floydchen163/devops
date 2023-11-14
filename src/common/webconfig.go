@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"gopkg.in/yaml.v2"
 	"io/ioutil"
+	"strings"
 	"sync"
 )
 
@@ -50,7 +51,12 @@ func (c *WebConfig) GetHarborUrl() string {
 }
 
 func (c *WebConfig) GetHarborAddress() string {
-	return c.Harbor.Address
+	adr := c.Harbor.Address
+	num := strings.Index(adr, "/")
+	if num != -1 {
+		adr = adr[0:num]
+	}
+	return adr
 }
 
 func (c *WebConfig) GetSqlAddress() string {
