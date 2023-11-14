@@ -1044,3 +1044,7 @@ func PrettyEncode(data interface{}, out io.Writer) error {
 	}
 	return nil
 }
+
+func FetchContainer(id string) (*containerdao.Container, error) {
+	return containerdao.FetchContainer(id)
+}

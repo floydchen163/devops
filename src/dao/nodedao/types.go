@@ -1,6 +1,9 @@
 package nodedao
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type Node struct {
 	Id               uint       `json:"id"`
@@ -18,6 +21,13 @@ type Node struct {
 	ServerVersion    string     `json:"serverVersion"`
 	GmtCreate        *time.Time `json:"gmtCreate"`
 	GmtModified      *time.Time `json:"gmtModified"`
+}
+
+func (n *Node) GetDockerUrl() string {
+	url := n.Url
+	url = strings.ReplaceAll(url, "https://", "tcp://")
+	url = strings.ReplaceAll(url, "http://", "tcp://")
+	return url
 }
 
 func (n *Node) IsOnline() bool {

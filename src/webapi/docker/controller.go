@@ -2,15 +2,22 @@ package docker
 
 import (
 	"devops/src/common"
+	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
+	"devops/src/dao/nodedao"
+	"devops/src/dao/userlinedao"
 	"devops/src/logger"
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
+	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/webapi/form"
 	"encoding/json"
 	"fmt"
+	"github.com/docker/docker/api/types"
 	"github.com/gin-gonic/gin"
+	"github.com/gorilla/websocket"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -335,4 +342,136 @@ func InspectContainer(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(jsonStr))
+}
+
+func Exec(c *gin.Context) {
+	containerId := c.Param("containerId")
+	if len(containerId) != 64 {
+		c.JSON(http.StatusOK, common.DefaultFail("id不符合格式，请检查"))
+		return
+	}
+
+	container, err := dockerservice.FetchContainer(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	if container == nil {
+		c.JSON(http.StatusOK, common.DefaultFail("当前容器不存在，请检查"))
+		return
+	}
+
+	if *container == (containerdao.Container{}) {
+		c.JSON(http.StatusOK, common.DefaultFail("容器不存在，请检查"))
+		return
+	}
+
+	nodeId := container.NodeId
+	node, err := nodedao.FetchNode(nodeId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("容器不存在，请检查"))
+		return
+	}
+
+	permission := false
+	roleName := c.GetString(common.ContextRoleName)
+	if roleName == common.DefaultAdmin {
+		permission = true
+	} else if roleName == common.DefaultOps {
+		permission = false
+	} else {
+		app, err := appdao.GetAppByName(container.ContainerName)
+		if err != nil {
+			log.Error("get app by name cause error:" + err.Error())
+			permission = false
+		}
+
+		if app == nil {
+			permission = false
+		} else {
+			serviceLineId := app.ServiceLineId
+			userId := c.GetUint(common.ContextUserId)
+			permission, err = userlinedao.Exist(userId, serviceLineId)
+			if err != nil {
+				c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+				return
+			}
+		}
+	}
+
+	if !permission {
+		c.JSON(http.StatusOK, common.DefaultFail("你无权限打开容器，请检查"))
+		return
+	}
+
+	var upGrader = websocket.Upgrader{
+		ReadBufferSize:  1024,
+		WriteBufferSize: 1024,
+		CheckOrigin: func(r *http.Request) bool {
+			return true
+		},
+		Subprotocols: []string{c.Request.Header.Get("Sec-WebSocket-Protocol")},
+	}
+
+	conn, err := upGrader.Upgrade(c.Writer, c.Request, nil)
+	if err != nil {
+		log.Error("upgrade cause error:" + err.Error())
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	defer conn.Close()
+
+	// websocket做了特殊处理
+	url := node.GetDockerUrl()
+	operator := dockerproxy.CreateOperator(url)
+	resp, err := operator.Exec(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	defer resp.Close()
+	go readMsg(conn, resp)
+	//conn.WriteMessage(websocket.TextMessage, []byte("#"))
+	writeMsg(conn, resp.Conn)
+}
+
+func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
+	defer conn.Close()
+	defer resp.Close()
+	block := make([]byte, 4096)
+	for {
+		num, err := resp.Reader.Read(block)
+		if err != nil {
+			log.Error("read mesage target cause error:" + err.Error())
+			break
+		}
+
+		err = conn.WriteMessage(websocket.TextMessage, block[0:num])
+		if err != nil {
+			log.Info("write cause error:" + err.Error())
+			break
+		}
+	}
+}
+
+func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
+	for {
+		messageType, p, err := conn.ReadMessage()
+		if err != nil {
+			log.Error("web read cause error:" + err.Error())
+			break
+		}
+
+		if messageType != websocket.TextMessage {
+			continue
+		}
+
+		_, err = targetConn.Write(p)
+		if err != nil {
+			log.Error("write1 message target cause error:" + err.Error())
+			break
+		}
+	}
 }

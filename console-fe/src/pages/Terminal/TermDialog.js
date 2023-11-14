@@ -13,9 +13,9 @@ class TermDialog extends React.Component {
 
     constructor(props) {
         super(props);
-        this.appName = props.match.params.appName;
-        this.podName = props.match.params.podName;
         this.containerName = props.match.params.containerName;
+        this.nodeName = props.match.params.nodeName;
+        this.containerId = props.match.params.containerId;
         this.xterm = new Terminal({
             fontFamily: 'Menlo, Monaco, "Courier New", monospace',
             fontWeight: 400,
@@ -56,7 +56,8 @@ class TermDialog extends React.Component {
             } else if (dataWrapper === '\u0003') {
                 dataWrapper += '\n';
             }
-            this.socket.send(JSON.stringify({ Op: 'stdin', data: dataWrapper }));
+            // this.socket.send(JSON.stringify({ Op: 'stdin', data: dataWrapper }));
+            this.socket.send(dataWrapper);
         });
 
         // this.xterm.onResize(({ cols, rows }) => {
@@ -66,8 +67,8 @@ class TermDialog extends React.Component {
     }
 
     connect = () => {
-        let url = `ws://${window.location.host}/ops/shell/${this.appName}/${this.podName}/${this.containerName}`;
-        // let url = `ws://127.0.0.1:8080/ops/shell/${this.appName}/${this.podName}/${this.containerName}`;
+        // let url = `ws://127.0.0.1:8080/ops/shell/${this.containerId}`;
+        let url = `ws://${window.location.host}/ops/shell/${this.containerId}`;
         let token = {};
         let tokenStr = localStorage.getItem('token');
         if (tokenStr === undefined || tokenStr == null) {
@@ -103,8 +104,9 @@ class TermDialog extends React.Component {
         try {
             let d = evt.data;
             if (typeof d === 'string') {
-                const op = JSON.parse(d);
-                this.xterm.write(op.Data);
+                // const op = JSON.parse(d);
+                // this.xterm.write(op.Data);
+                this.xterm.write(d);
             }
         } catch (e) {
             console.error(e);
@@ -113,13 +115,13 @@ class TermDialog extends React.Component {
     }
 
     render() {
-        let podName = this.podName;
+        let nodeName = this.nodeName;
         let containerName = this.containerName;
         return (
             <div>
                 <div style={{ width: '100%', height: '100vh', background: '#000' }}>
                     <div style={{ background: '#cecece', height: '32px', lineHeight: '32px', fontSize: '14px', paddingLeft: '10px' }}>
-                        <div>Pod名称:{podName} 容器名：{containerName}</div>
+                        <div>节点名称:{nodeName} 容器名：{containerName}</div>
                     </div>
                     <div style={{ paddingLeft: '10px', paddingTop: '10px' }} ref={ref => this.terminalContainerRef = ref} />
                 </div>

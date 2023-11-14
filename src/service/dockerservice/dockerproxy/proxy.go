@@ -13,11 +13,16 @@ import (
 )
 
 type DockerOperator struct {
-	url string
+	url    string
+	Client *client.Client
 }
 
 func (d *DockerOperator) getClient() (*client.Client, error) {
 	url := d.url
+	dockerClient := d.Client
+	if dockerClient != nil {
+		return dockerClient, nil
+	}
 	httpClient := common.GetHttpClientInstance()
 	cli, err := client.NewClient(url, common.DockerApiVersion, httpClient, map[string]string{})
 	return cli, err
@@ -178,4 +183,35 @@ func (d *DockerOperator) Inspect(id string) (*types.ContainerJSON, error) {
 
 	c, err := client.ContainerInspect(ctx, id)
 	return &c, err
+}
+
+func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	//defer client.Close()
+	ctx := context.Background()
+	config := types.ExecConfig{
+		AttachStdin:  true,
+		AttachStdout: true,
+		AttachStderr: true,
+		DetachKeys:   "ctrl-p,ctrl-q",
+		Tty:          true,
+		Cmd:          []string{"sh"},
+		Privileged:   true,
+	}
+	c, err := client.ContainerExecCreate(ctx, idOrName, config)
+	if err != nil {
+		return nil, err
+	}
+
+	execId := c.ID
+	startCheck := types.ExecStartCheck{
+		Detach: false,
+		Tty:    true,
+	}
+	resp, err := client.ContainerExecAttach(ctx, execId, startCheck)
+	return &resp, err
 }

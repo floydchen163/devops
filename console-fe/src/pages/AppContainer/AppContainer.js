@@ -64,6 +64,13 @@ class AppContainer extends React.Component {
         this.codeDialog.current.getInstance().show(app);
     }
 
+    openTerm = (record) => {
+        const nodeName = record.ip;
+        let containerName = record.containerName;
+        let containerId = record.containerId;
+        window.open('#/termDialog/' + nodeName + '/' + containerName + '/' + containerId, '_blank', 'toolbar=no,location=no,directories=no,menubar=no,scrollbars=no,resizable=no,status=no,width=800,height=600');
+    }
+
     restartContainer = (record) => {
         let id = record.containerId;
         const { restartContainerPrompt, restartContentPrompt } = this.props.locale;
@@ -173,6 +180,7 @@ class AppContainer extends React.Component {
             containerInspectLabel,
             containerRestartCmd,
             ipLabel,
+            containerTerm,
         } = locale;
 
         const appName = this.props.match.params.appName;
@@ -261,6 +269,11 @@ class AppContainer extends React.Component {
 
                                                 if (permission) {
                                                     eles.push(
+                                                        <span key={key + '-term'} style={{ marginRight: 5 }}>
+                                                            {containerTerm}
+                                                        </span>
+                                                    );
+                                                    eles.push(
                                                         <span key={key + '-restart'} style={{ marginRight: 5 }}>
                                                             {containerRestartCmd}
                                                         </span>
@@ -273,6 +286,11 @@ class AppContainer extends React.Component {
                                                     </a>
                                                 );
                                                 if (permission) {
+                                                    eles.push(
+                                                        <a onClick={() => this.openTerm(record)} key={key + '-term'} style={{ marginRight: 5 }}>
+                                                            {containerTerm}
+                                                        </a>
+                                                    );
                                                     eles.push(
                                                         <a key={key + '-restart'} onClick={() => this.restartContainer(record)} style={{ marginRight: 5 }}>
                                                             {containerRestartCmd}

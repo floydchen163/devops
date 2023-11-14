@@ -321,6 +321,13 @@ class NodeContainers extends React.Component {
         this.deployDialog.current.getInstance().show(deployInfo);
     }
 
+    openTerm = (record) => {
+        const nodeName = this.props.match.params.nodeName;
+        let containerName = record.containerName;
+        let containerId = record.containerId;
+        window.open('#/termDialog/' + nodeName + '/' + containerName + '/' + containerId, '_blank', 'toolbar=no,location=no,directories=no,menubar=no,scrollbars=no,resizable=no,status=no,width=800,height=600');
+    }
+
     render() {
         const { nameInput } = this.state;
         const { locale } = this.props;
@@ -343,6 +350,7 @@ class NodeContainers extends React.Component {
             containerInspectLabel,
             containerRestartCmd,
             containerNamePlaceholder,
+            containerTerm,
             query,
             create,
         } = locale;
@@ -477,6 +485,11 @@ class NodeContainers extends React.Component {
                                                   </a>
                                               );
                                               eles.push(
+                                                  <span key={key + '-term'} style={{ marginRight: 5 }}>
+                                                      {containerTerm}
+                                                  </span>
+                                              );
+                                              eles.push(
                                                   <span key={key + '-stop'} style={{ marginRight: 5 }}>
                                                       {containerStopCmd}
                                                   </span>
@@ -495,6 +508,11 @@ class NodeContainers extends React.Component {
                                               eles.push(
                                                   <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
                                                       {containerLogLabel}
+                                                  </a>
+                                              );
+                                              eles.push(
+                                                  <a onClick={() => this.openTerm(record)} key={key + '-term'} style={{ marginRight: 5 }}>
+                                                      {containerTerm}
                                                   </a>
                                               );
                                               eles.push(
@@ -523,6 +541,11 @@ class NodeContainers extends React.Component {
                                               <a key={key + '-log'} onClick={() => this.logContainer(record)} style={{ marginRight: 5 }}>
                                                   {containerLogLabel}
                                               </a>
+                                          );
+                                          eles.push(
+                                              <span key={key + '-term'} style={{ marginRight: 5 }}>
+                                                      {containerTerm}
+                                              </span>
                                           );
                                           eles.push(
                                               <a key={key + '-start'} onClick={() => this.startContainer(record)} style={{ marginRight: 5 }}>

@@ -4,6 +4,7 @@ import (
 	"devops/src/dao/nodedao"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/client"
 	"io"
 )
 
@@ -18,12 +19,22 @@ type Operator interface {
 	Create(config *container.Config, hostConfig *container.HostConfig, containerName string) (*container.CreateResponse, error)
 	Inspect(id string) (*types.ContainerJSON, error)
 	Info() (*types.Info, error)
+	Exec(idOrName string) (*types.HijackedResponse, error)
 }
 
 func CreateOperator(url string) Operator {
 	var operator Operator
 	operator = &DockerOperator{
 		url: url,
+	}
+
+	return operator
+}
+
+func CreateOperatorWithClient(client *client.Client) Operator {
+	var operator Operator
+	operator = &DockerOperator{
+		Client: client,
 	}
 
 	return operator

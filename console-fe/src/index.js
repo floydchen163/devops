@@ -107,7 +107,7 @@ class App extends React.Component {
       <HashRouter>
         <Switch>
           <Route path="/login" component={Login} />
-          <Route path="/termDialog/:appName/:podName/:containerName" component={TermDialog} />
+          <Route path="/termDialog/:nodeName/:containerName/:containerId" component={TermDialog} />
           <Layout>
             {MENU.map(item => (
               <Route key={item.path} {...item} />
