@@ -100,13 +100,17 @@ class TermDialog extends React.Component {
         this.xterm.writeln('Connection closed');
     }
 
+    str2utf8 = (str) => {
+        let encoder = new TextEncoder('utf8');
+        return encoder.encode(str);
+    }
+
     onConnectionMessage(evt) {
         try {
             let d = evt.data;
             if (typeof d === 'string') {
-                // const op = JSON.parse(d);
-                // this.xterm.write(op.Data);
-                this.xterm.write(d);
+                let str = this.str2utf8(d);
+                this.xterm.write(str);
             }
         } catch (e) {
             console.error(e);

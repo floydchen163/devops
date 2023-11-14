@@ -433,7 +433,6 @@ func Exec(c *gin.Context) {
 
 	defer resp.Close()
 	go readMsg(conn, resp)
-	//conn.WriteMessage(websocket.TextMessage, []byte("#"))
 	writeMsg(conn, resp.Conn)
 }
 
@@ -460,7 +459,7 @@ func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
 	for {
 		messageType, p, err := conn.ReadMessage()
 		if err != nil {
-			log.Error("web read cause error:" + err.Error())
+			log.Error(fmt.Sprintf("web read cause error:%v", err.Error()))
 			break
 		}
 
