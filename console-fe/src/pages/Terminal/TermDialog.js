@@ -5,6 +5,7 @@ import 'xterm/css/xterm.css';
 import { ConfigProvider } from '@alifd/next';
 import React from 'react';
 import { goLogin } from '../../globalLib';
+import Base64 from 'base-64';
 
 @ConfigProvider.config
 class TermDialog extends React.Component {
@@ -50,13 +51,12 @@ class TermDialog extends React.Component {
         this.fitAddon.fit();
         this.xterm.open(this.terminalContainerRef);
         this.xterm.onData(data => {
-            let dataWrapper = data;
+            let dataWrapper = this.str2base64(data);
             if (dataWrapper === '\r') {
                 dataWrapper = '\n';
             } else if (dataWrapper === '\u0003') {
                 dataWrapper += '\n';
             }
-            // this.socket.send(JSON.stringify({ Op: 'stdin', data: dataWrapper }));
             this.socket.send(dataWrapper);
         });
 
@@ -100,17 +100,15 @@ class TermDialog extends React.Component {
         this.xterm.writeln('Connection closed');
     }
 
-    str2utf8 = (str) => {
-        let encoder = new TextEncoder('utf8');
-        return encoder.encode(str);
+    str2base64 = (str) => {
+        return Base64.encode(str);
     }
 
     onConnectionMessage(evt) {
         try {
             let d = evt.data;
             if (typeof d === 'string') {
-                let str = this.str2utf8(d);
-                this.xterm.write(str);
+                this.xterm.write(d);
             }
         } catch (e) {
             console.error(e);

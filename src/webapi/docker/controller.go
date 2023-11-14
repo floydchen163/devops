@@ -12,6 +12,7 @@ import (
 	"devops/src/service/dockerservice"
 	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/webapi/form"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"github.com/docker/docker/api/types"
@@ -467,7 +468,13 @@ func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
 			continue
 		}
 
-		_, err = targetConn.Write(p)
+		// 解决 Could not decode a text frame as UTF-8问题，进行了base64加密
+		cmd, err := base64.StdEncoding.DecodeString(string(p))
+		if err != nil {
+			log.Error("write0 message target cause error:" + err.Error())
+			break
+		}
+		_, err = targetConn.Write(cmd)
 		if err != nil {
 			log.Error("write1 message target cause error:" + err.Error())
 			break
