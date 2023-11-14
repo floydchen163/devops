@@ -440,26 +440,19 @@ func Exec(c *gin.Context) {
 func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 	defer conn.Close()
 	defer resp.Close()
-	var buf []byte
+	block := make([]byte, 4096)
 	for {
-		line, prefix, err := resp.Reader.ReadLine()
+		num, err := resp.Reader.Read(block)
 		if err != nil {
 			log.Error("read mesage target cause error:" + err.Error())
 			break
 		}
-
-		buf = append(buf, line...)
-		if prefix {
-			continue
-		}
-
-		err = conn.WriteMessage(websocket.TextMessage, buf)
+		text := block[0:num]
+		err = conn.WriteMessage(websocket.TextMessage, text)
 		if err != nil {
 			log.Info("write cause error:" + err.Error())
 			break
 		}
-
-		buf = append(buf[:0], buf[len(buf):]...)
 	}
 }
 
