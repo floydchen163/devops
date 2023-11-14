@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type NodeForm struct {
@@ -453,6 +454,7 @@ func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 			log.Info("write cause error:" + err.Error())
 			break
 		}
+		conn.SetWriteDeadline(time.Now().Add(60 * time.Second))
 	}
 }
 
@@ -463,6 +465,7 @@ func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
 			log.Error(fmt.Sprintf("web read cause error:%v", err.Error()))
 			break
 		}
+		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 
 		if messageType != websocket.TextMessage {
 			continue
