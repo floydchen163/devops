@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/client"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"net"
@@ -427,7 +428,8 @@ func Exec(c *gin.Context) {
 	// websocket做了特殊处理
 	url := node.GetDockerUrl()
 	operator := dockerproxy.CreateOperator(url)
-	resp, err := operator.Exec(containerId)
+	resp, hc, err := operator.Exec(containerId)
+	defer closeClient(hc)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -436,6 +438,12 @@ func Exec(c *gin.Context) {
 	defer closeExec(resp)
 	go readMsg(conn, resp)
 	writeMsg(conn, resp.Conn)
+}
+
+func closeClient(client *client.Client) {
+	if client != nil {
+		client.Close()
+	}
 }
 
 func closeExec(resp *types.HijackedResponse) {
@@ -471,7 +479,7 @@ func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 			log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
 			break
 		}
-		conn.SetWriteDeadline(time.Now().Add(60 * time.Second))
+		//conn.SetWriteDeadline(time.Now().Add(60 * time.Second))
 	}
 }
 
@@ -482,7 +490,7 @@ func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
 			log.Error(fmt.Sprintf("web read cause error:%v", err.Error()))
 			break
 		}
-		conn.SetReadDeadline(time.Now().Add(60 * time.Second))
+		//conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 
 		if messageType != websocket.TextMessage {
 			continue

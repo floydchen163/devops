@@ -185,13 +185,12 @@ func (d *DockerOperator) Inspect(id string) (*types.ContainerJSON, error) {
 	return &c, err
 }
 
-func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, error) {
+func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, *client.Client, error) {
 	client, err := d.getClient()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	defer client.Close()
 	ctx := context.Background()
 	config := types.ExecConfig{
 		AttachStdin:  true,
@@ -203,13 +202,14 @@ func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, error) 
 	}
 	c, err := client.ContainerExecCreate(ctx, idOrName, config)
 	if err != nil {
-		return nil, err
+		return nil, client, err
 	}
 
 	execId := c.ID
 	startCheck := types.ExecStartCheck{
-		Tty: true,
+		Tty:    true,
+		Detach: false,
 	}
 	resp, err := client.ContainerExecAttach(ctx, execId, startCheck)
-	return &resp, err
+	return &resp, client, err
 }

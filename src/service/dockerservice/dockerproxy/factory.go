@@ -19,7 +19,7 @@ type Operator interface {
 	Create(config *container.Config, hostConfig *container.HostConfig, containerName string) (*container.CreateResponse, error)
 	Inspect(id string) (*types.ContainerJSON, error)
 	Info() (*types.Info, error)
-	Exec(idOrName string) (*types.HijackedResponse, error)
+	Exec(idOrName string) (*types.HijackedResponse, *client.Client, error)
 }
 
 func CreateOperator(url string) Operator {
