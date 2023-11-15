@@ -237,11 +237,20 @@ class AppContainer extends React.Component {
                                   title={containerMountLabel}
                                   cell={(value, index, record) => {
                                         let mount = record.mount;
+                                        let codes = mount.split(/[(\r\n)\r\n]+/);
+                                        let codeEles = [];
+                                        codes.forEach(item => {
+                                            let a = item;
+                                            if (a.length > 40) {
+                                                a = a.substring(0, 40) + '...';
+                                            }
+                                            codeEles.push(<div key={a} title={item}>{a}</div>);
+                                        });
                                         return (
-                                            <div style={{ whiteSpace: 'pre' }}>{mount}</div>
+                                            <div>{codeEles}</div>
                                         );
-                                  }
-                                }
+                                    }
+                                    }
                                 />
                                 <Column title={containerStatusLabel} dataIndex="statusInfo" />
                                 <Column
