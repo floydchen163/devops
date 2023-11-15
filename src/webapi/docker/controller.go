@@ -440,11 +440,16 @@ func Exec(c *gin.Context) {
 
 func closeExec(resp *types.HijackedResponse) {
 	if resp != nil {
+		resp.Conn.Write([]byte{0x03, 0x0b})
+		time.Sleep(50 * time.Millisecond)
+		resp.Conn.Write([]byte(":q\n"))
+		time.Sleep(50 * time.Millisecond)
 		_, err := resp.Conn.Write([]byte("exit\n"))
 		if err != nil {
 			log.Error(fmt.Sprintf("send exist cause error:%v", err))
 		}
 		time.Sleep(50 * time.Millisecond)
+		resp.CloseWrite()
 		resp.Close()
 	}
 }

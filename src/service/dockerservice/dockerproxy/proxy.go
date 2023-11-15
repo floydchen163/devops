@@ -197,8 +197,6 @@ func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, error) 
 		AttachStdin:  true,
 		AttachStdout: true,
 		AttachStderr: true,
-		Detach:       true,
-		DetachKeys:   "ctrl-p,ctrl-q",
 		Tty:          true,
 		Cmd:          []string{"sh"},
 		Privileged:   true,
@@ -210,8 +208,7 @@ func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, error) 
 
 	execId := c.ID
 	startCheck := types.ExecStartCheck{
-		Detach: false,
-		Tty:    true,
+		Tty: true,
 	}
 	resp, err := client.ContainerExecAttach(ctx, execId, startCheck)
 	return &resp, err
