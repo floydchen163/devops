@@ -449,7 +449,8 @@ func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 			break
 		}
 		text := block[0:num]
-		err = conn.WriteMessage(websocket.TextMessage, text)
+		utf8Str := strings.ToValidUTF8(string(text), "")
+		err = conn.WriteMessage(websocket.TextMessage, []byte(utf8Str))
 		if err != nil {
 			log.Info("write cause error:" + err.Error())
 			break
