@@ -448,6 +448,7 @@ func closeClient(client *client.Client) {
 
 func closeExec(resp *types.HijackedResponse) {
 	if resp != nil {
+		// ctrl+c
 		resp.Conn.Write([]byte{0x03, 0x0b})
 		time.Sleep(50 * time.Millisecond)
 		resp.Conn.Write([]byte(":q\n"))
@@ -473,13 +474,13 @@ func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 			break
 		}
 		text := block[0:num]
+		// 解决 Could not decode a text frame as UTF-8问题，把非UTF-8清理掉
 		utf8Str := strings.ToValidUTF8(string(text), "")
 		err = conn.WriteMessage(websocket.TextMessage, []byte(utf8Str))
 		if err != nil {
 			log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
 			break
 		}
-		//conn.SetWriteDeadline(time.Now().Add(60 * time.Second))
 	}
 }
 
@@ -490,7 +491,6 @@ func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
 			log.Error(fmt.Sprintf("web read cause error:%v", err.Error()))
 			break
 		}
-		//conn.SetReadDeadline(time.Now().Add(60 * time.Second))
 
 		if messageType != websocket.TextMessage {
 			continue

@@ -757,6 +757,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]已存在, 进行容器删除...", appName))
 
 		cid := cn[0].ID
+		imageId := cn[0].ImageID
+		image := cn[0].Image
 		status, exists := StatusMap[cn[0].State]
 		if !exists {
 			status = 0
@@ -780,7 +782,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 				}
 			}
 
-			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行停止操作...", appName, cn[0].Image))
+			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行停止操作...", appName, image))
 			_, err = operator.Stop(cid)
 			if err != nil {
 				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]停止失败%v...", appName, cn[0].Image, err))
@@ -791,6 +793,13 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		_, err = operator.Remove(cid)
 		if err != nil {
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]去除容器失败%v...", appName, err))
+			return false
+		}
+
+		ch <- nodeLog.getLog(fmt.Sprintf("开始删除镜像[%s]...", image))
+		_, err = operator.RemoveImage(imageId)
+		if err != nil {
+			ch <- nodeLog.getLog(fmt.Sprintf("删除镜像[%s]失败%v...", image, err))
 			return false
 		}
 	} else {

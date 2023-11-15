@@ -160,6 +160,17 @@ func (d *DockerOperator) PullImage(imageUrl string) (io.ReadCloser, error) {
 	return client.ImagePull(ctx, imageUrl, types.ImagePullOptions{})
 }
 
+func (d *DockerOperator) RemoveImage(imageID string) ([]types.ImageDeleteResponseItem, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	return client.ImageRemove(ctx, imageID, types.ImageRemoveOptions{})
+}
+
 func (d *DockerOperator) Create(config *container.Config, hostConfig *container.HostConfig, containerName string) (*container.CreateResponse, error) {
 	client, err := d.getClient()
 	if err != nil {

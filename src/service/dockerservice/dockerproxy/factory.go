@@ -20,6 +20,7 @@ type Operator interface {
 	Inspect(id string) (*types.ContainerJSON, error)
 	Info() (*types.Info, error)
 	Exec(idOrName string) (*types.HijackedResponse, *client.Client, error)
+	RemoveImage(imageID string) ([]types.ImageDeleteResponseItem, error)
 }
 
 func CreateOperator(url string) Operator {
