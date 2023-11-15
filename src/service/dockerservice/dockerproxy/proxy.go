@@ -191,12 +191,13 @@ func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, error) 
 		return nil, err
 	}
 
-	//defer client.Close()
+	defer client.Close()
 	ctx := context.Background()
 	config := types.ExecConfig{
 		AttachStdin:  true,
 		AttachStdout: true,
 		AttachStderr: true,
+		Detach:       true,
 		DetachKeys:   "ctrl-p,ctrl-q",
 		Tty:          true,
 		Cmd:          []string{"sh"},

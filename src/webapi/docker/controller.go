@@ -433,14 +433,25 @@ func Exec(c *gin.Context) {
 		return
 	}
 
-	defer resp.Close()
+	defer closeExec(resp)
 	go readMsg(conn, resp)
 	writeMsg(conn, resp.Conn)
 }
 
+func closeExec(resp *types.HijackedResponse) {
+	if resp != nil {
+		_, err := resp.Conn.Write([]byte("exit\n"))
+		if err != nil {
+			log.Error(fmt.Sprintf("send exist cause error:%v", err))
+		}
+		time.Sleep(50 * time.Millisecond)
+		resp.Close()
+	}
+}
+
 func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 	defer conn.Close()
-	defer resp.Close()
+	defer closeExec(resp)
 	block := make([]byte, 4096)
 	for {
 		num, err := resp.Reader.Read(block)
@@ -452,7 +463,7 @@ func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 		utf8Str := strings.ToValidUTF8(string(text), "")
 		err = conn.WriteMessage(websocket.TextMessage, []byte(utf8Str))
 		if err != nil {
-			log.Info("write cause error:" + err.Error())
+			log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
 			break
 		}
 		conn.SetWriteDeadline(time.Now().Add(60 * time.Second))
