@@ -7,6 +7,7 @@ import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
+	"devops/src/dao/linedao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
 	"devops/src/service/appservice"
@@ -651,10 +652,20 @@ func RestartContainer(id string) (bool, error) {
 func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, error) {
 	app, err := appservice.GetAppByName(containerName)
 	if err == nil {
+		lineId := app.ServiceLineId
+		nacos := common.GetLocalConfigInstance().Nacos
+		nacosAddr := nacos.Address
+		namespaceId := nacos.NamespaceId
+
+		sl, err := linedao.LoadById(lineId)
+		if err == nil && sl != nil && sl.Namespace.Valid {
+			namespaceId = sl.Namespace.String
+		}
+
 		sn := app.ServiceName
 		if sn.Valid && sn.String != "" {
 			healthservice.DelayAlarm(sn.String, 1)
-			nacosservice.DownService(sn.String, node.Ip)
+			nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
 			// 优雅下线等待一分钟
 			time.Sleep(time.Minute)
 		}
@@ -672,10 +683,20 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, e
 func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, error) {
 	app, err := appservice.GetAppByName(containerName)
 	if err == nil {
+		lineId := app.ServiceLineId
+		nacos := common.GetLocalConfigInstance().Nacos
+		nacosAddr := nacos.Address
+		namespaceId := nacos.NamespaceId
+
+		sl, err := linedao.LoadById(lineId)
+		if err == nil && sl != nil && sl.Namespace.Valid {
+			namespaceId = sl.Namespace.String
+		}
+
 		sn := app.ServiceName
 		if sn.Valid && sn.String != "" {
 			healthservice.DelayAlarm(sn.String, 1)
-			nacosservice.DownService(sn.String, node.Ip)
+			nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
 			// 优雅下线等待一分钟
 			time.Sleep(time.Minute)
 		}
@@ -703,13 +724,23 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		Ip: node.Ip,
 	}
 
+	app, err := appservice.GetAppById(appId)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("获取应用[%s]出现错误%v", appId, err))
 		return false
 	}
+
+	lineId := app.ServiceLineId
+
+	sl, err := linedao.LoadById(lineId)
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("获取业务线[%s]出现错误%v", sl.ServiceLineName, err))
+		return false
+	}
+
 	appTemplate, err := appservice.GetAppTemplateVO(appId)
 	if err != nil {
-		ch <- nodeLog.getLog(fmt.Sprintf("获取应用[%s]出现错误%v", appId, err))
+		ch <- nodeLog.getLog(fmt.Sprintf("获取应用模板[%s]出现错误%v", appId, err))
 		return false
 	}
 
@@ -729,6 +760,14 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	defer reader.Close()
 
 	br := bufio.NewReader(reader)
+
+	nacos := common.GetLocalConfigInstance().Nacos
+	nacosAddr := nacos.Address
+	namespace := nacos.NamespaceId
+	if sl != nil && sl.Namespace.Valid {
+		namespace = sl.Namespace.String
+	}
+
 	for {
 		line, _, err := br.ReadLine()
 		if err != nil {
@@ -769,12 +808,12 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			serverName := appTemplate.ServiceName
 			if serverName != "" {
 				ch <- nodeLog.getLog(fmt.Sprintf("进行[%s]nacos服务下线...", serverName))
-				_, err = nacosservice.DownService(serverName, node.Ip)
+				_, err = nacosservice.DownService(nacosAddr, namespace, serverName, node.Ip)
 				if err != nil {
 					ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线失败:%v", serverName, err))
 					// 继续
 				}
-				ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线等待一分钟", serverName))
+				ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线,命名空间:%s,等待一分钟", serverName, namespace))
 				for i := 6; i > 0; i-- {
 					ch <- nodeLog.getLog(fmt.Sprintf("等待还剩%d秒", i*10))
 					// 稍微提前点

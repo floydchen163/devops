@@ -185,3 +185,5 @@ CREATE TABLE IF NOT EXISTS `apply_deploy_ext` (
     `gmt_modified` DATETIME NULL,
     PRIMARY KEY (`id`)
 ) ENGINE = InnoDB default charset utf8mb4;
+
+alter table service_line add column namespace varchar(128) default null comment '命名空间';

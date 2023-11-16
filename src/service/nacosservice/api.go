@@ -35,16 +35,15 @@ func (h *Host) GetInstanceInfo() string {
 	return buf.String()
 }
 
-func DownService(serviceName, ip string) (bool, error) {
-	nacos := common.GetLocalConfigInstance().Nacos
+func DownService(address, namespace, serviceName, ip string) (bool, error) {
 	var request common.RequestInfo
 
 	data := map[string]string{
 		"serviceName": serviceName,
-		"namespaceId": nacos.NamespaceId,
+		"namespaceId": namespace,
 	}
 
-	url := fmt.Sprintf("%s%s", nacos.Address, nacosInstancePath)
+	url := fmt.Sprintf("%s%s", address, nacosInstancePath)
 	request = &common.DefaultRequestInfo{
 		Url:    url,
 		Method: common.GET,
