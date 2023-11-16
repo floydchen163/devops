@@ -588,10 +588,21 @@ func RemoveContainer(id string) (bool, error) {
 	}
 
 	operator := dockerproxy.CreateOperator(node.Url)
+	ci, err := operator.List(containerInfo.ContainerName)
+	if err != nil {
+		return false, err
+	}
+
+	imageId := ci[0].ImageID
 	_, err = operator.Remove(id)
 	if err != nil {
 		return false, err
 	}
+
+	// 异步删除镜像
+	go func() {
+		operator.RemoveImage(imageId)
+	}()
 
 	_, err = containerdao.DeleteContainer(id)
 	if err != nil {
