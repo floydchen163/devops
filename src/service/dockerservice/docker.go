@@ -962,8 +962,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查出现错误%v", appName, err))
 		}
 
-		// 健康检查成功或者超过4分钟
-		if result || t.Sub(now) > 4*time.Minute {
+		// 健康检查成功或者超过6分钟
+		if result || t.Sub(now) > common.DefaultCheckTimeout*time.Minute {
 			break
 		}
 

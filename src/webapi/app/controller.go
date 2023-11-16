@@ -536,8 +536,8 @@ func AppRestart(c *gin.Context) {
 				result, _ := healthChecker.Check()
 				t := time.Now()
 
-				// 健康检查成功或者超过4分钟
-				if result || t.Sub(now) > 4*time.Minute {
+				// 健康检查成功或者超过6分钟
+				if result || t.Sub(now) > common.DefaultCheckTimeout*time.Minute {
 					break
 				}
 

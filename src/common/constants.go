@@ -54,6 +54,7 @@ const (
 	ContainerDockerRestartPath = "/ops/container/restart"
 	ContainerInspectPath       = "/ops/container/inspect"
 	DockerApiVersion           = "1.40"
+	DefaultCheckTimeout        = 6
 )
 
 const (
