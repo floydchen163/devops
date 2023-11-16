@@ -316,8 +316,6 @@ func CreateContainer(c *gin.Context) {
 					} else {
 						exit = true
 					}
-				default:
-					log.Info("no data")
 				}
 
 				if exit {

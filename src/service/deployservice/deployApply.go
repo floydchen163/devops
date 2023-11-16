@@ -247,7 +247,6 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 					} else {
 						exit = true
 					}
-				default:
 				}
 
 				if exit {
