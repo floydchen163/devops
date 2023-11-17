@@ -9,6 +9,7 @@ import (
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
 	"fmt"
+	"time"
 )
 
 var (
@@ -202,9 +203,11 @@ func UpdateAppImageVersion(appName string, imageVersion string) (bool, error) {
 		Valid:  true,
 		String: imageVersion,
 	}
+	now := time.Now()
 	updateOjb := &appdao.App{
-		Id:         app.Id,
-		ImgVersion: iv,
+		Id:          app.Id,
+		ImgVersion:  iv,
+		GmtModified: &now,
 	}
 
 	return appdao.ModifyApp(updateOjb)
