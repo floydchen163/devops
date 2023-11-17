@@ -312,7 +312,7 @@ func CreateContainer(c *gin.Context) {
 				select {
 				case t, ok := <-ch:
 					if ok {
-						fmt.Println(t)
+						log.Info(t)
 					} else {
 						exit = true
 					}
