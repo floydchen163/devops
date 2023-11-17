@@ -254,7 +254,6 @@ class NodeDeployDialog extends React.Component {
                           required
                         >
                             <Select value={deployInfo.seq} style={{ width: 200 }} onChange={seq => this.fieldValueChange({ seq })} >
-                                <Select.Option value={0}>0</Select.Option>
                                 <Select.Option value={1}>1</Select.Option>
                                 <Select.Option value={2}>2</Select.Option>
                                 <Select.Option value={3}>3</Select.Option>

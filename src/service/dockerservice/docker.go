@@ -866,6 +866,17 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 	hostConfig.NetworkMode = container.NetworkMode(appTemplate.NetworkMode)
 
+	memory := appTemplate.Memory
+	cpus := appTemplate.Cpus
+
+	if memory != nil && *memory != 0 {
+		hostConfig.Memory = int64(*memory * 1024 * 1024)
+	}
+
+	if cpus != nil && *cpus != 0 {
+		hostConfig.NanoCPUs = int64((*cpus) * 1000000000)
+	}
+
 	rp := appTemplate.RestartPolicy
 	restartPolicy, exists := restartPolicyMap[rp]
 	if exists {

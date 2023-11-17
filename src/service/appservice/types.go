@@ -26,6 +26,8 @@ type AppTemplateVO struct {
 	HasSeq          bool                   `json:"HasSeq"`
 	Envs            map[string]string      `json:"envs,omitempty"`
 	RestartPolicy   string                 `json:"restartPolicy" validate:"required"`
+	Cpus            *float32               `json:"cpus,omitempty"`
+	Memory          *int                   `json:"memory,omitempty"`
 	GmtCreate       string                 `json:"gmtCreate,omitempty"`
 	GmtModified     string                 `json:"gmtModified,omitempty"`
 }

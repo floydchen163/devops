@@ -330,6 +330,8 @@ const I18N_CONF = {
     healthCheckAddressPlaceholder: '请输入端口，比如：8080',
     healthCheckPathPlaceholder: '请输入健康检查路径，当前为/',
     healthCheckTypeLabel: '健康检查类型',
+    resourceMemoryLabel: '容器内存限制',
+    resourceCpusLabel: '容器CPU限制',
   },
   NodeDeployDialog: {
     helpTip: '节点发布',

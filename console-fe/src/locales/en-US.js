@@ -162,6 +162,8 @@ const I18N_CONF = {
     healthCheckAddressPlaceholder: 'Please Input Port, example：8080',
     healthCheckPathPlaceholder: 'Please Input Path current /',
     healthCheckTypeLabel: 'Health Check Type',
+    resourceMemoryLabel: 'Container Memory Limit',
+    resourceCpusLabel: 'Container CPU Limit',
   },
 
   NodeDialog: {

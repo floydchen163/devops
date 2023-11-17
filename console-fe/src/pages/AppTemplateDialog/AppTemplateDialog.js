@@ -11,6 +11,7 @@ import {
     Select,
     Button,
     Switch,
+    NumberPicker,
 } from '@alifd/next';
 
 const defaultInterval = 300;
@@ -351,6 +352,8 @@ class AppTemplateDialog extends React.Component {
             healthCheckAddressPlaceholder,
             healthCheckPathPlaceholder,
             healthCheckTypeLabel,
+            resourceCpusLabel,
+            resourceMemoryLabel,
         } = locale;
 
         // 镜像路径
@@ -578,7 +581,7 @@ class AppTemplateDialog extends React.Component {
                 <Form.Item
                   {...formItemLayout}
                   label={`${envSettingLabel}:`}
-                  help={'模板默认变量($\{ip}:节点IP，\${shortIp}:IP最后点的数字，\${id}:节点ID，\${seq}:发布序号、唯一)'}
+                  help={'模板默认变量($\{ip}:节点IP，\${shortIp}:IP最后点的数字，\${seq}:发布序号、唯一)'}
                 >
                     <div>{envElementList}</div>
                 </Form.Item>
@@ -659,6 +662,42 @@ class AppTemplateDialog extends React.Component {
                         <Select.Option value={1}>UP</Select.Option>
                         <Select.Option value={2}>200</Select.Option>
                     </Select>
+                </Form.Item>
+
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${resourceCpusLabel}:`}
+                >
+                    <Select value={template.cpus} style={{ width: 300 }} onChange={cpus => this.fieldValueChange({ cpus })} >
+                        <Select.Option value={0}>未限制</Select.Option>
+                        <Select.Option value={0.5}>0.5core</Select.Option>
+                        <Select.Option value={1}>1core</Select.Option>
+                        <Select.Option value={1.5}>1.5core</Select.Option>
+                        <Select.Option value={2}>2core</Select.Option>
+                        <Select.Option value={2.5}>2.5core</Select.Option>
+                        <Select.Option value={3}>3core</Select.Option>
+                        <Select.Option value={3.5}>3.5core</Select.Option>
+                        <Select.Option value={4}>4core</Select.Option>
+                        <Select.Option value={4.5}>4.5core</Select.Option>
+                        <Select.Option value={5}>5core</Select.Option>
+                        <Select.Option value={5.5}>5.5core</Select.Option>
+                        <Select.Option value={6}>6core</Select.Option>
+                        <Select.Option value={6.5}>6.5core</Select.Option>
+                        <Select.Option value={7}>7core</Select.Option>
+                        <Select.Option value={7.5}>7.5core</Select.Option>
+                        <Select.Option value={8}>8core</Select.Option>
+                        <Select.Option value={8.5}>8.5core</Select.Option>
+                        <Select.Option value={9}>9core</Select.Option>
+                        <Select.Option value={9.5}>9.5core</Select.Option>
+                        <Select.Option value={10}>10core</Select.Option>
+                    </Select>
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${resourceMemoryLabel}:`}
+                >
+                    <NumberPicker alwaysShowTrigger value={template.memory} onChange={memory => this.fieldValueChange({ memory })} />
+                    <span style={{ marginLeft: '6px' }}>MB</span>
                 </Form.Item>
 
                 <Form.Item

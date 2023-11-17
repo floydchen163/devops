@@ -61,6 +61,8 @@ type AppTemplate struct {
 	CloseWait       int
 	HasSeq          bool
 	RestartPolicy   string
+	Cpus            float32
+	Memory          int
 	GmtCreate       *time.Time
 	GmtModified     *time.Time
 }

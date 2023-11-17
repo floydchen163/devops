@@ -171,6 +171,8 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 		StopWait:        &template.CloseWait,
 		RestartPolicy:   template.RestartPolicy,
 		Envs:            envs,
+		Cpus:            &template.Cpus,
+		Memory:          &template.Memory,
 		GmtCreate:       template.GmtCreate.Format(common.DefaultTimeFormat),
 		GmtModified:     template.GmtModified.Format(common.DefaultTimeFormat),
 	}

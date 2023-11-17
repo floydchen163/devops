@@ -305,6 +305,19 @@ func EditAppTemplate(c *gin.Context) {
 			m[item.Destination] = 0x1
 		}
 	}
+	var memory int = 0
+	if templateVO.Memory != nil {
+		memory = *templateVO.Memory
+		if memory != 0 && memory < 4 {
+			c.JSON(http.StatusOK, common.DefaultFail("容器内存不能小于4MB，请重新输入！"))
+			return
+		}
+	}
+
+	var cpus float32 = 0.0
+	if templateVO.Cpus != nil {
+		cpus = *templateVO.Cpus
+	}
 
 	appId := templateVO.AppId
 	at, err := appdao.GetAppTemplate(appId)
@@ -336,6 +349,8 @@ func EditAppTemplate(c *gin.Context) {
 			CloseWait:       *templateVO.StopWait,
 			HasSeq:          hasSeq,
 			RestartPolicy:   templateVO.RestartPolicy,
+			Cpus:            cpus,
+			Memory:          memory,
 			GmtModified:     &now,
 			GmtCreate:       &now,
 		}
@@ -361,6 +376,8 @@ func EditAppTemplate(c *gin.Context) {
 			Health:          templateVO.GetHealthConfig(),
 			CloseWait:       *templateVO.StopWait,
 			RestartPolicy:   templateVO.RestartPolicy,
+			Cpus:            cpus,
+			Memory:          memory,
 			HasSeq:          hasSeq,
 			GmtModified:     &now,
 		}
@@ -378,6 +395,8 @@ func EditAppTemplate(c *gin.Context) {
 			"health_check_path",
 			"health_check_type",
 			"has_seq",
+			"cpus",
+			"memory",
 			"gmt_modified")
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
