@@ -51,10 +51,14 @@ func Send(msg MsgVO) bool {
 	if len(receivers) > 0 {
 		at := dingtalk.WithAtMobiles(receivers)
 		err := cli.SendMarkDownMessage(title, text, at)
-		log.Error(fmt.Sprintf("send msg cause error:%v", err))
+		if err != nil {
+			log.Error(fmt.Sprintf("send msg cause error:%v", err))
+		}
 	} else {
 		err := cli.SendMarkDownMessage(title, text)
-		log.Error(fmt.Sprintf("send msg cause error:%v", err))
+		if err != nil {
+			log.Error(fmt.Sprintf("send msg cause error:%v", err))
+		}
 	}
 	return true
 }

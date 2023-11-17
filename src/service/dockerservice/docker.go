@@ -760,18 +760,6 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	harborAddress := common.GetWebConfigInstance().GetHarborAddress()
 	imageUrl := fmt.Sprintf("%s/%s:%s", harborAddress, appTemplate.Image, version)
 
-	ch <- nodeLog.getLog(fmt.Sprintf("拉取应用镜像[%s]...", imageUrl))
-	operator := dockerproxy.CreateOperator(node.Url)
-	reader, err := operator.PullImage(imageUrl)
-	if err != nil {
-		ch <- nodeLog.getLog(fmt.Sprintf("拉取镜像[%s]信息出现错误:%v", imageUrl, err))
-		return false
-	}
-
-	defer reader.Close()
-
-	br := bufio.NewReader(reader)
-
 	nacos := common.GetLocalConfigInstance().Nacos
 	nacosAddr := nacos.Address
 	namespace := nacos.NamespaceId
@@ -779,22 +767,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		namespace = sl.Namespace.String
 	}
 
-	for {
-		line, _, err := br.ReadLine()
-		if err != nil {
-			break
-		}
-
-		var imagePullProgress ImagePullProgress
-		err = json.Unmarshal(line, &imagePullProgress)
-		if err == nil {
-			s := imagePullProgress.Status
-			if strings.ToLower(s) == "downloading" || strings.ToLower(s) == "extracting" {
-				ch <- nodeLog.getLog(fmt.Sprintf("%s %s", s, imagePullProgress.Progress))
-			}
-		}
-	}
-
+	operator := dockerproxy.CreateOperator(node.Url)
 	ch <- nodeLog.getLog(fmt.Sprintf("进行应用[%s]查询...", appName))
 	cn, err := operator.List(appTemplate.AppName)
 	if err != nil {
@@ -840,6 +813,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			}
 		}
 
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行删除操作...", appName, image))
 		_, err = operator.Remove(cid)
 		if err != nil {
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]去除容器失败%v...", appName, err))
@@ -856,8 +830,35 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]不存在, 容器删除跳过...", appTemplate.AppName))
 	}
 
-	config := container.Config{}
+	ch <- nodeLog.getLog(fmt.Sprintf("拉取应用镜像[%s]...", imageUrl))
+	reader, err := operator.PullImage(imageUrl)
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("拉取镜像[%s]信息出现错误:%v", imageUrl, err))
+		return false
+	}
 
+	defer reader.Close()
+
+	br := bufio.NewReader(reader)
+
+	for {
+		line, _, err := br.ReadLine()
+		if err != nil {
+			break
+		}
+
+		var imagePullProgress ImagePullProgress
+		err = json.Unmarshal(line, &imagePullProgress)
+		if err == nil {
+			s := imagePullProgress.Status
+			if strings.ToLower(s) == "downloading" || strings.ToLower(s) == "extracting" {
+				ch <- nodeLog.getLog(fmt.Sprintf("%s %s", s, imagePullProgress.Progress))
+			}
+		}
+	}
+
+	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]创建", appName))
+	config := container.Config{}
 	config.Image = imageUrl
 	config.StopTimeout = appTemplate.StopWait
 
@@ -950,7 +951,6 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		config.Env = envs
 	}
 
-	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]创建...", appName))
 	w, err := operator.Create(&config, &hostConfig, appName)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]创建失败%v", appName, err))

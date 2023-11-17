@@ -274,6 +274,21 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	if result {
 		applyStatus = common.Close
 	}
+
+	// dingding通知
+	config := common.GetLocalConfigInstance()
+	tokens := config.Ding.Tokens
+	token := tokens[rand.Intn(len(tokens))]
+	msgContent := da.GetDeployMsg(result)
+	msgVO := noticeservice.MsgVO{
+		Title: "健康检查-发布",
+		Msg:   msgContent,
+		Token: token,
+	}
+
+	// 发送钉钉提醒
+	noticeservice.AddMsg(msgVO)
+
 	apply := &deploydao.DeployApply{
 		Id:     id,
 		Status: applyStatus,
@@ -284,20 +299,6 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	if result {
 		// 设置当前发布版本
 		appservice.UpdateAppImageVersion(da.AppName, da.GetVersion())
-
-		// dingding通知
-		config := common.GetLocalConfigInstance()
-		tokens := config.Ding.Tokens
-		token := tokens[rand.Intn(len(tokens))]
-		msgContent := da.GetDeploySuccessMsg()
-		msgVO := noticeservice.MsgVO{
-			Title: "健康检查-发布",
-			Msg:   msgContent,
-			Token: token,
-		}
-
-		// 发送钉钉提醒
-		noticeservice.AddMsg(msgVO)
 		ext, _ := deploydao.LoadDeployApplyExtById(id)
 		ext.Logs = ext.Logs + "\n" + fmt.Sprintf("%s 版本发布[%s]成功", time.Now().Format(common.DefaultMillTimeFormat), da.GetVersion())
 		deploydao.UpdateDeployApplyExt(ext, "logs")

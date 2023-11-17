@@ -94,10 +94,10 @@ func Apply(c *gin.Context) {
 		existImageVersion = fmt.Sprintf("%s:%s", container.ContainerImage, container.ImageVersion)
 	}
 
-	if imageVersion == existImageVersion {
-		c.JSON(http.StatusOK, common.DefaultFail("当前版本正在使用，请修改版本！"))
-		return
-	}
+	//if imageVersion == existImageVersion {
+	//	c.JSON(http.StatusOK, common.DefaultFail("当前版本正在使用，请修改版本！"))
+	//	return
+	//}
 
 	if dbApply != nil {
 		// 校验如果发布相同应用版本的审核记录，如果有提示

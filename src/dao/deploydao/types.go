@@ -128,7 +128,7 @@ func (d *DeployApply) GetApplyMsg(name string) string {
 	return st.String()
 }
 
-func (d *DeployApply) GetDeploySuccessMsg() string {
+func (d *DeployApply) GetDeployMsg(success bool) string {
 	fromImage := d.FromImageVersion
 	idx := strings.Index(fromImage, "/")
 	if idx != -1 {
@@ -141,7 +141,12 @@ func (d *DeployApply) GetDeploySuccessMsg() string {
 		toImage = toImage[idx+1:]
 	}
 	var st strings.Builder
-	st.WriteString("## 发布成功信息")
+	if success {
+		st.WriteString("## <font color='green'>发布成功信息</font>")
+	} else {
+		st.WriteString("## <font color='red'>发布失败信息</font>")
+	}
+
 	st.WriteString("\r\n")
 	st.WriteString("#### 应用名称：")
 	st.WriteString(d.AppName)
