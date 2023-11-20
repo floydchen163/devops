@@ -15,7 +15,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/client"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -23,7 +22,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 )
 
 type NodeForm struct {
@@ -426,15 +424,17 @@ func Exec(c *gin.Context) {
 	// websocket做了特殊处理
 	url := node.GetDockerUrl()
 	operator := dockerproxy.CreateOperator(url)
-	resp, hc, err := operator.Exec(containerId)
+	execId, resp, hc, err := operator.Exec(containerId)
 	defer closeClient(hc)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
-	defer closeExec(resp)
-	go readMsg(conn, resp)
+	connManager := dockerservice.GetConnManager()
+	connManager.AddConn(execId, resp)
+	defer connManager.Close(execId)
+	go readMsg(conn, execId)
 	writeMsg(conn, resp.Conn)
 }
 
@@ -444,28 +444,19 @@ func closeClient(client *client.Client) {
 	}
 }
 
-func closeExec(resp *types.HijackedResponse) {
-	if resp != nil {
-		// ctrl+c
-		resp.Conn.Write([]byte{0x03, 0x0b})
-		time.Sleep(50 * time.Millisecond)
-		resp.Conn.Write([]byte(":q\n"))
-		time.Sleep(50 * time.Millisecond)
-		_, err := resp.Conn.Write([]byte("exit\n"))
-		if err != nil {
-			log.Error(fmt.Sprintf("send exist cause error:%v", err))
-		}
-		time.Sleep(50 * time.Millisecond)
-		resp.CloseWrite()
-		resp.Close()
+func readMsg(conn *websocket.Conn, execId string) {
+	resp, ok := dockerservice.GetConnManager().GetConn(execId)
+	if !ok {
+		return
 	}
-}
-
-func readMsg(conn *websocket.Conn, resp *types.HijackedResponse) {
 	defer conn.Close()
-	defer closeExec(resp)
+	defer dockerservice.GetConnManager().Close(execId)
 	block := make([]byte, 4096)
 	for {
+		resp, ok = dockerservice.GetConnManager().GetConn(execId)
+		if !ok {
+			return
+		}
 		num, err := resp.Reader.Read(block)
 		if err != nil {
 			log.Error("read mesage target cause error:" + err.Error())

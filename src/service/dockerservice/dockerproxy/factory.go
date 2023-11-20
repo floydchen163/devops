@@ -19,7 +19,7 @@ type Operator interface {
 	Create(config *container.Config, hostConfig *container.HostConfig, containerName string) (*container.CreateResponse, error)
 	Inspect(id string) (*types.ContainerJSON, error)
 	Info() (*types.Info, error)
-	Exec(idOrName string) (*types.HijackedResponse, *client.Client, error)
+	Exec(idOrName string) (string, *types.HijackedResponse, *client.Client, error)
 	RemoveImage(imageID string) ([]types.ImageDeleteResponseItem, error)
 }
 

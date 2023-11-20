@@ -196,10 +196,10 @@ func (d *DockerOperator) Inspect(id string) (*types.ContainerJSON, error) {
 	return &c, err
 }
 
-func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, *client.Client, error) {
+func (d *DockerOperator) Exec(idOrName string) (string, *types.HijackedResponse, *client.Client, error) {
 	client, err := d.getClient()
 	if err != nil {
-		return nil, nil, err
+		return "", nil, nil, err
 	}
 
 	ctx := context.Background()
@@ -213,7 +213,7 @@ func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, *client
 	}
 	c, err := client.ContainerExecCreate(ctx, idOrName, config)
 	if err != nil {
-		return nil, client, err
+		return "", nil, client, err
 	}
 
 	execId := c.ID
@@ -222,5 +222,5 @@ func (d *DockerOperator) Exec(idOrName string) (*types.HijackedResponse, *client
 		Detach: false,
 	}
 	resp, err := client.ContainerExecAttach(ctx, execId, startCheck)
-	return &resp, client, err
+	return execId, &resp, client, err
 }

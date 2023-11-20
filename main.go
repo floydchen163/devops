@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"syscall"
 )
 
 const HttpLogPath = "./log/http.log"
@@ -65,11 +66,12 @@ func main() {
 	}
 
 	quit := make(chan os.Signal)
-	signal.Notify(quit, os.Interrupt)
+	signal.Notify(quit, os.Interrupt, syscall.SIGINT, syscall.SIGTERM, syscall.SIGKILL)
 
 	go func() {
 		<-quit
 		log.Info("receive interrupt signal")
+		dockerservice.GetConnManager().CloseAll()
 		if err := server.Close(); err != nil {
 			log.Error("Server Close:" + err.Error())
 		}
