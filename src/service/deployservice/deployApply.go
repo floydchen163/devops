@@ -242,7 +242,7 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 				case t, ok := <-ch:
 					if ok {
 						ext, _ := deploydao.LoadDeployApplyExtById(id)
-						ext.Logs = ext.Logs + "\n" + t
+						ext.Logs = ext.Logs + common.Enter + t
 						deploydao.UpdateDeployApplyExt(ext, "logs")
 					} else {
 						exit = true

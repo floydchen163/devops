@@ -102,6 +102,7 @@ const I18N_CONF = {
     containerTerm: '命令',
     create: '创建',
     containerInspectLabel: '查看',
+    nodeLogLabel: '节点日志',
   },
   AppContainer: {
     pubNoData: '暂无数据',

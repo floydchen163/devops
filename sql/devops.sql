@@ -189,3 +189,13 @@ CREATE TABLE IF NOT EXISTS `apply_deploy_ext` (
 alter table service_line add column `namespace` varchar(128) default null comment '命名空间';
 alter table app_template add column `cpus` DECIMAL(2,1) not null default 0.0 comment 'docker CPU核数';
 alter table app_template add column `memory` int not null default 0 comment 'docker内存数，单位mb';
+
+CREATE TABLE IF NOT EXISTS `node_log` (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+    `node_id` BIGINT(20) NOT NULL,
+    `log` MEDIUMTEXT NULL,
+    `gmt_create` DATETIME NULL,
+    `gmt_modified` DATETIME NULL,
+    PRIMARY KEY (`id`),
+    INDEX `idx_node_id` (`node_id`)
+) ENGINE = InnoDB default charset utf8mb4;

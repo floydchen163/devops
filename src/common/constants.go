@@ -45,6 +45,7 @@ const (
 	NodeListPath               = "/ops/node/list"
 	AddNodePath                = "/ops/node/add"
 	DeleteNodePath             = "/ops/node/delete"
+	NodeLogPath                = "/ops/node/log"
 	ContainerListPath          = "/ops/container/list"
 	ContainerStartPath         = "/ops/container/start"
 	ContainerStopPath          = "/ops/container/stop"
@@ -55,6 +56,7 @@ const (
 	ContainerInspectPath       = "/ops/container/inspect"
 	DockerApiVersion           = "1.40"
 	DefaultCheckTimeout        = 6
+	Enter                      = "\n"
 )
 
 const (

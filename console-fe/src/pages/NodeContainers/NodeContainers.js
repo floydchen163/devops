@@ -321,6 +321,16 @@ class NodeContainers extends React.Component {
         this.deployDialog.current.getInstance().show(deployInfo);
     }
 
+    openNodeLogDialog = () => {
+        const nodeId = this.props.match.params.id;
+        const nodeName = this.props.match.params.nodeName;
+        let info = {};
+        let url = 'ops/node/log?nodeId=' + nodeId;
+        info.url = url;
+        info.name = nodeName;
+        this.logDialog.current.getInstance().show(info);
+    }
+
     openTerm = (record) => {
         const nodeName = this.props.match.params.nodeName;
         let containerName = record.containerName;
@@ -353,6 +363,7 @@ class NodeContainers extends React.Component {
             containerTerm,
             query,
             create,
+            nodeLogLabel,
         } = locale;
 
         const nodeName = this.props.match.params.nodeName;
@@ -387,9 +398,12 @@ class NodeContainers extends React.Component {
                                     </Button>
                                 </FormItem>
                                 <FormItem label="" style={{ float: 'right' }}>
-                                    {' '}
                                     <Button type="secondary" onClick={() => this.openDeployDialog()}>
                                         {' '}{create}{' '}
+                                    </Button>
+                                    {' '}
+                                    <Button type="secondary" onClick={() => this.openNodeLogDialog()}>
+                                        {' '}{nodeLogLabel}{' '}
                                     </Button>
                                     {' '}
                                 </FormItem>

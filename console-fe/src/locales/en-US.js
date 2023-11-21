@@ -102,6 +102,7 @@ const I18N_CONF = {
     containerNamePlaceholder: 'Please Input Container Name',
     create: 'Create',
     containerInspectLabel: 'Inspect',
+    nodeLogLabel: 'Node Log',
   },
   AppContainer: {
     pubNoData: 'No Data',

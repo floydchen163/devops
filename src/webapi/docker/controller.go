@@ -5,12 +5,14 @@ import (
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/nodedao"
+	"devops/src/dao/nodelogdao"
 	"devops/src/dao/userlinedao"
 	"devops/src/logger"
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
 	"devops/src/service/dockerservice/dockerproxy"
+	"devops/src/service/nodelogservice"
 	"devops/src/webapi/form"
 	"encoding/base64"
 	"encoding/json"
@@ -22,6 +24,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type NodeForm struct {
@@ -310,7 +313,47 @@ func CreateContainer(c *gin.Context) {
 				select {
 				case t, ok := <-ch:
 					if ok {
-						log.Info(t)
+						nodeLog, err := nodelogservice.GetNodeLog(deployForm.NodeId)
+						if err != nil {
+							log.Error(fmt.Sprintf("fetch log cause error:%v", err))
+							exit = true
+						}
+
+						// 数据库不存在节点日志
+						var id uint = 0
+						now := time.Now()
+						if (*nodeLog == nodelogdao.NodeLog{}) {
+							nodeLog = &nodelogdao.NodeLog{
+								NodeId:      deployForm.NodeId,
+								GmtModified: &now,
+								GmtCreate:   &now,
+								Log:         "",
+							}
+							id, err = nodelogservice.CreateNodeLog(*nodeLog)
+							if err != nil {
+								log.Error(fmt.Sprintf("create log cause error:%v", err))
+								exit = true
+							}
+						} else {
+							id = nodeLog.Id
+						}
+
+						log := nodeLog.Log
+
+						updateObj := &nodelogdao.NodeLog{
+							Id:          id,
+							GmtModified: &now,
+						}
+
+						if now.Sub(*nodeLog.GmtCreate) >= 2*time.Hour {
+							updateObj.GmtCreate = &now
+							updateObj.Log = t
+						} else {
+							log = log + common.Enter + t
+							updateObj.Log = log
+						}
+
+						nodelogservice.UpdateNodeLog(*updateObj)
 					} else {
 						exit = true
 					}
@@ -497,4 +540,25 @@ func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
 			break
 		}
 	}
+}
+
+func GetNodeLog(c *gin.Context) {
+	idStr := strings.Trim(c.Query("nodeId"), " ")
+	if idStr == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入节点ID"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(idStr) {
+		id, _ = strconv.ParseUint(idStr, 0, 64)
+	}
+
+	log, err := nodelogservice.GetLogs(uint(id))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(log))
 }
