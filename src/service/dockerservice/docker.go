@@ -323,7 +323,7 @@ func SyncContainerList(id uint) (bool, error) {
 	syncInfo, loaded := syncTime.LoadOrStore(id, &now)
 	if loaded {
 		oldTime := syncInfo.(*time.Time)
-		if now.Sub(*oldTime) <= 2*time.Second {
+		if now.Sub(*oldTime) <= 3*time.Second {
 			return true, nil
 		}
 	}
