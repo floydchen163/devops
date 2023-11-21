@@ -671,21 +671,22 @@ func Deploy(c *gin.Context) {
 	toVersion := applyInfo.GetVersion()
 	currentTag, exists := tagMap[currentVersion]
 	if !exists {
-		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
-		return
+		//	c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
+		//	return
+		log.Info(fmt.Sprintf("current tag %s not exist", currentTag.Name))
 	}
 
-	tag, exists := tagMap[toVersion]
+	_, exists = tagMap[toVersion]
 	if !exists {
 		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
 		return
 	}
 
-	if tag.Id < currentTag.Id {
-		//	c.JSON(http.StatusOK, common.DefaultFail("发布版本比现有版本老，回滚请到应用回滚页面操作？"))
-		//	return
-		log.Info(fmt.Sprintf("发布版本比现有版本老，进行版本回滚,操作者:%d", c.GetUint(common.ContextUserId)))
-	}
+	//if tag.Id < currentTag.Id {
+	//	c.JSON(http.StatusOK, common.DefaultFail("发布版本比现有版本老，回滚请到应用回滚页面操作？"))
+	//	return
+	//log.Info(fmt.Sprintf("发布版本比现有版本老，进行版本回滚,操作者:%d", c.GetUint(common.ContextUserId)))
+	//}
 
 	// 发布
 	go func() {
