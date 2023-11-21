@@ -320,12 +320,24 @@ func JudgeVersion(containers []containerdao.Container) string {
 
 func SyncContainerList(id uint) (bool, error) {
 	now := time.Now()
-	syncInfo, loaded := syncTime.LoadOrStore(id, &now)
+	lock := &SyncLock{
+		LockTime: &now,
+		Lock:     &sync.RWMutex{},
+	}
+	syncInfo, loaded := syncTime.LoadOrStore(id, lock)
+	oldLock := syncInfo.(*SyncLock)
 	if loaded {
-		oldTime := syncInfo.(*time.Time)
-		if now.Sub(*oldTime) <= 3*time.Second {
+		if now.Sub(*oldLock.LockTime) <= 3*time.Second {
 			return true, nil
 		}
+	}
+
+	oldLock.Lock.Lock()
+	defer oldLock.Lock.Unlock()
+
+	now = time.Now()
+	if now.Sub(*oldLock.LockTime) <= 3*time.Second {
+		return true, nil
 	}
 
 	dbNode, err := nodedao.FetchNode(id)
@@ -349,11 +361,9 @@ func SyncContainerList(id uint) (bool, error) {
 	}
 
 	success, err := SyncContainers(dbNode, dbContainers)
-	if err == nil && success {
-		now = time.Now()
-		syncTime.Store(id, &now)
-	}
-
+	now = time.Now()
+	oldLock.LockTime = &now
+	syncTime.Store(id, oldLock)
 	return success, err
 }
 

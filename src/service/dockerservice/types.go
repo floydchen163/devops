@@ -166,3 +166,8 @@ func responseClose(resp *types.HijackedResponse) {
 	resp.CloseWrite()
 	resp.Close()
 }
+
+type SyncLock struct {
+	LockTime *time.Time
+	Lock     *sync.RWMutex
+}
