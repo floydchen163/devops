@@ -51,6 +51,8 @@ var (
 			MaximumRetryCount: 0,
 		},
 	}
+
+	syncTime = sync.Map{}
 )
 
 func DeleteNode(id uint64) (bool, error) {
@@ -317,6 +319,15 @@ func JudgeVersion(containers []containerdao.Container) string {
 }
 
 func SyncContainerList(id uint) (bool, error) {
+	now := time.Now()
+	syncInfo, loaded := syncTime.LoadOrStore(id, &now)
+	if loaded {
+		oldTime := syncInfo.(*time.Time)
+		if now.Sub(*oldTime) <= 2*time.Second {
+			return true, nil
+		}
+	}
+
 	dbNode, err := nodedao.FetchNode(id)
 	if err != nil {
 		return false, err
@@ -331,12 +342,19 @@ func SyncContainerList(id uint) (bool, error) {
 		return true, nil
 	}
 
+	log.Info(fmt.Sprintf("begin sync container for node:%s", dbNode.Ip))
 	dbContainers, err := containerdao.FetchNodeContainers(dbNode.Id)
 	if err != nil {
 		return false, err
 	}
 
-	return SyncContainers(dbNode, dbContainers)
+	success, err := SyncContainers(dbNode, dbContainers)
+	if err == nil && success {
+		now = time.Now()
+		syncTime.Store(id, &now)
+	}
+
+	return success, err
 }
 
 func SyncContainers(nodeInfo *nodedao.Node, nodeContainers []containerdao.Container) (bool, error) {

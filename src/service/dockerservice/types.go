@@ -148,7 +148,7 @@ func (m *ConnManager) CloseAll() bool {
 	m.connMap.Range(func(key, value any) bool {
 		resp := value.(*types.HijackedResponse)
 		responseClose(resp)
-		return true
+		return result
 	})
 	return result
 }
