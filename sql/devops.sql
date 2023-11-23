@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS `container` (
     `status_info` VARCHAR(128) NULL COMMENT '容器状态文字版本',
     `ports` TEXT NULL COMMENT '端口信息',
     `mount` TEXT NULL COMMENT '挂载信息',
-    `command` VARCHAR(256) NOT NULL,
+    `command` VARCHAR(2048) NOT NULL COMMENT '命令',
     `create_time` DATETIME NOT NULL COMMENT '创建时间',
     `gmt_create` DATETIME NOT NULL COMMENT '记录创建时间',
     `gmt_modified` DATETIME NOT NULL COMMENT '记录修改时间',
