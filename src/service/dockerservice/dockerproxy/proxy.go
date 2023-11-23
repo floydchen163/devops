@@ -3,6 +3,7 @@ package dockerproxy
 import (
 	"context"
 	"devops/src/common"
+	"fmt"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
@@ -137,7 +138,7 @@ func (d *DockerOperator) List(name string) ([]types.Container, error) {
 			All: true,
 			Filters: filters.NewArgs(filters.KeyValuePair{
 				Key:   "name",
-				Value: name,
+				Value: fmt.Sprintf("^%s$", name),
 			}),
 		}
 	} else {
