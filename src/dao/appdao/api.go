@@ -186,7 +186,7 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 	tab := db.Table(AppTab)
 	whereClause := gorm.Expr("1=1")
 	if appName != "" {
-		whereClause = gorm.Expr("? and app_name like ?", whereClause, appName+"%")
+		whereClause = gorm.Expr("? and app_name like ?", whereClause, "%"+appName+"%")
 	}
 	if lineIds != nil && len(lineIds) > 0 {
 		whereClause = gorm.Expr("? and service_line_id in ?", whereClause, lineIds)
