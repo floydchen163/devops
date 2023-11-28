@@ -53,8 +53,8 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 		Data:   data,
 	}
 
+	log.Info(fmt.Sprintf("begin fetch info for address:[%s],service:[%s],namespace:[%s],nodeIp:[%s]", address, serviceName, namespace, ip))
 	content, err := request.DoRequest()
-	log.Info(fmt.Sprintf("begin fetch info for address:[%s],service:[%s],namespace:[%s], nodeIp:[%s], content:[%s]", address, serviceName, namespace, ip, string(content)))
 	if err != nil {
 		log.Error(fmt.Sprintf("fetch info for service:%s namespace:%s cause error:%v", serviceName, namespace, err))
 		return false, err
@@ -101,11 +101,12 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 		Json:    string(jsonInfo),
 	}
 
-	_, err = request.DoRequest()
+	text, err := request.DoRequest()
 	if err != nil {
 		log.Error(fmt.Sprintf("down service for:%s namespace:%s cause error:%v", serviceName, namespace, err))
 		return false, err
 	}
 
+	log.Info(fmt.Sprintf("do download url:[%s] with response:[%s}", downUrl, string(text)))
 	return true, nil
 }
