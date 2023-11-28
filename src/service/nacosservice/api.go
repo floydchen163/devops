@@ -53,6 +53,7 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 		Data:   data,
 	}
 
+	log.Error(fmt.Sprintf("begin fetch info for service:%s namespace:%s", serviceName, namespace))
 	content, err := request.DoRequest()
 
 	if err != nil {
