@@ -2,6 +2,7 @@ package nacosservice
 
 import (
 	"devops/src/common"
+	"devops/src/logger"
 	"encoding/json"
 	"fmt"
 	"go.uber.org/zap/buffer"
@@ -11,6 +12,8 @@ const (
 	nacosInstancePath = "/nacos/v1/ns/instance/list"
 	nacosDownPath     = "/actuator/service-registry"
 )
+
+var log = logger.GetInstance()
 
 type Service struct {
 	Hosts []Host `json:"hosts,omitempty"`
@@ -53,12 +56,14 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 	content, err := request.DoRequest()
 
 	if err != nil {
+		log.Error(fmt.Sprintf("fetch info for service:%s namespace:%s cause error:%v", serviceName, namespace, err))
 		return false, err
 	}
 
 	var service Service
 	err = json.Unmarshal(content, &service)
 	if err != nil {
+		log.Error(fmt.Sprintf("json parse for service:%s namespace:%s cause error:%v", serviceName, namespace, err))
 		return false, err
 	}
 
@@ -75,6 +80,7 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 	}
 
 	if foundHost == nil {
+		log.Error(fmt.Sprintf("not found service for:%s namespace:%s cause error:%v", serviceName, namespace, err))
 		return true, nil
 	}
 
@@ -97,6 +103,7 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 
 	_, err = request.DoRequest()
 	if err != nil {
+		log.Error(fmt.Sprintf("down service for:%s namespace:%s cause error:%v", serviceName, namespace, err))
 		return false, err
 	}
 
