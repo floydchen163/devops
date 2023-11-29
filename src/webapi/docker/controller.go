@@ -159,7 +159,7 @@ func ListContainer(c *gin.Context) {
 	}
 
 	go func() {
-		dockerservice.SyncContainerList(uint(id))
+		dockerservice.SyncContainerList(uint(id), false)
 	}()
 	containers, err := dockerservice.SearchContainers([]uint{uint(id)}, containerName, true)
 	if err != nil {

@@ -137,7 +137,7 @@ func SyncAppContainers(appName string) (bool, error) {
 		nodeId := node.Id
 		go func() {
 			defer wg.Done()
-			SyncContainerList(nodeId)
+			SyncContainerList(nodeId, false)
 		}()
 	}
 

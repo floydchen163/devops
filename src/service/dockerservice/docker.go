@@ -226,7 +226,7 @@ func doSyncApp() error {
 				return
 			}
 
-			success, err = SyncContainerList(n.Id)
+			success, err = SyncContainerList(n.Id, false)
 			if err != nil {
 				log.Error(fmt.Sprintf("sync container info cause error:%v", err))
 			}
@@ -340,7 +340,7 @@ func JudgeVersion(containers []containerdao.Container) string {
 	return version
 }
 
-func SyncContainerList(id uint) (bool, error) {
+func SyncContainerList(id uint, atOnce bool) (bool, error) {
 	now := time.Now()
 	lock := &SyncLock{
 		LockTime: &now,
@@ -358,7 +358,7 @@ func SyncContainerList(id uint) (bool, error) {
 	defer oldLock.Lock.Unlock()
 
 	now = time.Now()
-	if now.Sub(*oldLock.LockTime) <= 3*time.Second {
+	if !atOnce && now.Sub(*oldLock.LockTime) <= 3*time.Second {
 		return true, nil
 	}
 
@@ -1031,7 +1031,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 
 	// 更快更新
 	go func() {
-		SyncContainerList(nodeId)
+		SyncContainerList(nodeId, true)
 	}()
 
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动成功", appName))
