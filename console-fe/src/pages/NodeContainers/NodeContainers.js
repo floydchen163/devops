@@ -52,7 +52,7 @@ class NodeContainers extends React.Component {
         this.queryContainers();
         this.timer = setInterval(() => {
             this.queryContainers();
-        }, 5000);
+        }, 3000);
     }
 
     componentWillUnmount() {
