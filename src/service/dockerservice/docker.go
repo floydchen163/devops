@@ -689,30 +689,42 @@ func RestartContainer(id string) (bool, error) {
 }
 
 func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, error) {
-	app, err := appservice.GetAppByName(containerName)
-	if err == nil {
-		lineId := app.ServiceLineId
-		nacos := common.GetLocalConfigInstance().Nacos
-		nacosAddr := nacos.Address
-		namespaceId := nacos.NamespaceId
+	operator := dockerproxy.CreateOperator(node.Url)
+	containers, err := operator.List(containerName)
+	if containers == nil || len(containers) <= 0 {
+		return false, nil
+	}
 
-		sl, err := linedao.LoadById(lineId)
-		if err == nil && sl != nil && sl.Namespace.Valid {
-			namespaceId = sl.Namespace.String
-		}
+	container := containers[0]
+	status, exists := StatusMap[container.State]
+	if !exists {
+		status = 0
+	}
 
-		sn := app.ServiceName
-		if sn.Valid && sn.String != "" {
-			healthservice.DelayAlarm(sn.String, 1)
-			nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
-			// 优雅下线等待一分钟
-			time.Sleep(time.Minute)
+	if status == 3 {
+		app, err := appservice.GetAppByName(containerName)
+		if err == nil {
+			lineId := app.ServiceLineId
+			nacos := common.GetLocalConfigInstance().Nacos
+			nacosAddr := nacos.Address
+			namespaceId := nacos.NamespaceId
+
+			sl, err := linedao.LoadById(lineId)
+			if err == nil && sl != nil && sl.Namespace.Valid {
+				namespaceId = sl.Namespace.String
+			}
+
+			sn := app.ServiceName
+			if sn.Valid && sn.String != "" {
+				healthservice.DelayAlarm(sn.String, 1)
+				nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
+				// 优雅下线等待一分钟
+				time.Sleep(time.Minute)
+			}
 		}
 	}
 
-	operator := dockerproxy.CreateOperator(node.Url)
 	_, err = operator.Restart(containerId)
-
 	if err != nil {
 		return false, err
 	}

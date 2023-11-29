@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/containerdao"
 	"devops/src/dao/nodedao"
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userlinedao"
@@ -542,14 +543,38 @@ func AppRestart(c *gin.Context) {
 				log.Error(fmt.Sprintf("fetch node[%d] cause error:%v", item.NodeId, err))
 				return
 			}
+
+			now := time.Now()
+			updateObj := containerdao.Container{
+				Id:               item.Id,
+				TargetStatus:     9,
+				TargetStatusTime: &now,
+			}
+
+			_, err = containerdao.UpdateContainer(updateObj)
+			if err != nil {
+				log.Error(fmt.Sprintf("update container[%s] for node[%s] cause error:%v", item.ContainerName, node.Ip, err))
+				return
+			}
 			_, err = dockerservice.SyncRestart(node, item.ContainerId, item.ContainerName)
 			if err != nil {
 				log.Error(fmt.Sprintf("restart container[%s] for node[%s] cause error:%v", item.ContainerName, node.Ip, err))
 				return
 			}
 
+			updateObj = containerdao.Container{
+				Id:               item.Id,
+				TargetStatus:     0,
+				TargetStatusTime: nil,
+				Status:           3,
+				GmtModified:      &now,
+			}
+			_, err = containerdao.UpdateContainer(updateObj, "target_status", "target_status_time", "status", "gmt_modified")
+			if err != nil {
+				log.Error(fmt.Sprintf("update container info cause error:%v", err))
+			}
+
 			url := appTemplate.GetHealthUrl(node.Ip)
-			now := time.Now()
 			for {
 				healthChecker := healthservice.CreateHealthChecker(uint(*appTemplate.HealthCheckType), url)
 				result, _ := healthChecker.Check()
