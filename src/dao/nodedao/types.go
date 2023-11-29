@@ -1,6 +1,8 @@
 package nodedao
 
 import (
+	"devops/src/common"
+	"go.uber.org/zap/buffer"
 	"strings"
 	"time"
 )
@@ -21,6 +23,27 @@ type Node struct {
 	ServerVersion    string     `json:"serverVersion"`
 	GmtCreate        *time.Time `json:"gmtCreate"`
 	GmtModified      *time.Time `json:"gmtModified"`
+}
+
+func (n *Node) GetMsgContent(err string) string {
+	buf := buffer.Buffer{}
+	buf.AppendString("## <font color='red'>节点下线告警</font>")
+	buf.AppendString(common.Enter)
+	buf.AppendString("#### 节点名称:")
+	buf.AppendString(n.NodeName)
+	buf.AppendString(common.Enter)
+	buf.AppendString("#### 节点IP:")
+	buf.AppendString(n.Ip)
+	buf.AppendString(common.Enter)
+	buf.AppendString("#### 下线时间:")
+	buf.AppendString(time.Now().Format(common.DefaultTimeFormat))
+	buf.AppendString(common.Enter)
+	if err != "" {
+		buf.AppendString("#### 错误信息:")
+		buf.AppendString(err)
+		buf.AppendString(common.Enter)
+	}
+	return buf.String()
 }
 
 func (n *Node) GetDockerUrl() string {

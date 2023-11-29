@@ -14,6 +14,7 @@ import (
 	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/service/healthservice"
 	"devops/src/service/nacosservice"
+	"devops/src/service/noticeservice"
 	"encoding/json"
 	"fmt"
 	"github.com/docker/docker/api/types"
@@ -22,6 +23,7 @@ import (
 	"github.com/docker/go-connections/nat"
 	"go.uber.org/zap/buffer"
 	"io"
+	"math/rand"
 	"sort"
 	"strconv"
 	"strings"
@@ -207,21 +209,26 @@ func doSyncApp() error {
 
 	var wg sync.WaitGroup
 	wg.Add(size)
-	for _, item := range nodeList {
-		id := item.Id
+	for i, _ := range nodeList {
+		k := i
 		go func() {
+			n := nodeList[k]
 			defer wg.Done()
-			success, err := Update(id)
+			success, err := Update(n.Id)
 			if err != nil {
+				doNotice(n, err.Error())
 				log.Error(fmt.Sprintf("update node info cause error:%v", err))
 				return
 			}
 
-			if success {
-				success, err = SyncContainerList(id)
-				if err != nil {
-					log.Error(fmt.Sprintf("sync container info cause error:%v", err))
-				}
+			if !success {
+				doNotice(n, "")
+				return
+			}
+
+			success, err = SyncContainerList(n.Id)
+			if err != nil {
+				log.Error(fmt.Sprintf("sync container info cause error:%v", err))
 			}
 		}()
 	}
@@ -232,8 +239,23 @@ func doSyncApp() error {
 	return nil
 }
 
+func doNotice(node nodedao.Node, msg string) {
+	config := common.GetLocalConfigInstance()
+	tokens := config.Ding.Tokens
+	token := tokens[rand.Intn(len(tokens))]
+	msgContent := node.GetMsgContent(msg)
+	msgVO := noticeservice.MsgVO{
+		Title: "健康检查-发布",
+		Msg:   msgContent,
+		Token: token,
+	}
+
+	// 发送钉钉提醒
+	noticeservice.AddMsg(msgVO)
+}
+
 func doUpdateApp() (bool, error) {
-	paginate, err := appdao.SearchApps("", nil, 1, 1000)
+	paginate, err := appdao.SearchApps("", nil, 1, 2000)
 	if err != nil {
 		return false, err
 	}
