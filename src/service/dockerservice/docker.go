@@ -1007,6 +1007,11 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		return false
 	}
 
+	// 更快更新
+	go func() {
+		SyncContainerList(nodeId)
+	}()
+
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动成功", appName))
 	checkUrl := appTemplate.HealthCheckUrl
 	if checkUrl == "" {
