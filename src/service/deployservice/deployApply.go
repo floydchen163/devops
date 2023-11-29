@@ -306,3 +306,15 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 
 	return result, nil
 }
+
+func LoadDeployApplyByCondition(appName, imageVersion string, statusList []common.DeployStatus) (*deploydao.DeployApply, error) {
+	return deploydao.LoadDeployApplyByCondition(appName, imageVersion, statusList)
+}
+
+func SaveDeployApplyExt(ext *deploydao.DeployApplyExt) (bool, error) {
+	return deploydao.SaveDeployApplyExt(ext)
+}
+
+func CountApplyDeployByUserId(userId uint64) (int, error) {
+	return deploydao.CountApplyDeployByUserId(userId)
+}

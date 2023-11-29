@@ -2,7 +2,6 @@ package docker
 
 import (
 	"devops/src/common"
-	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/nodedao"
 	"devops/src/dao/nodelogdao"
@@ -422,7 +421,7 @@ func Exec(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		app, err := appdao.GetAppByName(container.ContainerName)
+		app, err := appservice.GetAppByName(container.ContainerName)
 		if err != nil {
 			log.Error("get app by name cause error:" + err.Error())
 			permission = false

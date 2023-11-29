@@ -3,16 +3,14 @@ package deploy
 import (
 	"database/sql"
 	"devops/src/common"
-	"devops/src/dao/appdao"
-	"devops/src/dao/containerdao"
 	"devops/src/dao/deploydao"
 	"devops/src/dao/tagdao"
-	"devops/src/dao/userlinedao"
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
+	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
 	"devops/src/service/ruleservice"
 	"devops/src/service/tagservice"
@@ -56,7 +54,7 @@ func Apply(c *gin.Context) {
 
 	userId := c.GetUint(common.ContextUserId)
 	appName := deployForm.AppName
-	app, err := appdao.GetAppByName(appName)
+	app, err := appservice.GetAppByName(appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -67,13 +65,13 @@ func Apply(c *gin.Context) {
 	var statusList []common.DeployStatus
 	statusList = append(statusList, common.Approve)
 
-	dbApply, err := deploydao.LoadDeployApplyByCondition(appName, imageVersion, statusList)
+	dbApply, err := deployservice.LoadDeployApplyByCondition(appName, imageVersion, statusList)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
-	containers, err := containerdao.FetchContainersByName(appName)
+	containers, err := dockerservice.FetchContainersByName(appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -128,7 +126,7 @@ func Apply(c *gin.Context) {
 		Resources:        app.Resources,
 	}
 
-	id, err := deploydao.SaveDeployApply(&deployApply)
+	id, err := deployservice.SaveDeployApply(&deployApply)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -156,7 +154,7 @@ func Apply(c *gin.Context) {
 		return
 	}
 
-	_, err = deploydao.SaveDeployApplyExt(ext)
+	_, err = deployservice.SaveDeployApplyExt(ext)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -339,7 +337,7 @@ func ApproveDeploy(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	applyInfo, err := deploydao.LoadById(id)
+	applyInfo, err := deployservice.LoadById(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -415,7 +413,7 @@ func RejectDeploy(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	applyInfo, err := deploydao.LoadById(id)
+	applyInfo, err := deployservice.LoadById(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -442,7 +440,7 @@ func RejectDeploy(c *gin.Context) {
 		GmtModified:  &now,
 	}
 
-	success, err := deploydao.ModifyDeployInfo(&deploy)
+	success, err := deployservice.ModifyDeployInfo(&deploy)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -476,7 +474,7 @@ func Rollback(c *gin.Context) {
 
 	appName := deployForm.AppName
 	imageVersion := deployForm.GetImageVersion()
-	app, _ := appdao.GetAppByName(appName)
+	app, _ := appservice.GetAppByName(appName)
 	if app == nil {
 		c.JSON(http.StatusOK, common.DefaultFail(fmt.Sprintf("App:%s不存在，请检查", appName)))
 		return
@@ -489,13 +487,13 @@ func Rollback(c *gin.Context) {
 	} else if roleName == common.DefaultOps {
 		permission = false
 	} else {
-		serviceLineIds, err := userlinedao.GetUserServiceLinesByUserId(userId)
+		serviceLineIds, err := userservice.GetUserServiceLinesByUserId(userId)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
 		}
 
-		appNames, err := appdao.GetAppNamesServiceLineIds(serviceLineIds)
+		appNames, err := appservice.GetAppNamesServiceLineIds(serviceLineIds)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return
@@ -553,7 +551,7 @@ func Rollback(c *gin.Context) {
 		return
 	}
 
-	containers, err := containerdao.FetchContainersByName(appName)
+	containers, err := dockerservice.FetchContainersByName(appName)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -582,7 +580,7 @@ func Rollback(c *gin.Context) {
 		Resources:        app.Resources,
 	}
 
-	id, err := deploydao.SaveDeployApply(&deployApply)
+	id, err := deployservice.SaveDeployApply(&deployApply)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -605,7 +603,7 @@ func Rollback(c *gin.Context) {
 	}
 
 	ext.SetNodeStatus(nodeStatuses)
-	_, err = deploydao.SaveDeployApplyExt(ext)
+	_, err = deployservice.SaveDeployApplyExt(ext)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
@@ -701,7 +699,7 @@ func Deploy(c *gin.Context) {
 		GmtModified: &now,
 	}
 
-	success, err := deploydao.ModifyDeployInfo(&newDeployInfo)
+	success, err := deployservice.ModifyDeployInfo(&newDeployInfo)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

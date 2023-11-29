@@ -212,3 +212,11 @@ func UpdateAppImageVersion(appName string, imageVersion string) (bool, error) {
 
 	return appdao.ModifyApp(updateOjb)
 }
+
+func GetAppNamesServiceLineIds(serviceLineIds []uint) ([]string, error) {
+	return appdao.GetAppNamesServiceLineIds(serviceLineIds)
+}
+
+func GetAppsByNames(appNames []string) ([]appdao.App, error) {
+	return appdao.GetAppsByNames(appNames)
+}

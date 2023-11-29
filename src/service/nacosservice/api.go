@@ -107,6 +107,6 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 		return false, err
 	}
 
-	log.Info(fmt.Sprintf("do download url:[%s] with response:[%s}", downUrl, string(text)))
+	log.Info(fmt.Sprintf("do download url:[%s] with response:[%s]", downUrl, string(text)))
 	return true, nil
 }

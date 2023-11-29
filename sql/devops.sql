@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS `service_line` (
   `service_line_name` VARCHAR(100) NOT NULL COMMENT '业务线名称',
   `gmt_create` DATETIME NOT NULL COMMENT '创建时间',
   `gmt_modified` DATETIME NOT NULL COMMENT '修改时间',
+  `namespace` varchar(128) default null comment '命名空间',
   PRIMARY KEY (`id`)
 ) ENGINE = InnoDB COMMENT = '业务线' default charset utf8mb4;
 
@@ -128,7 +129,8 @@ CREATE TABLE IF NOT EXISTS `node` (
     `server_version` VARCHAR(20) NULL COMMENT 'docker版本',
     `gmt_create` DATETIME NULL COMMENT '创建时间',
     `gmt_modified` DATETIME NULL COMMENT '修改时间',
-PRIMARY KEY (`id`)) ENGINE = InnoDB default charset utf8mb4;
+     PRIMARY KEY (`id`)
+) ENGINE = InnoDB default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `container` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -143,16 +145,15 @@ CREATE TABLE IF NOT EXISTS `container` (
     `mount` TEXT NULL COMMENT '挂载信息',
     `command` VARCHAR(2048) NOT NULL COMMENT '命令',
     `create_time` DATETIME NOT NULL COMMENT '创建时间',
+    `target_status` tinyint(1) default 0 comment '期待状态',
+    `target_status_time` DATETIME default null comment ''期待状态开始时间'',
     `gmt_create` DATETIME NOT NULL COMMENT '记录创建时间',
     `gmt_modified` DATETIME NOT NULL COMMENT '记录修改时间',
     PRIMARY KEY (`id`),
     INDEX `idx_node_id` (`node_id`),
-    INDEX `idx_container_name` (`container_name`))
-    ENGINE = InnoDB
-    COMMENT = '容器表' default charset utf8mb4;
-alter table container add unique key `uniq_container_id` (`container_id`);
-alter table container add column target_status tinyint(1) default 0 comment '期待状态';
-alter table container add column target_status_time DATETIME default null comment '期待状态开始时间';
+    INDEX `idx_container_name` (`container_name`),
+    unique key `uniq_container_id` (`container_id`)
+) ENGINE = InnoDB COMMENT = '容器表' default charset utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `app_template` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT 'Id',
@@ -171,6 +172,8 @@ CREATE TABLE IF NOT EXISTS `app_template` (
     `close_wait` INT NOT NULL COMMENT '关闭等待时间，单位秒',
     `restart_policy` VARCHAR(20) NOT NULL COMMENT '重启策略，always，default',
     `has_seq` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否需要有序',
+    `cpus` DECIMAL(2,1) not null default 0.0 comment 'docker CPU核数',
+    `memory` int not null default 0 comment 'docker内存数，单位mb',
     `gmt_create` DATETIME NULL,
     `gmt_modified` DATETIME NULL,
     PRIMARY KEY (`id`),
@@ -185,10 +188,6 @@ CREATE TABLE IF NOT EXISTS `apply_deploy_ext` (
     `gmt_modified` DATETIME NULL,
     PRIMARY KEY (`id`)
 ) ENGINE = InnoDB default charset utf8mb4;
-
-alter table service_line add column `namespace` varchar(128) default null comment '命名空间';
-alter table app_template add column `cpus` DECIMAL(2,1) not null default 0.0 comment 'docker CPU核数';
-alter table app_template add column `memory` int not null default 0 comment 'docker内存数，单位mb';
 
 CREATE TABLE IF NOT EXISTS `node_log` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT,

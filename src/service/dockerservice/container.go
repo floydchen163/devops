@@ -144,3 +144,7 @@ func SyncAppContainers(appName string) (bool, error) {
 	wg.Wait()
 	return true, nil
 }
+
+func FetchContainersByName(name string) ([]containerdao.Container, error) {
+	return containerdao.FetchContainersByName(name)
+}

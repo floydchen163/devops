@@ -1,7 +1,10 @@
 package userservice
 
 import (
+	"devops/src/dao/roledao"
 	"devops/src/dao/userdao"
+	"devops/src/dao/userlinedao"
+	"devops/src/dao/userroledao"
 )
 
 // 根据id获取用户信息
@@ -41,4 +44,32 @@ func ExistsUser(id uint64) (bool, error) {
 // 根据username判断用户是否存在
 func ExistsUserByName(name string) (bool, error) {
 	return userdao.ExistsUserByName(name)
+}
+
+func GetUserServiceLinesByUserId(userId uint) ([]uint, error) {
+	return userlinedao.GetUserServiceLinesByUserId(userId)
+}
+
+func ModifyUserRole(userRole *userroledao.UserRole) (bool, error) {
+	return userroledao.ModifyUserRole(userRole)
+}
+
+func DeleteServiceLineByUserId(userId uint) (bool, error) {
+	return userlinedao.DeleteByUserId(userId)
+}
+
+func AddUserServiceLine(dos []userlinedao.UserServiceLine) (bool, error) {
+	return userlinedao.AddUserServiceLine(dos)
+}
+
+func GetRoleInfoByUserId(userId uint) (*roledao.Role, error) {
+	return roledao.GetRoleInfoByUserId(userId)
+}
+
+func SaveUserRole(userRole *userroledao.UserRole) (bool, error) {
+	return userroledao.SaveUserRole(userRole)
+}
+
+func GetUserRoleByUserIds(userIds []uint) ([]userroledao.UserRole, error) {
+	return userroledao.GetUserRoleByUserIds(userIds)
 }
