@@ -691,6 +691,9 @@ func RestartContainer(id string) (bool, error) {
 func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, error) {
 	operator := dockerproxy.CreateOperator(node.Url)
 	containers, err := operator.List(containerName)
+	if err != nil {
+		return false, err
+	}
 	if containers == nil || len(containers) <= 0 {
 		return false, nil
 	}
