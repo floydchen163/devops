@@ -12,6 +12,7 @@ import (
 	"devops/src/service/dockerservice"
 	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/service/nodelogservice"
+	"devops/src/service/opssync"
 	"devops/src/webapi/form"
 	"encoding/base64"
 	"encoding/json"
@@ -131,6 +132,9 @@ func DeleteNode(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
+	if success {
+		opssync.RemoveSync(uint(id))
+	}
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
@@ -158,8 +162,14 @@ func ListContainer(c *gin.Context) {
 		return
 	}
 
+	node, err := dockerservice.FetchNodeById(uint(id))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("fetch node info cause error:"+err.Error()))
+		return
+	}
 	go func() {
-		dockerservice.SyncContainerList(uint(id), false)
+		nodeSync := opssync.GetSync(*node)
+		nodeSync.SyncContainers(false)
 	}()
 	containers, err := dockerservice.SearchContainers([]uint{uint(id)}, containerName, true)
 	if err != nil {

@@ -15,9 +15,9 @@ import (
 	"devops/src/service/healthservice"
 	"devops/src/service/nacosservice"
 	"devops/src/service/noticeservice"
+	"devops/src/service/opssync"
 	"encoding/json"
 	"fmt"
-	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
@@ -31,21 +31,8 @@ import (
 	"time"
 )
 
-const (
-	Enter = "\n"
-)
-
 var (
-	log       = logger.GetInstance()
-	StatusMap = map[string]int{
-		"created":    1,
-		"restarting": 2,
-		"running":    3,
-		"removing":   4,
-		"paused":     5,
-		"exited":     6,
-		"dead":       7,
-	}
+	log = logger.GetInstance()
 
 	restartPolicyMap = map[string]container.RestartPolicy{
 		"always": container.RestartPolicy{
@@ -53,8 +40,6 @@ var (
 			MaximumRetryCount: 0,
 		},
 	}
-
-	syncTime = sync.Map{}
 )
 
 func DeleteNode(id uint64) (bool, error) {
@@ -127,64 +112,6 @@ func Add(url string) (uint, error) {
 	return num, nil
 }
 
-func Update(id uint) (bool, error) {
-	now := time.Now()
-	operator, err := dockerproxy.CreateOperatorByNodeId(id)
-	if err != nil {
-		node := nodedao.Node{
-			Id:          id,
-			Status:      -1,
-			GmtModified: &now,
-		}
-
-		nodedao.UpdateNode(node)
-		return false, err
-	}
-
-	info, err := operator.Info()
-	if err != nil {
-		node := nodedao.Node{
-			Id:          id,
-			Status:      -1,
-			GmtModified: &now,
-		}
-
-		nodedao.UpdateNode(node)
-		return false, err
-	}
-
-	node := nodedao.Node{
-		Id:               id,
-		NodeName:         info.Name,
-		ContainerRunning: info.ContainersRunning,
-		ContainerPaused:  info.ContainersPaused,
-		ContainerStop:    info.ContainersStopped,
-		ServerVersion:    info.ServerVersion,
-		KernelVersion:    info.KernelVersion,
-		Images:           info.Images,
-		Cpus:             info.NCPU,
-		MemoryTotal:      info.MemTotal,
-		Status:           0,
-		GmtModified:      &now,
-	}
-
-	// 解决默认值不更新的问题，指定更新字段
-	_, err = nodedao.UpdateNode(node, "node_name",
-		"container_running",
-		"container_stop",
-		"server_version",
-		"kernel_version",
-		"images",
-		"cpus",
-		"memory_total",
-		"status",
-		"gmt_modified")
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
 func SyncInfo() {
 	timeTicker := common.TimeTicker{
 		Ticker: time.NewTicker(2 * time.Minute),
@@ -214,7 +141,8 @@ func doSyncApp() error {
 		go func() {
 			n := nodeList[k]
 			defer wg.Done()
-			success, err := Update(n.Id)
+			opsSync := opssync.GetSync(n)
+			success, err := opsSync.SyncInfo()
 			if err != nil {
 				doNotice(n, err.Error())
 				log.Error(fmt.Sprintf("update node info cause error:%v", err))
@@ -226,7 +154,7 @@ func doSyncApp() error {
 				return
 			}
 
-			success, err = SyncContainerList(n.Id, false)
+			opsSync.SyncContainers(false)
 			if err != nil {
 				log.Error(fmt.Sprintf("sync container info cause error:%v", err))
 			}
@@ -338,209 +266,6 @@ func JudgeVersion(containers []containerdao.Container) string {
 	sort.Slice(pairs, func(i, j int) bool { return pairs[i].Value > pairs[j].Value })
 	version := pairs[0].Key
 	return version
-}
-
-func SyncContainerList(id uint, atOnce bool) (bool, error) {
-	now := time.Now()
-	lock := &SyncLock{
-		LockTime: &now,
-		Lock:     &sync.RWMutex{},
-	}
-	syncInfo, loaded := syncTime.LoadOrStore(id, lock)
-	oldLock := syncInfo.(*SyncLock)
-	if loaded {
-		if now.Sub(*oldLock.LockTime) <= 3*time.Second {
-			return true, nil
-		}
-	}
-
-	oldLock.Lock.Lock()
-	defer oldLock.Lock.Unlock()
-
-	now = time.Now()
-	if !atOnce && now.Sub(*oldLock.LockTime) <= 3*time.Second {
-		return true, nil
-	}
-
-	dbNode, err := nodedao.FetchNode(id)
-	if err != nil {
-		return false, err
-	}
-
-	if *dbNode == (nodedao.Node{}) {
-		return true, nil
-	}
-
-	// 离线跳过
-	if !dbNode.IsOnline() {
-		return true, nil
-	}
-
-	log.Info(fmt.Sprintf("begin sync container for node:%s", dbNode.Ip))
-	dbContainers, err := containerdao.FetchNodeContainers(dbNode.Id)
-	if err != nil {
-		return false, err
-	}
-
-	success, err := SyncContainers(dbNode, dbContainers)
-	now = time.Now()
-	oldLock.LockTime = &now
-	syncTime.Store(id, oldLock)
-	return success, err
-}
-
-func SyncContainers(nodeInfo *nodedao.Node, nodeContainers []containerdao.Container) (bool, error) {
-	var containerMap = make(map[string]containerdao.Container)
-	for i, item := range nodeContainers {
-		containerMap[item.ContainerId] = nodeContainers[i]
-	}
-
-	url := nodeInfo.Url
-	operator := dockerproxy.CreateOperator(url)
-
-	containers, err := operator.List("")
-	if err != nil {
-		return false, err
-	}
-
-	var addList []containerdao.Container
-	var delContainerIdList []string
-	var updateList []containerdao.Container
-	var containerIds []string
-	for _, item := range containers {
-		c := ConvertDbContainer(nodeInfo.Id, item)
-		containerId := item.ID
-		dbObj, exists := containerMap[containerId]
-		if exists {
-			c.Id = dbObj.Id
-			targetStatusTime := dbObj.TargetStatusTime
-			targetStatus := dbObj.TargetStatus
-			// 本地运行点关闭，远程已经关闭
-			if targetStatus != 0 && targetStatus == 8 && c.Status == 6 {
-				c.TargetStatus = 0
-				c.TargetStatusTime = nil
-			} else {
-				if targetStatusTime != nil {
-					if time.Now().Sub(*targetStatusTime) > 5*time.Minute {
-						c.TargetStatus = 0
-						c.TargetStatusTime = nil
-					} else {
-						c.TargetStatus = targetStatus
-						c.TargetStatusTime = targetStatusTime
-					}
-				} else {
-					c.TargetStatus = targetStatus
-					c.TargetStatusTime = targetStatusTime
-				}
-
-			}
-			updateList = append(updateList, c)
-			containerIds = append(containerIds, containerId)
-		} else {
-			addList = append(addList, c)
-		}
-	}
-
-	for _, item := range containerIds {
-		delete(containerMap, item)
-	}
-
-	for k, _ := range containerMap {
-		delContainerIdList = append(delContainerIdList, k)
-	}
-
-	if len(addList) > 0 {
-		_, err := containerdao.BatchCreateContainers(addList)
-		if err != nil {
-			log.Error(fmt.Sprintf("batch create container cause error:%v", err))
-		}
-	}
-
-	if len(updateList) > 0 {
-		_, err := containerdao.UpdateContainers(updateList)
-		if err != nil {
-			log.Error(fmt.Sprintf("batch update container cause error:%v", err))
-		}
-	}
-
-	if len(delContainerIdList) > 0 {
-		_, err := containerdao.DeleteContainersByIds(delContainerIdList)
-		if err != nil {
-			log.Error(fmt.Sprintf("batch delete container cause error:%v", err))
-		}
-	}
-	return true, nil
-}
-
-func ConvertDbContainer(id uint, item types.Container) containerdao.Container {
-	image := item.Image
-	version := "lastest"
-	img := ""
-	idx := strings.Index(image, ":")
-	if idx != -1 {
-		version = image[idx+1:]
-		img = image[:idx]
-	} else {
-		img = image
-	}
-
-	ports := ""
-	mount := ""
-	portList := NewPortsSlice(item.Ports)
-	size := len(portList)
-	if size > 0 {
-		sort.Sort(portList)
-		for i := 0; i < size; i++ {
-			e := portList[i]
-			ports = ports + e.IP + ":" +
-				strconv.FormatUint(uint64(e.PublicPort), 10) +
-				"->" +
-				strconv.FormatUint(uint64(e.PrivatePort), 10) + "/tcp"
-			if i < size-1 {
-				ports = ports + Enter
-			}
-		}
-	}
-
-	mountList := NewMountPointsSlice(item.Mounts)
-	size = len(mountList)
-	if size > 0 {
-		sort.Sort(mountList)
-		for i := 0; i < size; i++ {
-			e := mountList[i]
-			mount = mount + e.Source +
-				"->" +
-				e.Destination
-			if i < size-1 {
-				mount = mount + Enter
-			}
-		}
-	}
-
-	status, exists := StatusMap[item.State]
-	if !exists {
-		status = 0
-	}
-
-	createTime := time.Unix(item.Created, 0)
-	now := time.Now()
-
-	c := containerdao.Container{
-		NodeId:         id,
-		ContainerId:    item.ID,
-		ContainerName:  item.Names[0][1:],
-		ContainerImage: img,
-		ImageVersion:   version,
-		StatusInfo:     item.Status,
-		Command:        item.Command,
-		CreateTime:     &createTime,
-		Ports:          ports,
-		Mount:          mount,
-		Status:         status,
-		GmtCreate:      &now,
-		GmtModified:    &now,
-	}
-	return c
 }
 
 func StartContainer(id string) (bool, error) {
@@ -721,7 +446,7 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, e
 	}
 
 	container := containers[0]
-	status, exists := StatusMap[container.State]
+	status, exists := common.StatusMap[container.State]
 	if !exists {
 		status = 0
 	}
@@ -840,6 +565,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		return false
 	}
 
+	nodeSync := opssync.GetSync(*node)
+	defer nodeSync.SetSyncContainerFlag(true)
 	// 容器存在
 	if cn != nil && len(cn) > 0 {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]已存在, 进行容器删除...", appName))
@@ -847,7 +574,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		cid := cn[0].ID
 		imageId := cn[0].ImageID
 		image := cn[0].Image
-		status, exists := StatusMap[cn[0].State]
+		status, exists := common.StatusMap[cn[0].State]
 		if !exists {
 			status = 0
 		}
@@ -878,6 +605,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			}
 		}
 
+		nodeSync.SetSyncContainerFlag(false)
+		log.Info(fmt.Sprintf("-------nodeSync:%v----", nodeSync))
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行删除操作...", appName, image))
 		_, err = operator.Remove(cid)
 		if err != nil {
@@ -1031,7 +760,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 
 	// 更快更新
 	go func() {
-		SyncContainerList(nodeId, true)
+		nodeSync.SetSyncContainerFlag(true)
+		nodeSync.SyncContainers(true)
 	}()
 
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]启动成功", appName))
@@ -1094,6 +824,10 @@ type ImagePullProgress struct {
 
 func ExistsNode(id uint64) (bool, error) {
 	return nodedao.ExistsNode(id)
+}
+
+func FetchNodeById(id uint) (*nodedao.Node, error) {
+	return nodedao.FetchNode(id)
 }
 
 func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {

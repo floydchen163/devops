@@ -127,6 +127,16 @@ var (
 		Cancel:  cancelStatusShow,
 		Close:   closeStatusShow,
 	}
+
+	StatusMap = map[string]int{
+		"created":    1,
+		"restarting": 2,
+		"running":    3,
+		"removing":   4,
+		"paused":     5,
+		"exited":     6,
+		"dead":       7,
+	}
 )
 
 func GetDeployStatusCode(status DeployStatus) (int, bool) {

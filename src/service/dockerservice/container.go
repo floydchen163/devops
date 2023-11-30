@@ -5,6 +5,7 @@ import (
 	"devops/src/dao/containerdao"
 	"devops/src/dao/nodedao"
 	"devops/src/service/dockerservice/dockerproxy"
+	"devops/src/service/opssync"
 	"sync"
 )
 
@@ -99,7 +100,7 @@ func FetchNodeContainer(nodeId uint, appName string) (*containerdao.Container, e
 	}
 
 	item := containers[0]
-	result := ConvertDbContainer(nodeId, item)
+	result := opssync.ConvertDbContainer(nodeId, item)
 	return &result, nil
 }
 
@@ -133,11 +134,12 @@ func SyncAppContainers(appName string) (bool, error) {
 
 	var wg sync.WaitGroup
 	wg.Add(len(nodes))
-	for _, node := range nodes {
-		nodeId := node.Id
+	for i, _ := range nodes {
+		k := i
 		go func() {
 			defer wg.Done()
-			SyncContainerList(nodeId, false)
+			nodeSync := opssync.GetSync(nodes[k])
+			nodeSync.SyncContainers(false)
 		}()
 	}
 
