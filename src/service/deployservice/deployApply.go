@@ -255,7 +255,7 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 			}
 		}()
 
-		success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i, ch)
+		success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i+1, ch)
 		ns := -1
 		if success {
 			ns = 1
