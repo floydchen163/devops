@@ -53,7 +53,7 @@ func FetchNodeContainers(nodeId uint) ([]Container, error) {
 func FetchContainersByName(name string) ([]Container, error) {
 	db := commondao.GetPool()
 	var containers []Container
-	err := db.Table(ContainerTable).Where("container_name=?", name).Find(&containers).Error
+	err := db.Table(ContainerTable).Where("container_name=?", name).Order("node_id asc").Find(&containers).Error
 	if err != nil {
 		return nil, err
 	}
