@@ -18,6 +18,7 @@ import (
 	"devops/src/service/opssync"
 	"encoding/json"
 	"fmt"
+	"github.com/Knetic/govaluate"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
@@ -40,6 +41,13 @@ var (
 			MaximumRetryCount: 0,
 		},
 	}
+)
+
+const (
+	Ip         = "ip"
+	ShortIp    = "shortIp"
+	Seq        = "seq"
+	VarPattern = "\\${.*?}"
 )
 
 func DeleteNode(id uint64) (bool, error) {
@@ -735,10 +743,20 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	envMap := appTemplate.Envs
 	var envs []string
 	if envMap != nil && len(envMap) > 0 {
-		seqNum := strconv.Itoa(seq)
+		ip := node.Ip
+		idx := strings.LastIndex(ip, ".")
+		shortIp := ip
+		if idx != -1 {
+			shortIp = ip[idx+1:]
+		}
 		for k, v := range envMap {
-			nk := replaceParams(k, node.Ip, seqNum)
-			nv := replaceParams(v, node.Ip, seqNum)
+			nk := replaceParams(k, Ip, ip)
+			nk = replaceParams(nk, ShortIp, shortIp)
+			nk = replaceParams(nk, Seq, seq)
+
+			nv := replaceParams(v, Ip, ip)
+			nv = replaceParams(nv, ShortIp, shortIp)
+			nv = replaceParams(nv, Seq, seq)
 			env := fmt.Sprintf("%s=%s", nk, nv)
 			envs = append(envs, env)
 		}
@@ -796,16 +814,72 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	return result
 }
 
-func replaceParams(s, ip, seq string) string {
-	r := strings.ReplaceAll(s, "${ip}", ip)
-	idx := strings.LastIndex(ip, ".")
-	shortIp := ip
-	if idx != -1 {
-		shortIp = ip[idx+1:]
+func replaceParams(s string, key string, value interface{}) string {
+	result := s
+	matches := common.FindArgs(s, VarPattern)
+	if matches == nil || len(matches) <= 0 {
+		return result
 	}
-	r = strings.ReplaceAll(r, "${shortIp}", shortIp)
-	r = strings.ReplaceAll(r, "${seq}", seq)
-	return r
+
+	for _, item := range matches {
+		expr, err := govaluate.NewEvaluableExpression(item)
+		if err != nil {
+			continue
+		}
+
+		var parameters = map[string]interface{}{
+			key: value,
+		}
+
+		exprVal, err := expr.Evaluate(parameters)
+		if err != nil || exprVal == nil {
+			return result
+		}
+		var aa = ""
+		switch exprVal.(type) {
+		case string:
+			aa = exprVal.(string)
+			break
+		case int64:
+			aa = strconv.Itoa(int(exprVal.(int64)))
+			break
+		case int32:
+			aa = strconv.Itoa(int(exprVal.(int32)))
+			break
+		case int16:
+			aa = strconv.Itoa(int(exprVal.(int16)))
+			break
+		case int8:
+			aa = strconv.Itoa(int(exprVal.(int8)))
+			break
+		case uint:
+			aa = strconv.Itoa(int(exprVal.(uint)))
+			break
+		case uint8:
+			aa = strconv.Itoa(int(exprVal.(uint8)))
+			break
+		case uint16:
+			aa = strconv.Itoa(int(exprVal.(uint16)))
+			break
+		case uint32:
+			aa = strconv.Itoa(int(exprVal.(uint32)))
+			break
+		case uint64:
+			aa = strconv.Itoa(int(exprVal.(uint64)))
+			break
+		case float32:
+			aa = strconv.Itoa(int(exprVal.(float32)))
+			break
+		case float64:
+			aa = strconv.Itoa(int(exprVal.(float64)))
+			break
+		default:
+			aa = exprVal.(string)
+		}
+		result = strings.ReplaceAll(result, "${"+item+"}", aa)
+	}
+
+	return result
 }
 
 type NodeLog struct {
@@ -921,4 +995,19 @@ func PrettyEncode(data interface{}, out io.Writer) error {
 
 func FetchContainer(id string) (*containerdao.Container, error) {
 	return containerdao.FetchContainer(id)
+}
+
+func HasSeq(str string) bool {
+	result := false
+	matches := common.FindArgs(str, VarPattern)
+	if matches != nil && len(matches) > 0 {
+		for _, m := range matches {
+			if strings.Contains(m, Seq) {
+				result = true
+				break
+			}
+		}
+		return result
+	}
+	return result
 }

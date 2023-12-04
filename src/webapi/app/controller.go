@@ -440,13 +440,9 @@ func AppHasSeq(c *gin.Context) {
 // 获取seq变量
 func FindSeq(strList []string) bool {
 	for _, e := range strList {
-		matches := common.FindArgs(e, "\\${.*?}")
-		if matches != nil && len(matches) > 0 {
-			for _, m := range matches {
-				if m == "seq" {
-					return true
-				}
-			}
+		result := dockerservice.HasSeq(e)
+		if result {
+			return result
 		}
 	}
 

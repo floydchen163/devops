@@ -507,9 +507,14 @@ func FindArgs(source, regexpStr string) []string {
 	}
 
 	var result []string
-	matches := cp.FindStringSubmatch(source)
-	if matches != nil && len(matches) > 0 {
-		for _, e := range matches {
+	matches := cp.FindAllStringSubmatch(source, -1)
+	if matches == nil || len(matches) <= 0 {
+		return result
+	}
+
+	for i, _ := range matches {
+		for j, _ := range matches[i] {
+			e := matches[i][j]
 			size := len(e)
 			result = append(result, e[2:size-1])
 		}
