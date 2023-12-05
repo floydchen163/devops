@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS `container` (
     `command` VARCHAR(2048) NOT NULL COMMENT '命令',
     `create_time` DATETIME NOT NULL COMMENT '创建时间',
     `target_status` tinyint(1) default 0 comment '期待状态',
-    `target_status_time` DATETIME default null comment ''期待状态开始时间'',
+    `target_status_time` DATETIME default null comment '期待状态开始时间',
     `gmt_create` DATETIME NOT NULL COMMENT '记录创建时间',
     `gmt_modified` DATETIME NOT NULL COMMENT '记录修改时间',
     PRIMARY KEY (`id`),
