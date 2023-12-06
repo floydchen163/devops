@@ -220,3 +220,16 @@ func GetAppNamesServiceLineIds(serviceLineIds []uint) ([]string, error) {
 func GetAppsByNames(appNames []string) ([]appdao.App, error) {
 	return appdao.GetAppsByNames(appNames)
 }
+
+func DelApp(id uint64) (bool, error) {
+	success, err := appdao.DelApp(id)
+	if err != nil {
+		return false, err
+	}
+
+	if !success {
+		return success, err
+	}
+
+	return appdao.DelAppTemplate(id)
+}

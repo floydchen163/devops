@@ -37,6 +37,15 @@ func GetAppTemplate(appId uint) (*AppTemplate, error) {
 	return &template, nil
 }
 
+func DelAppTemplate(appId uint64) (bool, error) {
+	db := commondao.GetPool()
+	err := db.Exec("delete from "+AppTemplateTab+" where app_id=?", appId).Error
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func AddAppTemplate(template *AppTemplate) (uint, error) {
 	db := commondao.GetPool()
 	tab := db.Table(AppTemplateTab)
@@ -135,7 +144,7 @@ func UpdateApps(apps []App, selects []string) (bool, error) {
 
 func DelApp(id uint64) (bool, error) {
 	db := commondao.GetPool()
-	err := db.Exec("delete from app where id=?", id).Error
+	err := db.Exec("delete from "+AppTab+" where id=?", id).Error
 	if err != nil {
 		return false, err
 	}

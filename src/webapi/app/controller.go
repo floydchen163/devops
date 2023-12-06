@@ -182,7 +182,7 @@ func Delete(c *gin.Context) {
 		id, _ = strconv.ParseUint(val, 0, 64)
 	}
 
-	success, err := appdao.DelApp(id)
+	success, err := appservice.DelApp(id)
 	if err != nil {
 		log.Error("delete app cause error:" + err.Error())
 		c.JSON(http.StatusOK, common.DefaultFail("删除应用出错！"))
