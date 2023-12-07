@@ -229,7 +229,7 @@ func SearchUserDeploys(ext userroledao.UserRoleExt, appName string, statusList [
 		whereClause = gorm.Expr("? and gmt_modified >= ? and gmt_modified <= ?", whereClause, fromDate, endDate)
 	}
 
-	db.Clauses(whereClause).Order("id desc")
+	db.Clauses(whereClause).Order("gmt_modified desc")
 	db.Scopes(commondao.PaginateHandler(&paginate)).Find(&deployList)
 	paginate.SetList(deployList)
 	return &paginate, nil

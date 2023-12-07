@@ -3,7 +3,7 @@ service:
 health:
   url: http://pre-health.proxy.com
 mysql:
-  address: 192.168.8.245:3306
+  address: 192.168.8.44:3306
   user: root
   password: Hell0Hadp
   dbName: devops

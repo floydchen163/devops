@@ -375,8 +375,8 @@ class AppTemplateDialog extends React.Component {
                 portDetailList.push(
                     <div key={'port-' + i} style={{ marginBottom: '8px' }}>
                         <div style={{ display: 'inline' }}>
-                            <span style={{ paddingRight: '6px' }}>{portPublicLabel}:</span><Input value={obj.publicPort} data-item={i} onChange={(k, e) => this.publicPortChange(k, e)} style={{ width: '100px' }} />
-                            <span style={{ padding: '0 6px' }}>{portPrivateLabel}:</span><Input value={obj.privatePort} data-item={i} onChange={(v, e) => this.privatePortChange(v, e)} style={{ width: '300px' }} />
+                            <span style={{ paddingRight: '6px' }}>{portPublicLabel}:</span><Input value={obj.publicPort} data-item={i} onChange={(k, e) => this.publicPortChange(k, e)} style={{ width: '150px' }} />
+                            <span style={{ padding: '0 6px' }}>{portPrivateLabel}:</span><Input value={obj.privatePort} data-item={i} onChange={(v, e) => this.privatePortChange(v, e)} style={{ width: '150px' }} />
                             <Button onClick={(e) => this.portDelete(e)} data-item={i} style={{ marginLeft: '6px' }}>-</Button>
                         </div>
                     </div>
@@ -387,8 +387,8 @@ class AppTemplateDialog extends React.Component {
             portDetailList.push((
                 <div key={'port-' + portDefaultIndex}>
                     <div style={{ display: 'inline' }}>
-                        <span style={{ paddingRight: '6px' }}>{portPublicLabel}:</span><Input value={''} data-item={portDefaultIndex} onChange={(k, e) => this.publicPortChange(k, e)} style={{ width: '100px' }} />
-                        <span style={{ padding: '0 6px' }}>{portPrivateLabel}:</span><Input value={''} data-item={portDefaultIndex} onChange={(v, e) => this.privatePortChange(v, e)} style={{ width: '300px' }} />
+                        <span style={{ paddingRight: '6px' }}>{portPublicLabel}:</span><Input value={''} data-item={portDefaultIndex} onChange={(k, e) => this.publicPortChange(k, e)} style={{ width: '150px' }} />
+                        <span style={{ padding: '0 6px' }}>{portPrivateLabel}:</span><Input value={''} data-item={portDefaultIndex} onChange={(v, e) => this.privatePortChange(v, e)} style={{ width: '150px' }} />
                     </div>
                 </div>
             ));
@@ -439,8 +439,8 @@ class AppTemplateDialog extends React.Component {
             mountElementList.push(
                 <div key={'mount-' + i} style={{ marginBottom: '8px' }}>
                     <div style={{ display: 'inline' }}>
-                        <span style={{ paddingRight: '6px' }}>{sourceFileLabel}:</span><Input value={obj.source} data-item={i} onChange={(k, e) => this.mountKeyChange(k, e)} style={{ width: '300px' }} />
-                        <span style={{ padding: '0 6px' }}>{targetFileLabel}:</span><Input value={obj.destination} data-item={i} onChange={(v, e) => this.mountValueChange(v, e)} style={{ width: '100px' }} />
+                        <span style={{ paddingRight: '6px' }}>{sourceFileLabel}:</span><Input value={obj.source} data-item={i} onChange={(k, e) => this.mountKeyChange(k, e)} style={{ width: '200px' }} />
+                        <span style={{ padding: '0 6px' }}>{targetFileLabel}:</span><Input value={obj.destination} data-item={i} onChange={(v, e) => this.mountValueChange(v, e)} style={{ width: '180px' }} />
                         <Button onClick={(e) => this.mountDelete(e)} data-item={i} style={{ marginLeft: '6px' }}>-</Button>
                     </div>
                 </div>
@@ -451,8 +451,8 @@ class AppTemplateDialog extends React.Component {
         mountElementList.push((
             <div key={'mount-' + mountDefaultIndex}>
                 <div style={{ display: 'inline' }}>
-                    <span style={{ paddingRight: '6px' }}>{sourceFileLabel}:</span><Input value={''} data-item={mountDefaultIndex} onChange={(k, e) => this.mountKeyChange(k, e)} style={{ width: '300px' }} />
-                    <span style={{ padding: '0 6px' }}>{targetFileLabel}:</span><Input value={''} data-item={mountDefaultIndex} onChange={(v, e) => this.mountValueChange(v, e)} style={{ width: '100px' }} />
+                    <span style={{ paddingRight: '6px' }}>{sourceFileLabel}:</span><Input value={''} data-item={mountDefaultIndex} onChange={(k, e) => this.mountKeyChange(k, e)} style={{ width: '200px' }} />
+                    <span style={{ padding: '0 6px' }}>{targetFileLabel}:</span><Input value={''} data-item={mountDefaultIndex} onChange={(v, e) => this.mountValueChange(v, e)} style={{ width: '180px' }} />
                 </div>
             </div>
         ));
