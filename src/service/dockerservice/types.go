@@ -28,12 +28,6 @@ type ContainerVO struct {
 	IsLock           bool       `json:"recordLock"`
 }
 
-type ContainerResource struct {
-	NodeName   string        `json:"nodeName"`
-	Containers []ContainerVO `json:"containers"`
-	Total      int           `json:"total"`
-}
-
 type NodeVO struct {
 	Id               uint   `json:"id"`
 	NodeName         string `json:"nodeName"`
@@ -115,9 +109,4 @@ func responseClose(resp *types.HijackedResponse) {
 	time.Sleep(40 * time.Millisecond)
 	resp.CloseWrite()
 	resp.Close()
-}
-
-type SyncLock struct {
-	LockTime *time.Time
-	Lock     *sync.RWMutex
 }

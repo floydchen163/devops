@@ -80,10 +80,6 @@ func SearchContainers(nodeIds []uint, containerName string, isLike bool) ([]Cont
 	return result, nil
 }
 
-func FetchDbNodeContainer(nodeId uint, appName string) (*containerdao.Container, error) {
-	return containerdao.FetchNodeContainer(nodeId, appName)
-}
-
 func FetchNodeContainer(nodeId uint, appName string) (*containerdao.Container, error) {
 	operator, err := dockerproxy.CreateOperatorByNodeId(nodeId)
 	if err != nil {
