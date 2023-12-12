@@ -11,6 +11,7 @@ import (
 const (
 	nacosInstancePath = "/nacos/v1/ns/instance/list"
 	nacosDownPath     = "/actuator/service-registry"
+	nacosDownPath2    = "/actuator/serviceregistry"
 )
 
 var log = logger.GetInstance()
@@ -103,8 +104,19 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 
 	text, err := request.DoRequest()
 	if err != nil {
-		log.Error(fmt.Sprintf("down service for:%s namespace:%s cause error:%v", serviceName, namespace, err))
-		return false, err
+		downUrl2 := fmt.Sprintf("http://%s%s", instance, nacosDownPath2)
+		request2 := &common.RawRequestInfo{
+			Url:     downUrl2,
+			Method:  common.POST,
+			Headers: headers,
+			Json:    string(jsonInfo),
+		}
+
+		_, err2 := request2.DoRequest()
+		if err2 != nil {
+			log.Error(fmt.Sprintf("down service for:%s namespace:%s cause error:%v", serviceName, namespace, err))
+			return false, err
+		}
 	}
 
 	log.Info(fmt.Sprintf("do download url:[%s] with response:[%s]", downUrl, string(text)))
