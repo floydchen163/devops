@@ -147,7 +147,7 @@ func FetchContainers(nodeIds []uint, containerName string, isLike bool) ([]Conta
 		}
 	}
 
-	containerTable.Clauses(whereClause)
+	containerTable.Clauses(whereClause).Order("create_time desc")
 	var containers []Container
 	err := containerTable.Find(&containers).Error
 	if err != nil {

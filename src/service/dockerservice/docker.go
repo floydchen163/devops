@@ -811,6 +811,9 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查%t", appName, result))
+	if !result {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]健康检查失败，请检查", appName))
+	}
 	return result
 }
 

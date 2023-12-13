@@ -17,14 +17,15 @@ type MsgVO struct {
 }
 
 var (
-	noticeMap = make(map[string]*list.List, 0)
-	lock      sync.Mutex
+	noticeMap = sync.Map{}
 )
 
 func AddMsg(msg MsgVO) bool {
 	token := msg.Token
-	l, exist := noticeMap[token]
+	t, exist := noticeMap.Load(token)
+	var l *list.List
 	if exist {
+		l = t.(*list.List)
 		l.PushBack(msg)
 		return true
 	}
@@ -34,20 +35,9 @@ func AddMsg(msg MsgVO) bool {
 }
 
 func GetList(token string) *list.List {
-	l, exist := noticeMap[token]
-	if exist {
-		return l
-	}
-
-	lock.Lock()
-	defer lock.Unlock()
-	l, exist = noticeMap[token]
-	if exist {
-		return l
-	}
-	l = list.New()
-	noticeMap[token] = l
-	return l
+	ln := list.New()
+	l, _ := noticeMap.LoadOrStore(token, ln)
+	return l.(*list.List)
 }
 
 func DoMsg() {
@@ -56,27 +46,26 @@ func DoMsg() {
 
 func doMsg() error {
 	for {
-		if len(noticeMap) > 0 {
-			for k, _ := range noticeMap {
-				token := k
-				l := GetList(token)
-				idx := 0
-				for {
-					el := l.Front()
-					if el == nil {
-						break
-					}
+		noticeMap.Range(func(key, value any) bool {
+			l := value.(*list.List)
+			idx := 0
+			for {
+				el := l.Front()
+				if el == nil {
+					break
+				}
 
-					l.Remove(el)
-					msg := el.Value.(MsgVO)
-					Send(msg)
-					idx++
-					if idx >= 20 {
-						break
-					}
+				l.Remove(el)
+				msg := el.Value.(MsgVO)
+				Send(msg)
+				idx++
+				if idx >= 20 {
+					break
 				}
 			}
-		}
+			return true
+		})
+
 		time.Sleep(time.Minute)
 	}
 }
