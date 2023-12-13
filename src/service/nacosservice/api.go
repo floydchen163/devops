@@ -102,23 +102,15 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 		Json:    string(jsonInfo),
 	}
 
-	text, err := request.DoRequest()
-	if err != nil {
-		downUrl2 := fmt.Sprintf("http://%s%s", instance, nacosDownPath2)
-		request2 := &common.RawRequestInfo{
-			Url:     downUrl2,
-			Method:  common.POST,
-			Headers: headers,
-			Json:    string(jsonInfo),
-		}
-
-		_, err2 := request2.DoRequest()
-		if err2 != nil {
-			log.Error(fmt.Sprintf("down service for:%s namespace:%s cause error:%v", serviceName, namespace, err))
-			return false, err
-		}
+	request.DoRequest()
+	downUrl2 := fmt.Sprintf("http://%s%s", instance, nacosDownPath2)
+	request2 := &common.RawRequestInfo{
+		Url:     downUrl2,
+		Method:  common.POST,
+		Headers: headers,
+		Json:    string(jsonInfo),
 	}
 
-	log.Info(fmt.Sprintf("do download url:[%s] with response:[%s]", downUrl, string(text)))
+	request2.DoRequest()
 	return true, nil
 }
