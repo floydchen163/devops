@@ -235,6 +235,7 @@ const I18N_CONF = {
     columnApplyName: '申请人',
     columnApprovalName: '审批人',
     dateChooseLabel: '时间选择',
+    viewLogLabel: '发布日志',
   },
   LineList: {
     lineManager: '业务线管理',

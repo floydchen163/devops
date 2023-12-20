@@ -268,6 +268,7 @@ const I18N_CONF = {
     rejectLabel: 'Reject',
     columnApprovalName: 'Approval Name',
     dateChooseLabel: 'Date Choose',
+    viewLogLabel: 'Deploy Log',
   },
   LineList: {
     lineManager: 'Service Line Manager',

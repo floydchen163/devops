@@ -19,6 +19,7 @@ import {
 } from '@alifd/next';
 import RejectDialog from '../RejectDialog';
 import ViewDeployDialog from '../ViewDeployDialog';
+import LogDialog from '../LogDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -49,6 +50,7 @@ class ApproveList extends React.Component {
         this.field = new Field(this);
         this.rejectDialog = React.createRef();
         this.viewDialog = React.createRef();
+        this.viewLogDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -102,6 +104,14 @@ class ApproveList extends React.Component {
                     currentPage: 0,
                 }),
         });
+    }
+
+    viewLog = (record) => {
+        let info = {};
+        let url = 'ops/deploy/log?id=' + record.id;
+        info.url = url;
+        info.name = '发布日志';
+        this.viewLogDialog.current.getInstance().show(info);
     }
 
     agreeRecord = record => {
@@ -188,6 +198,7 @@ class ApproveList extends React.Component {
             columnApplyName,
             columnApprovalName,
             dateChooseLabel,
+            viewLogLabel,
         } = locale;
 
         const { appNameInput, statusInput, currentPage } = this.state;
@@ -316,6 +327,20 @@ class ApproveList extends React.Component {
                                               {viewLabel}
                                           </a>
                                       );
+                                      if (status == 5 || status == 2) {
+                                          ops.push(
+                                              <a onClick={() => this.viewLog(record)} style={{ marginRight: 5 }} key={record.id + '-log'}>
+                                                  {viewLogLabel}
+                                              </a>
+                                          );
+                                      } else {
+                                          ops.push(
+                                              <span style={{ marginRight: 5 }} key={record.id + '-log'}>
+                                                  {viewLogLabel}
+                                              </span>
+                                          );
+                                      }
+
                                       if (status == 1) {
                                           ops.push(
                                               <a onClick={() => this.agreeRecord(record)} style={{ marginRight: 5 }} key={record.id + '-agree'}>
@@ -376,6 +401,7 @@ class ApproveList extends React.Component {
                 <ViewDeployDialog
                   ref={this.viewDialog}
                 />
+                <LogDialog ref={this.viewLogDialog} />
             </div>
         );
     }
