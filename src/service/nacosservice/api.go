@@ -101,7 +101,7 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 		Headers: headers,
 		Json:    string(jsonInfo),
 	}
-
+	log.Info(fmt.Sprintf("call url:%s address:[%s],service:[%s],namespace:[%s],nodeIp:[%s]", downUrl, address, serviceName, namespace, ip))
 	request.DoRequest()
 	downUrl2 := fmt.Sprintf("http://%s%s", instance, nacosDownPath2)
 	request2 := &common.RawRequestInfo{
@@ -110,7 +110,7 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 		Headers: headers,
 		Json:    string(jsonInfo),
 	}
-
+	log.Info(fmt.Sprintf("call url:%s address:[%s],service:[%s],namespace:[%s],nodeIp:[%s]", downUrl2, address, serviceName, namespace, ip))
 	request2.DoRequest()
 	return true, nil
 }
