@@ -477,7 +477,7 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, e
 				healthservice.DelayAlarm(sn.String, 1)
 				nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
 				// 优雅下线等待一分钟
-				time.Sleep(time.Minute)
+				time.Sleep(30 * time.Second)
 			}
 		}
 	}
@@ -506,8 +506,8 @@ func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, erro
 		if sn.Valid && sn.String != "" {
 			healthservice.DelayAlarm(sn.String, 1)
 			nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
-			// 优雅下线等待一分钟
-			time.Sleep(time.Minute)
+			// 优雅下线等待30秒
+			time.Sleep(30 * time.Second)
 		}
 	}
 
@@ -597,11 +597,11 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 					ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线失败:%v", serverName, err))
 					// 继续
 				}
-				ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线,命名空间:%s,等待一分钟", serverName, namespace))
-				for i := 6; i > 0; i-- {
+				ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线,命名空间:%s,等待30秒", serverName, namespace))
+				for i := 3; i > 0; i-- {
 					ch <- nodeLog.getLog(fmt.Sprintf("等待还剩%d秒", i*10))
 					// 稍微提前点
-					time.Sleep(9500 * time.Millisecond)
+					time.Sleep(9800 * time.Millisecond)
 				}
 			}
 
