@@ -93,24 +93,28 @@ func DownService(address, namespace, serviceName, ip string) (bool, error) {
 	info := map[string]string{
 		"status": "DOWN",
 	}
-
 	jsonInfo, _ := json.Marshal(info)
+
+	go func() {
+		downUrl2 := fmt.Sprintf("http://%s%s", instance, nacosDownPath2)
+		request2 := &common.RawRequestInfo{
+			Url:     downUrl2,
+			Method:  common.POST,
+			Headers: headers,
+			Json:    string(jsonInfo),
+		}
+		log.Info(fmt.Sprintf("call url:%s address:[%s],service:[%s],namespace:[%s],nodeIp:[%s]", downUrl2, address, serviceName, namespace, ip))
+		request2.DoRequest()
+	}()
+
 	request = &common.RawRequestInfo{
 		Url:     downUrl,
 		Method:  common.POST,
 		Headers: headers,
 		Json:    string(jsonInfo),
 	}
+
 	log.Info(fmt.Sprintf("call url:%s address:[%s],service:[%s],namespace:[%s],nodeIp:[%s]", downUrl, address, serviceName, namespace, ip))
 	request.DoRequest()
-	downUrl2 := fmt.Sprintf("http://%s%s", instance, nacosDownPath2)
-	request2 := &common.RawRequestInfo{
-		Url:     downUrl2,
-		Method:  common.POST,
-		Headers: headers,
-		Json:    string(jsonInfo),
-	}
-	log.Info(fmt.Sprintf("call url:%s address:[%s],service:[%s],namespace:[%s],nodeIp:[%s]", downUrl2, address, serviceName, namespace, ip))
-	request2.DoRequest()
 	return true, nil
 }

@@ -207,7 +207,7 @@ func GetTlsHttpClientInstance() *http.Client {
 
 	tlsClient = &http.Client{
 		Transport: tr,
-		Timeout:   120 * time.Second,
+		Timeout:   65 * time.Second,
 	}
 	return httpClient
 }
