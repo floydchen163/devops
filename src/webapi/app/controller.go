@@ -94,6 +94,9 @@ func Modify(c *gin.Context) {
 	if serviceName != "" {
 		nullServiceName.Valid = true
 		nullServiceName.String = serviceName
+	} else {
+		nullServiceName.Valid = false
+		nullServiceName.String = ""
 	}
 
 	app := appdao.App{
@@ -104,7 +107,7 @@ func Modify(c *gin.Context) {
 		GmtCreate:     nil,
 	}
 
-	success, err := appdao.ModifyApp(&app)
+	success, err := appdao.ModifyApp(&app, "gmt_modified", "service_name", "service_line_id")
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

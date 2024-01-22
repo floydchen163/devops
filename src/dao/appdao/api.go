@@ -170,8 +170,11 @@ func AddApp(app *App) (uint, error) {
 	return app.Id, nil
 }
 
-func ModifyApp(app *App) (bool, error) {
+func ModifyApp(app *App, selects ...string) (bool, error) {
 	db := commondao.GetPool().Table(AppTab)
+	if selects != nil && len(selects) > 0 {
+		db.Select(selects)
+	}
 	err := db.Where("id=?", app.Id).UpdateColumns(app).Error
 	if err != nil {
 		return false, err
