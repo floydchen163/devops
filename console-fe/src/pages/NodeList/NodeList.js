@@ -13,7 +13,7 @@ import {
     Table,
     Dialog,
     Message,
-    ConfigProvider,
+    ConfigProvider, Select,
 } from '@alifd/next';
 
 import NodeDialog from '../NodeDialog';
@@ -39,7 +39,9 @@ class NodeList extends React.Component {
             pageSize: 10,
             currentPage: 1,
             nameInput: '',
+            serviceLineId: 0,
             dataSource: [],
+            serviceLines: [],
         };
         this.field = new Field(this);
         this.nodeDialog = React.createRef();
@@ -47,6 +49,42 @@ class NodeList extends React.Component {
 
     componentDidMount() {
         this.queryNodeList();
+        this.queryServiceLines();
+    }
+
+    queryServiceLines = () => {
+        let data = {};
+        data.pageNum = 1;
+        data.pageSize = 500;
+        request({
+            url: 'ops/line/search',
+            method: 'POST',
+            data,
+            dataType: 'json',
+            success: (res) => {
+                if (!res.success) {
+                    return;
+                }
+
+                let pageData = res.data;
+                let list = pageData.list;
+                let data;
+                if (list === undefined || list == null || list.length <= 0) {
+                    data = [];
+                } else {
+                    data = list;
+                }
+
+                let serviceLines = data;
+                this.setState({
+                    serviceLines,
+                });
+            },
+            error: () =>
+                this.setState({
+                    serviceLines: [],
+                }),
+        });
     }
 
     deleteNode = (record) => {
@@ -87,11 +125,12 @@ class NodeList extends React.Component {
     }
 
     queryNodeList() {
-        const { currentPage, pageSize, nameInput } = this.state;
+        const { currentPage, pageSize, nameInput, serviceLineId } = this.state;
         let data = {};
         data.pageNum = currentPage;
         data.pageSize = pageSize;
         data.name = nameInput;
+        data.serviceLineId = serviceLineId;
         request({
             url: 'ops/node/list',
             method: 'POST',
@@ -171,10 +210,17 @@ class NodeList extends React.Component {
             nodeEditLabel,
         } = locale;
 
-        const { nameInput, currentPage } = this.state;
+        const { nameInput, currentPage, serviceLines } = this.state;
         const { init, getValue } = this.field;
         this.init = init;
         this.getValue = getValue;
+
+        let selectList = [];
+        selectList.push(<Select.Option value={0} key={0}>ALL</Select.Option>);
+        serviceLines.forEach(item => {
+            selectList.push(<Select.Option value={item.id} key={item.id}>{item.serviceLineName}</Select.Option>);
+        });
+
         return (
             <div className="main-container user-management">
                 <Loading shape="flower" style={{ position: 'relative', width: '100%', }} visible={this.state.loading} tip="Loading..." color="#333">
@@ -194,6 +240,11 @@ class NodeList extends React.Component {
                                           () => this.queryNodeList())}
                                     />
                                 </FormItem>
+                                <Form.Item label={`${columnServiceLineLabel}:`}>
+                                    <Select style={{ width: 200 }} onChange={serviceLineId => this.setState({ serviceLineId })} defaultValue={0}>
+                                        {selectList}
+                                    </Select>
+                                </Form.Item>
                                 <FormItem label="">
                                     <Button
                                       type="primary"
@@ -321,6 +372,7 @@ class NodeList extends React.Component {
                 </Loading>
                 <NodeDialog
                   ref={this.nodeDialog}
+                  serviceLines={serviceLines}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
                   queryNodeList={() => this.setState({ currentPage: 1 }, () => this.queryNodeList())}

@@ -9,6 +9,7 @@ class NodeDialog extends React.Component {
     static propTypes = {
         queryNodeList: PropTypes.func,
         locale: PropTypes.object,
+        serviceLines: PropTypes.array,
     };
 
     constructor(props) {
@@ -17,48 +18,8 @@ class NodeDialog extends React.Component {
             isCreate: false,
             dialogVisible: false,
             nodeInfo: {},
-            serviceLines: [],
             errors: {},
         };
-    }
-
-    componentDidMount() {
-        this.queryServiceLines();
-    }
-
-    queryServiceLines = () => {
-        let data = {};
-        data.pageNum = 1;
-        data.pageSize = 500;
-        request({
-            url: 'ops/line/search',
-            method: 'POST',
-            data,
-            dataType: 'json',
-            success: (res) => {
-                if (!res.success) {
-                    return;
-                }
-
-                let pageData = res.data;
-                let list = pageData.list;
-                let data;
-                if (list === undefined || list == null || list.length <= 0) {
-                    data = [];
-                } else {
-                    data = list;
-                }
-
-                let serviceLines = data;
-                this.setState({
-                    serviceLines,
-                });
-            },
-            error: () =>
-                this.setState({
-                    serviceLines: [],
-                }),
-        });
     }
 
     show(_nodeInfo = {}) {
@@ -127,8 +88,8 @@ class NodeDialog extends React.Component {
 
     render() {
         const formItemLayout = this.getFormItemLayout();
-        const { dialogVisible, nodeInfo, serviceLines, errors, isCreate } = this.state;
-        const { locale = {} } = this.props;
+        const { dialogVisible, nodeInfo, errors, isCreate } = this.state;
+        const { locale = {}, serviceLines = [] } = this.props;
         const {
             createNode,
             urlNameLabel,

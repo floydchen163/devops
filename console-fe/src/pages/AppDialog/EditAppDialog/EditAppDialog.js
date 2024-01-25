@@ -9,6 +9,7 @@ class EditAppDialog extends React.Component {
     static propTypes = {
         queryAppList: PropTypes.func,
         locale: PropTypes.object,
+        serviceLines: PropTypes.array,
     };
 
     constructor(props) {
@@ -18,47 +19,7 @@ class EditAppDialog extends React.Component {
             dialogVisible: false,
             app: {},
             errors: {},
-            serviceLines: [],
         };
-    }
-
-    componentDidMount() {
-        this.queryServiceLines();
-    }
-
-    queryServiceLines = () => {
-        let data = {};
-        data.pageNum = 1;
-        data.pageSize = 500;
-        request({
-            url: 'ops/line/search',
-            method: 'POST',
-            data,
-            dataType: 'json',
-            success: (res) => {
-                if (!res.success) {
-                    return;
-                }
-
-                let pageData = res.data;
-                let list = pageData.list;
-                let data;
-                if (list === undefined || list == null || list.length <= 0) {
-                    data = [];
-                } else {
-                    data = list;
-                }
-
-                let serviceLines = data;
-                this.setState({
-                    serviceLines,
-                });
-            },
-            error: () =>
-                this.setState({
-                    serviceLines: [],
-                }),
-        });
     }
 
     show(_app = {}) {
@@ -125,8 +86,8 @@ class EditAppDialog extends React.Component {
 
     render() {
         const formItemLayout = this.getFormItemLayout();
-        const { isCreate, dialogVisible, app, serviceLines, errors } = this.state;
-        const { locale = {} } = this.props;
+        const { isCreate, dialogVisible, app, errors } = this.state;
+        const { locale = {}, serviceLines = [] } = this.props;
         const {
             modifyApp,
             appNameLabel,

@@ -53,7 +53,12 @@ func SearchApp(c *gin.Context) {
 		pageSize = 20
 	}
 
-	paginate, err := appservice.SearchApps(search.Name, nil, pageNo, pageSize)
+	var lineIds []uint
+	if search.ServiceLineId != 0 {
+		lineIds = []uint{search.ServiceLineId}
+	}
+
+	paginate, err := appservice.SearchApps(search.Name, lineIds, pageNo, pageSize)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

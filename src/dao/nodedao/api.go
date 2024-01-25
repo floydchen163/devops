@@ -5,6 +5,7 @@ import (
 	"devops/src/dao/commondao"
 	"devops/src/logger"
 	"fmt"
+	"gorm.io/gorm"
 )
 
 const (
@@ -81,12 +82,18 @@ func UpdateNode(node Node, selects ...string) (bool, error) {
 	return true, nil
 }
 
-func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
+func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Paginate, error) {
 	db := commondao.GetPool().Table(NodeTable)
+	whereClause := gorm.Expr("1=1")
 	if name != "" {
-		db = db.Where("node_name like ?", name+"%")
+		whereClause = gorm.Expr("? and node_name like ?", whereClause, "%"+name+"%")
 	}
 
+	if serviceLineId != 0 {
+		whereClause = gorm.Expr("? and service_line_id = ?", whereClause, serviceLineId)
+	}
+
+	db.Clauses(whereClause)
 	var count int64
 	err := db.Count(&count).Error
 	if err != nil {

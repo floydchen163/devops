@@ -69,7 +69,7 @@ func ListNode(c *gin.Context) {
 		pageSize = 20
 	}
 
-	nodes, err := dockerservice.Search(search.Name, pageNo, pageSize)
+	nodes, err := dockerservice.Search(search.Name, search.ServiceLineId, pageNo, pageSize)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return

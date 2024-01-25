@@ -14,7 +14,7 @@ import {
     Table,
     Dialog,
     Message,
-    ConfigProvider,
+    ConfigProvider, Select,
 } from '@alifd/next';
 import EditAppDialog from '../AppDialog/EditAppDialog';
 import AppTemplateDialog from '../AppTemplateDialog';
@@ -41,6 +41,8 @@ class AppList extends React.Component {
             currentPage: 1,
             appInput: '',
             dataSource: [],
+            serviceLines: [],
+            serviceLineId: 0,
         };
         this.field = new Field(this);
         this.editAppDialog = React.createRef();
@@ -49,6 +51,7 @@ class AppList extends React.Component {
 
     componentDidMount() {
         this.queryAppList();
+        this.queryServiceLines();
     }
 
     openEditAppDialog = (record) => {
@@ -58,12 +61,48 @@ class AppList extends React.Component {
         } catch (error) {}
     }
 
+    queryServiceLines = () => {
+        let data = {};
+        data.pageNum = 1;
+        data.pageSize = 500;
+        request({
+            url: 'ops/line/search',
+            method: 'POST',
+            data,
+            dataType: 'json',
+            success: (res) => {
+                if (!res.success) {
+                    return;
+                }
+
+                let pageData = res.data;
+                let list = pageData.list;
+                let data;
+                if (list === undefined || list == null || list.length <= 0) {
+                    data = [];
+                } else {
+                    data = list;
+                }
+
+                let serviceLines = data;
+                this.setState({
+                    serviceLines,
+                });
+            },
+            error: () =>
+                this.setState({
+                    serviceLines: [],
+                }),
+        });
+    }
+
     queryAppList() {
-        const { currentPage, pageSize, appInput } = this.state;
+        const { currentPage, pageSize, appInput, serviceLineId } = this.state;
         let data = {};
         data.pageNum = currentPage;
         data.pageSize = pageSize;
         data.name = appInput;
+        data.serviceLineId = serviceLineId;
         request({
             url: 'ops/app/search',
             method: 'POST',
@@ -157,10 +196,17 @@ class AppList extends React.Component {
             editTemplate,
         } = locale;
 
-        const { appInput, currentPage } = this.state;
+        const { appInput, currentPage, serviceLines } = this.state;
         const { init, getValue } = this.field;
         this.init = init;
         this.getValue = getValue;
+
+        let selectList = [];
+        selectList.push(<Select.Option value={0} key={0}>ALL</Select.Option>);
+        serviceLines.forEach(item => {
+            selectList.push(<Select.Option value={item.id} key={item.id}>{item.serviceLineName}</Select.Option>);
+        });
+
         return (
             <div className="main-container app-management">
                 <Loading shape="flower" style={{ position: 'relative', width: '100%', }} visible={this.state.loading} tip="Loading..." color="#333">
@@ -180,6 +226,11 @@ class AppList extends React.Component {
                                           () => this.queryAppList())}
                                     />
                                 </FormItem>
+                                <Form.Item label={`${columnServiceLineName}:`}>
+                                    <Select style={{ width: 200 }} onChange={serviceLineId => this.setState({ serviceLineId })} defaultValue={0}>
+                                        {selectList}
+                                    </Select>
+                                </Form.Item>
                                 <FormItem label="">
                                     <Button
                                       type="primary"
@@ -262,6 +313,7 @@ class AppList extends React.Component {
                 </Loading>
                 <EditAppDialog
                   ref={this.editAppDialog}
+                  serviceLines={serviceLines}
                   openLoading={() => this.openLoading()}
                   closeLoading={() => this.closeLoading()}
                   queryAppList={() => this.setState({ currentPage }, () => this.queryAppList())}

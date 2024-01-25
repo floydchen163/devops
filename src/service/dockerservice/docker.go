@@ -932,8 +932,8 @@ func FetchNodeById(id uint) (*nodedao.Node, error) {
 	return nodedao.FetchNode(id)
 }
 
-func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
-	paginate, err := nodedao.Search(name, pageNo, pageSize)
+func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Paginate, error) {
+	paginate, err := nodedao.Search(name, serviceLineId, pageNo, pageSize)
 	if err != nil {
 		return nil, err
 	}

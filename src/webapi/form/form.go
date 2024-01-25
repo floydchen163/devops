@@ -1,9 +1,10 @@
 package form
 
 type SearchForm struct {
-	Name     string `json:"name"`
-	PageNum  int    `json:"pageNum"`
-	PageSize int    `json:"pageSize"`
+	Name          string `json:"name"`
+	ServiceLineId uint   `json:"serviceLineId,omitempty"`
+	PageNum       int    `json:"pageNum"`
+	PageSize      int    `json:"pageSize"`
 }
 
 type ForbiddenRuleForm struct {
