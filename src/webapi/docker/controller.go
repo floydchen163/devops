@@ -255,14 +255,15 @@ func RestartContainer(c *gin.Context) {
 		return
 	}
 
-	success, err := dockerservice.RestartContainer(id)
+	waitStr := c.DefaultQuery("wait", "true")
+
+	success, err := dockerservice.RestartContainer(id, true)
 	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		c.JSON(http.StatusOK, common.DefaultFail(fmt.Sprintf("%s参数错误：[%v]", waitStr, err)))
 		return
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(success))
-
 }
 
 func CreateContainer(c *gin.Context) {

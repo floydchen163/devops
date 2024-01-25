@@ -135,6 +135,8 @@ const I18N_CONF = {
     create: 'Create',
     containerInspectLabel: 'Inspect',
     ipLabel: 'IP',
+    directRestart: 'Direct Restart',
+    directRestartLabel: 'Direct Restart',
   },
 
   AppTemplateDialog: {

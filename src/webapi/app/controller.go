@@ -555,7 +555,7 @@ func AppRestart(c *gin.Context) {
 				log.Error(fmt.Sprintf("update container[%s] for node[%s] cause error:%v", item.ContainerName, node.Ip, err))
 				return
 			}
-			_, err = dockerservice.SyncRestart(node, item.ContainerId, item.ContainerName)
+			_, err = dockerservice.SyncRestart(node, item.ContainerId, item.ContainerName, true)
 			if err != nil {
 				log.Error(fmt.Sprintf("restart container[%s] for node[%s] cause error:%v", item.ContainerName, node.Ip, err))
 				return

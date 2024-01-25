@@ -135,6 +135,8 @@ const I18N_CONF = {
     create: '创建',
     containerInspectLabel: '查看',
     ipLabel: 'IP',
+    directRestart: '直接重启',
+    directRestartLabel: '直接重启不做优雅下线',
   },
   NodeDialog: {
     createNode: '添加节点',

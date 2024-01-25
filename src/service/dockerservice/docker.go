@@ -394,7 +394,7 @@ func RemoveContainer(id string) (bool, error) {
 	return true, nil
 }
 
-func RestartContainer(id string) (bool, error) {
+func RestartContainer(id string, wait bool) (bool, error) {
 	containerInfo, err := containerdao.FetchContainer(id)
 	if err != nil {
 		return false, err
@@ -422,7 +422,7 @@ func RestartContainer(id string) (bool, error) {
 	}
 	go func() {
 		// 下线服务
-		_, err := SyncRestart(node, containerInfo.ContainerId, containerInfo.ContainerName)
+		_, err := SyncRestart(node, containerInfo.ContainerId, containerInfo.ContainerName, wait)
 		if err != nil {
 			log.Error(fmt.Sprintf("restart container cause error:%v", err))
 		}
@@ -443,7 +443,7 @@ func RestartContainer(id string) (bool, error) {
 	return true, nil
 }
 
-func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, error) {
+func SyncRestart(node *nodedao.Node, containerId, containerName string, wait bool) (bool, error) {
 	operator := dockerproxy.CreateOperator(node.Url)
 	containers, err := operator.List(containerName)
 	if err != nil {
@@ -459,7 +459,7 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string) (bool, e
 		status = 0
 	}
 
-	if status == 3 {
+	if wait && status == 3 {
 		app, err := appservice.GetAppByName(containerName)
 		if err == nil {
 			lineId := app.ServiceLineId

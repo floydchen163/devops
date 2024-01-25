@@ -71,16 +71,24 @@ class AppContainer extends React.Component {
         window.open('#/termDialog/' + nodeName + '/' + containerName + '/' + containerId, '_blank', 'toolbar=no,location=no,directories=no,menubar=no,scrollbars=no,resizable=no,status=no,width=800,height=600');
     }
 
-    restartContainer = (record) => {
+    restartContainer = (record, wait) => {
         let id = record.containerId;
-        const { restartContainerPrompt, restartContentPrompt } = this.props.locale;
+        const { restartContainerPrompt, restartContentPrompt, directRestartLabel } = this.props.locale;
         const params = [
             `id=${id}`,
+            `wait=${wait}`,
         ];
+
+        let content = '';
+        if (wait) {
+            content = restartContentPrompt + record.containerName;
+        } else {
+            content = directRestartLabel + ',' + restartContentPrompt + record.containerName;
+        }
 
         Dialog.confirm({
             title: restartContainerPrompt,
-            content: restartContentPrompt + record.containerName,
+            content,
             onOk: () => {
                 this.setState({
                     loading: true,
@@ -181,6 +189,7 @@ class AppContainer extends React.Component {
             containerRestartCmd,
             ipLabel,
             containerTerm,
+            directRestart,
         } = locale;
 
         const appName = this.props.match.params.appName;
@@ -287,6 +296,11 @@ class AppContainer extends React.Component {
                                                             {containerRestartCmd}
                                                         </span>
                                                     );
+                                                    eles.push(
+                                                        <span key={key + '-directrestart'} style={{ marginRight: 5 }}>
+                                                            {directRestart}
+                                                        </span>
+                                                    );
                                                 }
                                             } else {
                                                 eles.push(
@@ -301,8 +315,13 @@ class AppContainer extends React.Component {
                                                         </a>
                                                     );
                                                     eles.push(
-                                                        <a key={key + '-restart'} onClick={() => this.restartContainer(record)} style={{ marginRight: 5 }}>
+                                                        <a key={key + '-restart'} onClick={() => this.restartContainer(record, true)} style={{ marginRight: 5 }}>
                                                             {containerRestartCmd}
+                                                        </a>
+                                                    );
+                                                    eles.push(
+                                                        <a key={key + '-directrestart'} onClick={() => this.restartContainer(record, false)} style={{ marginRight: 5 }}>
+                                                            {directRestart}
                                                         </a>
                                                     );
                                                 }
@@ -321,8 +340,13 @@ class AppContainer extends React.Component {
 
                                             if (permission) {
                                                 eles.push(
-                                                    <a key={key + '-restart'} onClick={() => this.restartContainer(record)} style={{ marginRight: 5 }}>
+                                                    <a key={key + '-restart'} onClick={() => this.restartContainer(record, true)} style={{ marginRight: 5 }}>
                                                         {containerRestartCmd}
+                                                    </a>
+                                                );
+                                                eles.push(
+                                                    <a key={key + '-directrestart'} onClick={() => this.restartContainer(record, false)} style={{ marginRight: 5 }}>
+                                                        {directRestart}
                                                     </a>
                                                 );
                                             }
