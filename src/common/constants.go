@@ -44,6 +44,7 @@ const (
 	ContainerShellPath         = "/ops/shell/:containerId"
 	NodeListPath               = "/ops/node/list"
 	AddNodePath                = "/ops/node/add"
+	ModifyNodePath             = "/ops/node/modify"
 	DeleteNodePath             = "/ops/node/delete"
 	NodeLogPath                = "/ops/node/log"
 	ContainerListPath          = "/ops/container/list"

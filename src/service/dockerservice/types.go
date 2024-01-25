@@ -44,6 +44,8 @@ type NodeVO struct {
 	MemoryTotal      int64  `json:"memoryTotal"`
 	ServerVersion    string `json:"serverVersion"`
 	GmtModifiedStr   string `json:"gmtModifiedStr"`
+	ServiceLineId    uint   `json:"serviceLineId"`
+	ServiceLine      string `json:"serviceLine"`
 }
 
 type ConnManager struct {

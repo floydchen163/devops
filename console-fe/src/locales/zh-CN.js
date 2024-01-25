@@ -71,6 +71,8 @@ const I18N_CONF = {
     deleteConfirm: '你确认删除 ',
     columnStatusLabel: '状态',
     nodeDetailLabel: '详情',
+    columnServiceLineLabel: '业务线',
+    nodeEditLabel: '编辑',
   },
   NodeContainers: {
     pubNoData: '暂无数据',
@@ -142,6 +144,7 @@ const I18N_CONF = {
     createNode: '添加节点',
     urlNameLabel: 'Docker API地址',
     urlNamePlaceholder: '请输入API地址，带http/https',
+    serviceLineLabel: '业务线',
   },
   UserList: {
     userManager: '用户管理',

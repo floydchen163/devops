@@ -71,6 +71,8 @@ const I18N_CONF = {
     deleteConfirm: 'You Confirm Delete ',
     columnStatusLabel: 'Status',
     nodeDetailLabel: 'Detail',
+    columnServiceLineLabel: 'Service Line',
+    nodeEditLabel: 'Edit',
   },
   NodeContainers: {
     pubNoData: 'No Data',
@@ -173,6 +175,7 @@ const I18N_CONF = {
     createNode: 'Add Node',
     urlNameLabel: 'Docker API Address',
     urlNamePlaceholder: 'Please Input Docker Remote API With http/https',
+    serviceLineLabel: 'Service Line',
   },
   UserList: {
     userManager: 'User Manager',

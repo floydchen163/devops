@@ -28,7 +28,9 @@ import (
 )
 
 type NodeForm struct {
-	Url string `json:"url"`
+	Id            uint   `json:"id,omitempty"`
+	Url           string `json:"url"`
+	ServiceLineId uint   `json:"serviceLineId"`
 }
 
 var (
@@ -96,13 +98,59 @@ func AddNode(c *gin.Context) {
 		return
 	}
 
-	id, err := dockerservice.Add(url)
+	serviceLineId := nodeForm.ServiceLineId
+	if serviceLineId == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请选择业务线"))
+		return
+	}
+
+	id, err := dockerservice.Add(url, serviceLineId)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(id))
+}
+
+func ModifyNode(c *gin.Context) {
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+	var nodeForm NodeForm
+	err = json.Unmarshal(rawData, &nodeForm)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("post data not match node url"))
+		return
+	}
+
+	url := nodeForm.Url
+	url = strings.Trim(url, " ")
+	if url == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入api地址"))
+		return
+	}
+	id := nodeForm.Id
+	if id == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	serviceLineId := nodeForm.ServiceLineId
+	if serviceLineId == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请选择业务线"))
+		return
+	}
+
+	s, err := dockerservice.Modify(nodeForm.Id, serviceLineId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(s))
 }
 
 func DeleteNode(c *gin.Context) {

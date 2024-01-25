@@ -129,6 +129,16 @@ class NodeList extends React.Component {
         location.href = '#/node/' + record.id + '/' + record.nodeName;
     }
 
+    editNode = (record) => {
+        try {
+            let nodeInfo = {};
+            nodeInfo.id = record.id;
+            nodeInfo.serviceLineId = record.serviceLineId;
+            nodeInfo.url = record.url;
+            this.nodeDialog.current.getInstance().show(nodeInfo);
+        } catch (error) {}
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -157,6 +167,8 @@ class NodeList extends React.Component {
             columnApiVersion,
             columnStatusLabel,
             nodeDetailLabel,
+            columnServiceLineLabel,
+            nodeEditLabel,
         } = locale;
 
         const { nameInput, currentPage } = this.state;
@@ -252,6 +264,19 @@ class NodeList extends React.Component {
                                 }
                               />
                               <Column title={columnStatusLabel} dataIndex="statusStr" />
+                              <Column
+                                title={columnServiceLineLabel}
+                                cell={(value, index, record) => {
+                                      let serviceLine = record.serviceLine;
+                                      if (serviceLine.length > 30) {
+                                          serviceLine = serviceLine.substring(0, 30) + '...';
+                                      }
+                                      return (
+                                          <div>{serviceLine}</div>
+                                      );
+                                  }
+                                  }
+                              />
                               <Column title={columnModifiedTimeLabel} dataIndex="gmtModifiedStr" />
                               <Column
                                 title={operation}
@@ -261,6 +286,9 @@ class NodeList extends React.Component {
                                         <div>
                                             <a onClick={() => this.viewNode(record)} style={{ marginRight: 5 }}>
                                                 {nodeDetailLabel}
+                                            </a>
+                                            <a onClick={() => this.editNode(record)} style={{ marginRight: 5 }}>
+                                                {nodeEditLabel}
                                             </a>
                                             <a onClick={() => this.deleteNode(record)} style={{ marginRight: 5 }}>
                                                 {deleteLabel}

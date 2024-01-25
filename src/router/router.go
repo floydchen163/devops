@@ -59,6 +59,7 @@ func AddRouter(r *gin.Engine) {
 
 	adminAuthorized.POST(common.NodeListPath, docker.ListNode)
 	adminAuthorized.POST(common.AddNodePath, docker.AddNode)
+	adminAuthorized.POST(common.ModifyNodePath, docker.ModifyNode)
 	adminAuthorized.GET(common.DeleteNodePath, docker.DeleteNode)
 	adminAuthorized.GET(common.ContainerListPath, docker.ListContainer)
 	adminAuthorized.GET(common.ContainerStartPath, docker.StartContainer)

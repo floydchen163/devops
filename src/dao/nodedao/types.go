@@ -21,6 +21,7 @@ type Node struct {
 	Cpus             int        `json:"cpus"`
 	MemoryTotal      int64      `json:"memoryTotal"`
 	ServerVersion    string     `json:"serverVersion"`
+	ServiceLineId    uint       `json:"serviceLineId"`
 	GmtCreate        *time.Time `json:"gmtCreate"`
 	GmtModified      *time.Time `json:"gmtModified"`
 }

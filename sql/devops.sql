@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS `node` (
     `cpus` INT NOT NULL DEFAULT 0 COMMENT 'CPU数',
     `memory_total` BIGINT(20) NOT NULL DEFAULT 0 COMMENT '总内存数',
     `server_version` VARCHAR(20) NULL COMMENT 'docker版本',
+    `service_line_id` bigint(20) not null default 1 COMMENT '所属业务线',
     `gmt_create` DATETIME NULL COMMENT '创建时间',
     `gmt_modified` DATETIME NULL COMMENT '修改时间',
      PRIMARY KEY (`id`)

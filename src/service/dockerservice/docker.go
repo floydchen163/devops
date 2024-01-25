@@ -61,7 +61,7 @@ func DeleteNode(id uint64) (bool, error) {
 	return nodedao.DeleteNode(id)
 }
 
-func Add(url string) (uint, error) {
+func Add(url string, serviceLineId uint) (uint, error) {
 	dbNode, err := nodedao.FetchNodeByUrl(url)
 	if *dbNode != (nodedao.Node{}) {
 		return 0, common.OpsError("当前Node已经存在！")
@@ -70,7 +70,11 @@ func Add(url string) (uint, error) {
 	ctx := context.Background()
 	httpClient := common.GetHttpClientInstance()
 	cli, err := client.NewClient(url, common.DockerApiVersion, httpClient, map[string]string{})
-	defer cli.Close()
+	defer func() {
+		if cli != nil {
+			cli.Close()
+		}
+	}()
 	if err != nil {
 		return 0, common.OpsError(err.Error())
 	}
@@ -109,6 +113,7 @@ func Add(url string) (uint, error) {
 		Cpus:             info.NCPU,
 		MemoryTotal:      info.MemTotal,
 		Status:           0,
+		ServiceLineId:    serviceLineId,
 		GmtCreate:        &now,
 		GmtModified:      &now,
 	}
@@ -118,6 +123,26 @@ func Add(url string) (uint, error) {
 		return 0, err
 	}
 	return num, nil
+}
+
+func Modify(id uint, serviceLineId uint) (bool, error) {
+	dbNode, err := nodedao.FetchNode(id)
+	if *dbNode == (nodedao.Node{}) {
+		return false, common.OpsError("当前Node不存在！")
+	}
+
+	now := time.Now()
+	node := nodedao.Node{
+		Id:            id,
+		ServiceLineId: serviceLineId,
+		GmtModified:   &now,
+	}
+
+	success, err := nodedao.UpdateNode(node, "gmt_modified", "service_line_id")
+	if err != nil {
+		return false, err
+	}
+	return success, nil
 }
 
 func SyncInfo() {
@@ -925,6 +950,16 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 		return paginate, nil
 	}
 
+	var serviceLineIds []uint
+	for _, item := range nodeList {
+		serviceLineIds = append(serviceLineIds, item.ServiceLineId)
+	}
+
+	lineMap, err := linedao.LoadByIds(serviceLineIds)
+	if err != nil {
+		lineMap = map[uint]linedao.ServiceLine{}
+	}
+
 	for _, item := range nodeList {
 		statusStr := ""
 		if item.Status >= 0 {
@@ -932,6 +967,13 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 		} else {
 			statusStr = "Offline"
 		}
+
+		serviceLine := ""
+		l, exists := lineMap[item.ServiceLineId]
+		if exists {
+			serviceLine = l.ServiceLineName
+		}
+
 		nodeVo := NodeVO{
 			Id:               item.Id,
 			NodeName:         item.NodeName,
@@ -947,6 +989,8 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 			MemoryTotal:      item.MemoryTotal,
 			ServerVersion:    item.ServerVersion,
 			GmtModifiedStr:   item.GmtModified.Format(common.DefaultTimeFormat),
+			ServiceLineId:    item.ServiceLineId,
+			ServiceLine:      serviceLine,
 			StatusStr:        statusStr,
 		}
 
