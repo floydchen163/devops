@@ -628,7 +628,15 @@ func GetAppTags(c *gin.Context) {
 	}
 
 	sort.SliceStable(tags, func(i, j int) bool {
-		return tags[i].PushTime.Sub(*tags[j].PushTime) > 0
+		oldPushTime := tags[i].PushTime
+		if oldPushTime == nil {
+			return true
+		}
+		newPushTime := tags[j].PushTime
+		if newPushTime == nil {
+			return true
+		}
+		return newPushTime.Sub(*newPushTime) > 0
 	})
 
 	newTags := make([]tagdao.AppTag, 0)

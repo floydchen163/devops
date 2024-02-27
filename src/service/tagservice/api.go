@@ -17,7 +17,7 @@ const (
 	ImageTagUrlFormat string = "%s/api/v2.0/projects/%s/repositories/%s/artifacts"
 )
 
-func SyncHarborInfo() {
+func SyncImageInfos() {
 	webConfig := common.GetWebConfigInstance()
 	timeTicker := common.TimeTicker{
 		Ticker: time.NewTicker(2 * time.Minute),
@@ -27,12 +27,9 @@ func SyncHarborInfo() {
 			url := webConfig.GetHarborUrl()
 			repository := webConfig.GetHarborRepository()
 			repositories := strings.Split(repository, ",")
-			var appInfos []tagdao.AppInfo
-			for _, rep := range repositories {
-				infos := fetchDockerImages(user, password, url, rep)
-				if infos != nil && len(infos) > 0 {
-					appInfos = append(appInfos, infos...)
-				}
+			appInfos, err := CreateOperator(user, password, url).GetImageInfos(repositories)
+			if err != nil {
+				return nil
 			}
 			if appInfos != nil && len(appInfos) > 0 {
 				saveOrUpdateAppInfos(appInfos)

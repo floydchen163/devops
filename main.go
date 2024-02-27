@@ -22,8 +22,8 @@ import (
 const HttpLogPath = "./log/http.log"
 
 func main() {
-	// sync harbor info
-	tagservice.SyncHarborInfo()
+	// sync image infos
+	tagservice.SyncImageInfos()
 	// sync app info
 	dockerservice.SyncInfo()
 

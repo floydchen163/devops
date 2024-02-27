@@ -72,6 +72,7 @@
     "xterm-addon-attach": "^0.8.0",
     "xterm-addon-fit": "^0.7.0",
     "xterm-addon-web-links": "^0.8.0",
-    "yamljs": "^0.3.0"
+    "yamljs": "^0.3.0",
+    "yarn": "^1.22.21"
   }
 }

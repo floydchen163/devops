@@ -546,7 +546,7 @@ func Rollback(c *gin.Context) {
 	o := chooseTag.PushTime
 	p := currentTag.PushTime
 	// 选择的版本比当前晚
-	if o.Sub(*p) > 0 {
+	if o != nil && p != nil && o.Sub(*p) > 0 {
 		c.JSON(http.StatusOK, common.DefaultFail("无法现在更新版本回滚！"))
 		return
 	}
