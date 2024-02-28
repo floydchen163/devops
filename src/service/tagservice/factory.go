@@ -22,13 +22,22 @@ var (
 	log = logger.GetInstance()
 )
 
-func CreateOperator(user, password, host string) Operator {
+func CreateOperator(isHarbor bool, user, password, host string) Operator {
 	var operator Operator
-	operator = &DockerRegistryOperator{
-		User:     user,
-		Password: password,
-		Host:     host,
+	if isHarbor {
+		operator = &HarborOperator{
+			User:     user,
+			Password: password,
+			Host:     host,
+		}
+	} else {
+		operator = &DockerRegistryOperator{
+			User:     user,
+			Password: password,
+			Host:     host,
+		}
 	}
+
 	return operator
 }
 

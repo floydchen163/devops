@@ -18,7 +18,8 @@ func SyncImageInfos() {
 			url := webConfig.GetHarborUrl()
 			repository := webConfig.GetHarborRepository()
 			repositories := strings.Split(repository, ",")
-			appInfos, err := CreateOperator(user, password, url).GetImageInfos(repositories)
+			isHarbor := webConfig.GetHarborType()
+			appInfos, err := CreateOperator(isHarbor, user, password, url).GetImageInfos(repositories)
 			if err != nil {
 				return nil
 			}

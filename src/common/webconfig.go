@@ -20,6 +20,7 @@ type Harbor struct {
 	Address    string `yaml:"address"`
 	Password   string `yaml:"password"`
 	Repository string `yaml:"repository"`
+	HarborType bool   `yaml:"harborType"`
 }
 
 type ConfigService interface {
@@ -32,6 +33,7 @@ type ConfigService interface {
 	GetHarborUser() string
 	GetHarborPassword() string
 	GetHarborRepository() string
+	GetHarborType() bool
 }
 
 func (c *WebConfig) GetHarborRepository() string {
@@ -48,6 +50,10 @@ func (c *WebConfig) GetHarborUser() string {
 
 func (c *WebConfig) GetHarborUrl() string {
 	return c.Harbor.Url
+}
+
+func (c *WebConfig) GetHarborType() bool {
+	return c.Harbor.HarborType
 }
 
 func (c *WebConfig) GetHarborAddress() string {

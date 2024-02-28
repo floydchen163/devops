@@ -7,17 +7,18 @@ mysql:
   user: root
   password: Hell0Hadp
   dbName: devops
-#harbor:
-#  url: https://harbor.lyzh.com
-#  address: 192.168.10.31
-#  user: admin
-#  password: Zjutcxf1281
-#  repository: online,zszyprod,saasprod,cprod
 harbor:
-  url: 192.168.8.44:5000
-  address: 192.168.8.44:5000
+  url: https://harbor.lyzh.com
+  address: 192.168.10.31
   user: admin
   password: Zjutcxf1281
+  repository: online,zszyprod,saasprod,cprod
+  harborType: true
+#harbor:
+#  url: 192.168.8.44:5000
+#  address: 192.168.8.44:5000
+#  user: admin
+#  password: Zjutcxf1281
 ding:
   tokens:
     - 1b812bc4170642be2fc145b2e0efe609b79f6dc02e4bb9aec5fefce3a6b6337e
