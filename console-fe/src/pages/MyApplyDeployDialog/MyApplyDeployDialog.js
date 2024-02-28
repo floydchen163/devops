@@ -56,10 +56,10 @@ class MyApplyDeployDialog extends React.Component {
     });
 
     fetchImageVersions = (version) => {
-        let images = version.split(':');
-        let a = images[0];
-        let idx = a.indexOf('/');
-        let appImagePath = a.substr(idx + 1);
+        // let images = version.split(':');
+        // let a = images[0];
+        let idx = version.indexOf('/');
+        let appImagePath = version.substr(idx + 1);
         let params = [
             `appName=${appImagePath}`,
         ];

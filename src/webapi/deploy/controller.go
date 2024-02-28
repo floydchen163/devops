@@ -530,12 +530,13 @@ func Rollback(c *gin.Context) {
 		}
 	}
 
-	if splitSign := strings.Index(imageVersion, ":"); splitSign == -1 {
+	splitSign := -1
+	if splitSign = strings.LastIndex(imageVersion, ":"); splitSign == -1 {
 		c.JSON(http.StatusOK, common.DefaultFail("版本信息格式不符合要求，请检查！"))
 		return
 	}
 
-	chooseVersion := strings.Split(imageVersion, ":")[1]
+	chooseVersion := imageVersion[splitSign+1:]
 	chooseTag, exists := tagsMap[chooseVersion]
 	if !exists {
 		c.JSON(http.StatusOK, common.DefaultFail(fmt.Sprintf("当前版本[%s]不存在，请检查！", imageVersion)))

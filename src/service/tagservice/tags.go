@@ -15,3 +15,7 @@ func DelTags(info []tagdao.AppImageInfo) (bool, error) {
 func GetAppTags(name string) ([]tagdao.ImageTag, error) {
 	return tagdao.GetAppTags(name)
 }
+
+func GetImageRepoMap(repos []string) (map[string]uint, error) {
+	return tagdao.FetchAllAppInfoMap()
+}

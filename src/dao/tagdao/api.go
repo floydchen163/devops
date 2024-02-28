@@ -11,6 +11,10 @@ const (
 	ImageInfoTable string = "app_image_info"
 )
 
+var (
+	log = logger.GetInstance()
+)
+
 func AddTags(info []AppImageInfo) (bool, error) {
 	db := commondao.GetPool().Table(ImageInfoTable)
 	err := db.CreateInBatches(info, len(info)).Error
@@ -55,8 +59,22 @@ func GetAppTags(name string) ([]ImageTag, error) {
 	return tags, nil
 }
 
+func FetchAllAppInfoMap() (map[string]uint, error) {
+	imagePaths, err := FetchAllImages()
+	if err != nil {
+		return nil, err
+	}
+
+	resultMap := make(map[string]uint)
+
+	for _, e := range imagePaths {
+		resultMap[e.Name] = e.Id
+	}
+
+	return resultMap, nil
+}
+
 func FetchAppInfo(appName string) *AppInfo {
-	log := logger.GetInstance()
 	appImageInfo := AppImageInfo{}
 	database := commondao.GetPool().Table(ImageInfoTable)
 	if database.Where("name=?", appName).Find(&appImageInfo).Error != nil {

@@ -280,7 +280,7 @@ func ConvertDbContainer(id uint, item types.Container) containerdao.Container {
 	image := item.Image
 	version := "lastest"
 	img := ""
-	idx := strings.Index(image, ":")
+	idx := strings.LastIndex(image, ":")
 	if idx != -1 {
 		version = image[idx+1:]
 		img = image[:idx]

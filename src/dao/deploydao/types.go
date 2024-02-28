@@ -164,20 +164,21 @@ func (d *DeployApply) GetDeployMsg(success bool) string {
 }
 
 func (d *DeployApply) GetImageName() string {
+	//192.168.8.44:5000/online/notice:1.2.4.5
 	version := d.ImageVersion
-	images := strings.Split(version, ":")
-	a := images[0]
-	idx := strings.Index(a, "/")
-	appImagePath := a[idx+1:]
-	return appImagePath
+	idx := strings.LastIndex(version, ":")
+	imageName := version[:idx]
+	idx = strings.Index(imageName, "/")
+	a := imageName[idx+1:]
+	return a
 }
 
 func (d *DeployApply) GetVersion() string {
-	images := strings.Split(d.ImageVersion, ":")
-	if len(images) <= 1 {
-		return ""
-	}
-	return images[1]
+	//192.168.8.44:5000/online/notice:1.2.4.5
+	version := d.ImageVersion
+	idx := strings.LastIndex(version, ":")
+	v := version[idx+1:]
+	return v
 }
 
 func (d *DeployApply) GetFromVersion() string {
