@@ -499,7 +499,7 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string, wait boo
 
 			sn := app.ServiceName
 			if sn.Valid && sn.String != "" {
-				healthservice.DelayAlarm(sn.String, 1)
+				go healthservice.DelayAlarm(sn.String, 1)
 				nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
 				// 优雅下线等待一分钟
 				time.Sleep(30 * time.Second)
@@ -529,7 +529,7 @@ func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, erro
 
 		sn := app.ServiceName
 		if sn.Valid && sn.String != "" {
-			healthservice.DelayAlarm(sn.String, 1)
+			go healthservice.DelayAlarm(sn.String, 1)
 			nacosservice.DownService(nacosAddr, namespaceId, sn.String, node.Ip)
 			// 优雅下线等待30秒
 			time.Sleep(30 * time.Second)
@@ -617,6 +617,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			serverName := appTemplate.ServiceName
 			if serverName != "" {
 				ch <- nodeLog.getLog(fmt.Sprintf("进行[%s]nacos服务下线...", serverName))
+				go healthservice.DelayAlarm(serverName, 1)
 				_, err = nacosservice.DownService(nacosAddr, namespace, serverName, node.Ip)
 				if err != nil {
 					ch <- nodeLog.getLog(fmt.Sprintf("[%s]nacos服务下线失败:%v", serverName, err))
