@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { request } from '../../globalLib';
 import './ApproveList.scss';
+import { isJsonString } from '../../utils/nacosutil';
 
 import {
     Button,
@@ -24,6 +25,9 @@ import LogDialog from '../LogDialog';
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
 const { Column } = Table;
+
+const { token = '{}' } = localStorage;
+const { roleName } = isJsonString(token) ? JSON.parse(token).data || {} : {};
 
 @ConfigProvider.config
 class ApproveList extends React.Component {
@@ -163,6 +167,42 @@ class ApproveList extends React.Component {
         this.viewDialog.current.getInstance().show(deployInfo);
     }
 
+    closeRecord = record => {
+        const { closeRecordPrompt, contentPrompt } = this.props.locale;
+        let id = record.id;
+        const params = [
+            `id=${id}`,
+        ];
+        Dialog.confirm({
+            title: closeRecordPrompt,
+            content: contentPrompt,
+
+            onOk: () => {
+                request({
+                    method: 'GET',
+                    url: `ops/deploy/close?${params.join('&')}`,
+                    success: res => {
+                        if (!res.success) {
+                            Dialog.error({
+                                title: '错误提示',
+                                content: res.msg,
+                            });
+                            return;
+                        }
+                        this.queryDeployList();
+                    },
+
+                    error: res => {
+                        Dialog.error({
+                            title: '错误提示',
+                            content: res.msg,
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     rangePickerChange = (date, dateStr) => {
         let fromDate = '';
         let endDate = '';
@@ -199,6 +239,7 @@ class ApproveList extends React.Component {
             columnApprovalName,
             dateChooseLabel,
             viewLogLabel,
+            closeLabel,
         } = locale;
 
         const { appNameInput, statusInput, currentPage } = this.state;
@@ -352,6 +393,11 @@ class ApproveList extends React.Component {
                                                   {rejectLabel}
                                               </a>
                                           );
+                                          ops.push(
+                                              <span style={{ marginRight: 5 }} key={record.id + '-delete'}>
+                                                  {closeLabel}
+                                              </span>
+                                          );
                                       } else {
                                           ops.push(
                                               <span style={{ marginRight: 5 }} key={record.id + '-agree'}>
@@ -363,6 +409,17 @@ class ApproveList extends React.Component {
                                                   {rejectLabel}
                                               </span>
                                           );
+                                          if ((status == 2 || status == 3) && 'ADMIN' == roleName) {
+                                              ops.push(
+                                                  <a onClick={() => this.closeRecord(record)} style={{ marginRight: 5 }} key={record.id + '-delete'}>
+                                                      {closeLabel}
+                                                  </a>
+                                              );
+                                          } else {
+                                              ops.push(
+                                                  <span style={{ marginRight: 5 }} key={record.id + '-delete'}>{closeLabel}</span>
+                                              );
+                                          }
                                       }
 
                                       return (

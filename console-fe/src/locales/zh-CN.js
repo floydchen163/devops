@@ -241,6 +241,8 @@ const I18N_CONF = {
     columnApprovalName: '审批人',
     dateChooseLabel: '时间选择',
     viewLogLabel: '发布日志',
+    deleteLabel: '删除',
+    closeLabel: '关闭',
   },
   LineList: {
     lineManager: '业务线管理',
