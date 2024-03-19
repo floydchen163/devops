@@ -19,6 +19,7 @@ harbor:
 #  address: 192.168.8.44:5000
 #  user: admin
 #  password: Zjutcxf1281
+#  harborType: false
 ding:
   tokens:
     - 1b812bc4170642be2fc145b2e0efe609b79f6dc02e4bb9aec5fefce3a6b6337e

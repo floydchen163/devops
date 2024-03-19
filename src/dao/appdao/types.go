@@ -3,6 +3,7 @@ package appdao
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 )
@@ -65,6 +66,20 @@ type AppTemplate struct {
 	Memory          int
 	GmtCreate       *time.Time
 	GmtModified     *time.Time
+}
+
+type AppCheckInfo struct {
+	Id              uint
+	AppId           uint
+	AppName         uint
+	HealthCheckUrl  string
+	HealthCheckType int
+	HealthCheckPath string
+}
+
+func (info *AppCheckInfo) GetNodeHealthPath(ip string) string {
+	s := fmt.Sprintf("http://%s:%s%s", ip, info.HealthCheckUrl, info.HealthCheckPath)
+	return s
 }
 
 type MountInfo struct {

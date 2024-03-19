@@ -132,3 +132,10 @@ type AppVO struct {
 	GmtCreate       string `json:"gmtCreate"`
 	GmtModified     string `json:"gmtModified"`
 }
+
+type AppCheckInfoVO struct {
+	AppId       uint
+	AppName     string
+	ServiceName string
+	ips         []string
+}
