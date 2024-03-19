@@ -409,7 +409,7 @@ class ApproveList extends React.Component {
                                                   {rejectLabel}
                                               </span>
                                           );
-                                          if ((status == 2 || status == 3) && 'ADMIN' == roleName) {
+                                          if (status == 2 && 'ADMIN' == roleName) {
                                               ops.push(
                                                   <a onClick={() => this.closeRecord(record)} style={{ marginRight: 5 }} key={record.id + '-delete'}>
                                                       {closeLabel}
