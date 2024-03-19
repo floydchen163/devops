@@ -243,6 +243,8 @@ const I18N_CONF = {
     viewLogLabel: '发布日志',
     deleteLabel: '删除',
     closeLabel: '关闭',
+    closeRecordPrompt: '关闭发布单',
+    contentPrompt: '您确认关闭该发布单？',
   },
   LineList: {
     lineManager: '业务线管理',

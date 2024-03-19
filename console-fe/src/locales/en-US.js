@@ -274,6 +274,8 @@ const I18N_CONF = {
     columnApprovalName: 'Approval Name',
     dateChooseLabel: 'Date Choose',
     viewLogLabel: 'Deploy Log',
+    closeRecordPrompt: 'Close Deploy Confirm',
+    contentPrompt: 'You Confirm Close This Deploy？',
   },
   LineList: {
     lineManager: 'Service Line Manager',
