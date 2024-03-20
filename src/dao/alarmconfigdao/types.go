@@ -1,0 +1,47 @@
+package alarmconfigdao
+
+import (
+	"math/rand"
+	"strings"
+	"time"
+)
+
+type AlarmConfig struct {
+	Id          uint
+	AppName     string
+	Enable      bool
+	AlarmToken  string
+	Receivers   string
+	GmtCreate   *time.Time
+	GmtModified *time.Time
+}
+
+func (config *AlarmConfig) GetRandToken() string {
+	list := config.GetTokenList()
+	token := list[rand.Intn(len(list))]
+	return token
+}
+
+func (config *AlarmConfig) GetTokenList() []string {
+	alarmToken := config.AlarmToken
+	if strings.Trim(alarmToken, " ") == "" {
+		return nil
+	}
+	return strings.Split(alarmToken, ",")
+}
+
+func (config *AlarmConfig) SetTokenList(tokenList []string) bool {
+	if len(tokenList) <= 0 {
+		return true
+	}
+
+	buf := strings.Builder{}
+	for _, e := range tokenList {
+		buf.WriteString(e)
+		buf.WriteString(",")
+	}
+
+	token := buf.String()
+	config.AlarmToken = token[:len(token)-1]
+	return true
+}

@@ -2,6 +2,10 @@ service:
   port: 8080
 health:
   url: http://pre-health.proxy.com
+  check: true
+  dingTokens:
+    - 1b812bc4170642be2fc145b2e0efe609b79f6dc02e4bb9aec5fefce3a6b6337e
+    - 2685136adee87643d6cc4e60572828bbab22f92078f2baf69a432aa955fb45ed
 mysql:
   address: 192.168.8.44:3306
   user: root
@@ -14,12 +18,6 @@ harbor:
   password: Zjutcxf1281
   repository: online,zszyprod,saasprod,cprod
   harborType: true
-#harbor:
-#  url: 192.168.8.44:5000
-#  address: 192.168.8.44:5000
-#  user: admin
-#  password: Zjutcxf1281
-#  harborType: false
 ding:
   tokens:
     - 1b812bc4170642be2fc145b2e0efe609b79f6dc02e4bb9aec5fefce3a6b6337e

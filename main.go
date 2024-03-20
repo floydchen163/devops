@@ -4,6 +4,7 @@ import (
 	"devops/src/common"
 	"devops/src/logger"
 	"devops/src/router"
+	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
 	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
@@ -26,6 +27,8 @@ func main() {
 	tagservice.SyncImageInfos()
 	// sync app info
 	dockerservice.SyncInfo()
+
+	appservice.DoHealthCheck()
 
 	// dingtalk
 	noticeservice.DoMsg()

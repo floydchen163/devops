@@ -3,12 +3,15 @@ package appservice
 import (
 	"database/sql"
 	"devops/src/common"
+	"devops/src/dao/alarmconfigdao"
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/linedao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -232,4 +235,184 @@ func DelApp(id uint64) (bool, error) {
 	}
 
 	return appdao.DelAppTemplate(id)
+}
+
+func DoHealthCheck() {
+	timeTicker := common.TimeTicker{
+		Ticker: time.NewTicker(2 * time.Minute),
+		Runner: func() error {
+			if !common.GetLocalConfigInstance().Health.Check {
+				return nil
+			}
+
+			appCheckOperators, err := FetchAllCheckOperators()
+			if err != nil {
+				return err
+			}
+
+			if len(appCheckOperators) > 0 {
+				for _, e := range appCheckOperators {
+					go e.Check()
+				}
+			}
+			return nil
+		},
+	}
+	go func() {
+		timeTicker.Start()
+	}()
+}
+
+func FetchAllCheckOperators() ([]AppCheckOperator, error) {
+	dingTokens := common.GetLocalConfigInstance().Health.DingTokens
+	appCheckInfos, err := appdao.GetAllAppCheckInfos()
+	if err != nil {
+		return nil, err
+	}
+
+	var appCheckInfoMap = make(map[string]*AppCheckOperator)
+	if len(appCheckInfos) <= 0 {
+		return nil, nil
+	}
+
+	var appNames []string
+	for _, item := range appCheckInfos {
+		appNames = append(appNames, item.AppName)
+		port, _ := strconv.Atoi(item.HealthCheckUrl)
+		appCheckInfoVO := AppCheckOperator{
+			AppId:           item.AppId,
+			AppName:         item.AppName,
+			HealthPort:      port,
+			HealthCheckPath: item.HealthCheckPath,
+			HealthCheckType: item.HealthCheckType,
+		}
+
+		appCheckInfoMap[item.AppName] = &appCheckInfoVO
+	}
+
+	containers, err := containerdao.FetchSimpleContainersByCondition(appNames, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	alarmConfigMap, err := alarmconfigdao.SearchByAppNameMap(appNames)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(containers) <= 0 {
+		return convert2Array(appCheckInfoMap), nil
+	}
+
+	var nodeMap = make(map[uint]byte)
+	var appContainerMap = make(map[string]*[]containerdao.Container)
+	for _, c := range containers {
+		nodeId := c.NodeId
+		_, idExists := nodeMap[nodeId]
+		if !idExists {
+			nodeMap[c.NodeId] = 0x01
+		}
+
+		appName := c.ContainerName
+		acs, appExists := appContainerMap[appName]
+		if !appExists {
+			acs = &[]containerdao.Container{}
+			appContainerMap[appName] = acs
+		}
+
+		*acs = append(*acs, c)
+	}
+
+	var nodeIds = make([]uint, 0)
+	for k, _ := range nodeMap {
+		nodeIds = append(nodeIds, k)
+	}
+
+	dbNodeMap, err := nodedao.FetchNodeMapByIds(nodeIds)
+	for k, v := range appCheckInfoMap {
+		appOperator := v
+		appName := k
+		alarmConfig, ce := alarmConfigMap[appName]
+		if !ce {
+			alarmConfig = alarmconfigdao.AlarmConfig{}
+			alarmConfig.SetTokenList(dingTokens)
+			alarmConfig.AppName = appName
+			alarmConfig.Enable = true
+			alarmConfigMap[appName] = alarmConfig
+		} else {
+			if strings.Trim(alarmConfig.AlarmToken, " ") == "" {
+				alarmConfig.SetTokenList(dingTokens)
+			}
+		}
+
+		f := &EnableCheckFilter{alarmConfig.Enable}
+		appOperator.AddFilter(f)
+
+		containerList, ok := appContainerMap[appName]
+		if ok && len(*containerList) > 0 {
+			var instanceOperators []InstanceCheckOperator
+			for _, c := range *containerList {
+				node, e := dbNodeMap[c.NodeId]
+				if !e {
+					continue
+				}
+
+				ico := InstanceCheckOperator{
+					AppName:         appName,
+					Ip:              node.Ip,
+					Port:            v.HealthPort,
+					NodeUrl:         node.Url,
+					ContainerId:     c.ContainerId,
+					HealthCheckPath: v.HealthCheckPath,
+					HealthCheckType: v.HealthCheckType,
+				}
+
+				var dockerRestartProcessor CheckProcessor = &DockerRestartProcessor{
+					Url:         node.Url,
+					ContainerId: c.ContainerId,
+				}
+
+				var dingtalkAlarmProcessor CheckProcessor = &DingtalkAlarmProcessor{
+					AppName:  appName,
+					Instance: ico.fetchInstance(),
+					Token:    alarmConfig.GetRandToken(),
+				}
+
+				var recordCheckProcessor CheckProcessor = &RecordProcessor{
+					AppName:  appName,
+					Instance: ico.fetchInstance(),
+				}
+
+				var mulitProcessor CheckProcessor = &MulitProcessor{
+					RecordCheckProcessor:   recordCheckProcessor,
+					DingtalkProcessor:      dingtalkAlarmProcessor,
+					DockerRestartProcessor: dockerRestartProcessor,
+				}
+
+				checkProcessors := []CheckProcessor{
+					mulitProcessor,
+				}
+
+				ico.CheckProcessors = checkProcessors
+				instanceOperators = append(instanceOperators, ico)
+			}
+
+			appOperator.InstancesCheckOperators = instanceOperators
+		}
+	}
+
+	return convert2Array(appCheckInfoMap), nil
+}
+
+func convert2Array(appCheckInfoMap map[string]*AppCheckOperator) []AppCheckOperator {
+	if len(appCheckInfoMap) <= 0 {
+		return make([]AppCheckOperator, 0)
+	}
+
+	var result []AppCheckOperator
+	for _, v := range appCheckInfoMap {
+		result = append(result, *v)
+	}
+
+	return result
 }

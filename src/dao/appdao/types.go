@@ -69,9 +69,8 @@ type AppTemplate struct {
 }
 
 type AppCheckInfo struct {
-	Id              uint
 	AppId           uint
-	AppName         uint
+	AppName         string
 	HealthCheckUrl  string
 	HealthCheckType int
 	HealthCheckPath string

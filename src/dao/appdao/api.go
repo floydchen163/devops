@@ -226,3 +226,19 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 	paginate.SetList(appList)
 	return &paginate, nil
 }
+
+func GetAllAppCheckInfos() ([]AppCheckInfo, error) {
+	var result []AppCheckInfo
+	db := commondao.GetPool().Table(AppTemplateTab).Select(
+		"app_id",
+		"app_name",
+		"health_check_url",
+		"health_check_type",
+		"health_check_path",
+	)
+	err := db.Find(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}

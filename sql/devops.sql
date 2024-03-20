@@ -199,3 +199,29 @@ CREATE TABLE IF NOT EXISTS `node_log` (
     PRIMARY KEY (`id`),
     INDEX `idx_node_id` (`node_id`)
 ) ENGINE = InnoDB default charset utf8mb4;
+
+
+CREATE TABLE IF NOT EXISTS `health_status`
+(
+    `id`            BIGINT(20)  NOT NULL AUTO_INCREMENT,
+    `health_status` TINYINT     NULL COMMENT '健康检查状态',
+    `app_name`  VARCHAR(255) NULL COMMENT '应用名称',
+    `instance`      VARCHAR(255) NULL COMMENT '实例',
+    `gmt_create`    DATETIME     NULL COMMENT '创建时间',
+    `gmt_modified`  DATETIME     NULL COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    INDEX `idx_app_name` (`app_name`)
+) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `alarm_config`
+(
+    `id`           BIGINT(20)   NOT NULL AUTO_INCREMENT,
+    `app_name` VARCHAR(255) NOT NULL COMMENT '应用名称',
+    `enable`       boolean   NOT NULL default true COMMENT '报警是否启用',
+    `alarm_token`  text NULL COMMENT '报警token',
+    `receivers`    text    NULL  COMMENT '报警接收者',
+    `gmt_create`   DATETIME     NULL COMMENT '创建时间',
+    `gmt_modified` DATETIME     NULL COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    INDEX `idx_app_name` (`app_name`)
+    ) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4;

@@ -157,9 +157,12 @@ func FetchContainers(nodeIds []uint, containerName string, isLike bool) ([]Conta
 	return containers, nil
 }
 
-func FetchContainersByCondition(names []string, status []int) ([]Container, error) {
+func FetchContainersByCondition(names []string, status []int, selects ...string) ([]Container, error) {
 	db := commondao.GetPool()
 	tab := db.Table(ContainerTable)
+	if len(selects) > 0 {
+		tab = tab.Select(selects)
+	}
 	whereClause := gorm.Expr("1=1")
 	if len(names) > 0 {
 		whereClause = gorm.Expr("? and container_name in ?", whereClause, names)
@@ -176,4 +179,8 @@ func FetchContainersByCondition(names []string, status []int) ([]Container, erro
 		return nil, err
 	}
 	return containers, nil
+}
+
+func FetchSimpleContainersByCondition(names []string, status []int) ([]Container, error) {
+	return FetchContainersByCondition(names, status, "id", "node_id", "container_name", "container_id")
 }

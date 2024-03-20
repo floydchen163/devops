@@ -1,10 +1,16 @@
 package appservice
 
 import (
+	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/healthstatusdao"
+	"devops/src/service/dockerservice/dockerproxy"
+	"devops/src/service/healthservice"
+	"devops/src/service/noticeservice"
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type AppTemplateVO struct {
@@ -133,9 +139,225 @@ type AppVO struct {
 	GmtModified     string `json:"gmtModified"`
 }
 
-type AppCheckInfoVO struct {
-	AppId       uint
-	AppName     string
-	ServiceName string
-	ips         []string
+// 实例检测类
+type InstanceCheckOperator struct {
+	AppName         string
+	Ip              string
+	Port            int
+	NodeUrl         string
+	ContainerId     string
+	HealthCheckPath string
+	HealthCheckType int
+	CheckProcessors []CheckProcessor
+}
+
+func (op *InstanceCheckOperator) fetchHealthCheckUrl() string {
+	return fmt.Sprintf("http://%s:%d%s", op.Ip, op.Port, op.HealthCheckPath)
+}
+
+func (op *InstanceCheckOperator) fetchInstance() string {
+	return fmt.Sprintf("%s:%d", op.Ip, op.Port)
+}
+
+func (op *InstanceCheckOperator) Check() (bool, error) {
+	url := op.fetchHealthCheckUrl()
+	healthChecker := healthservice.CreateHealthChecker(uint(op.HealthCheckType), url)
+	result, err := healthChecker.Check()
+	if err != nil {
+		result, err = healthChecker.Check()
+	}
+
+	if err != nil {
+		dockerOperator := dockerproxy.CreateOperator(op.NodeUrl)
+		container, newErr := dockerOperator.Inspect(op.ContainerId)
+		if newErr != nil {
+			return false, newErr
+		}
+
+		// 排除重启的情况
+		result = !container.State.Running
+	}
+	return result, err
+}
+
+type CheckFilter interface {
+	DoFilter() bool
+}
+
+type DeployCheckFilter struct {
+	AppName string
+}
+
+type EnableCheckFilter struct {
+	Enable bool
+}
+
+func (d *EnableCheckFilter) DoFilter() bool {
+	return d.Enable
+}
+
+func (d *DeployCheckFilter) DoFilter() bool {
+	return false
+}
+
+type CheckProcessor interface {
+	// check后处理，如果返回false，后续处理中断
+	Callback(checkStatus bool, err error) bool
+}
+
+type DingtalkAlarmProcessor struct {
+	AppName   string
+	Token     string
+	Receivers string
+	Instance  string
+}
+
+func (dingtalk *DingtalkAlarmProcessor) getMsgContent(msg string) string {
+	var st strings.Builder
+	st.WriteString("## 服务健康检查")
+	st.WriteString("\r\n")
+	st.WriteString("#### 应用名称：")
+	st.WriteString(dingtalk.AppName)
+	st.WriteString("\r\n")
+	st.WriteString("#### 服务实例：")
+	st.WriteString(dingtalk.Instance)
+	st.WriteString("\r\n")
+	st.WriteString("#### 服务时间：")
+	st.WriteString(time.Now().Format(common.DefaultTimeFormat))
+	st.WriteString("\r\n")
+	st.WriteString("#### 错误信息：")
+	st.WriteString(msg)
+	st.WriteString("\r\n")
+	return st.String()
+}
+
+func (dingtalk *DingtalkAlarmProcessor) Callback(checkStatus bool, err error) bool {
+	if checkStatus {
+		return true
+	}
+
+	var msg = ""
+	if err != nil {
+		msg = err.Error()
+	} else {
+		msg = "健康检查不通过"
+	}
+	msgContent := dingtalk.getMsgContent(msg)
+	msgVO := noticeservice.MsgVO{
+		Title: "健康检查-发布",
+		Msg:   msgContent,
+		Token: dingtalk.Token,
+	}
+
+	// 发送钉钉提醒
+	noticeservice.AddMsg(msgVO)
+	return true
+}
+
+type DockerRestartProcessor struct {
+	Url         string
+	ContainerId string
+}
+
+func (op *DockerRestartProcessor) Callback(checkStatus bool, err error) bool {
+	// 频率处理
+	dockerOperator := dockerproxy.CreateOperator(op.Url)
+	success, err := dockerOperator.Restart(op.ContainerId)
+	if err != nil {
+		return false
+	}
+	return success
+}
+
+type MulitProcessor struct {
+	DingtalkProcessor      CheckProcessor
+	RecordCheckProcessor   CheckProcessor
+	DockerRestartProcessor CheckProcessor
+}
+
+func (op *MulitProcessor) Callback(checkStatus bool, err error) bool {
+	op.RecordCheckProcessor.Callback(checkStatus, err)
+	if err != nil || !checkStatus {
+		op.DingtalkProcessor.Callback(checkStatus, err)
+		op.DockerRestartProcessor.Callback(checkStatus, err)
+	}
+	return true
+}
+
+type RecordProcessor struct {
+	AppName  string
+	Instance string
+}
+
+func (op *RecordProcessor) Callback(checkStatus bool, err error) bool {
+	dbHealthStatus, _ := healthstatusdao.LoadByAppNameAndInstance(op.AppName, op.Instance)
+	now := time.Now()
+	if dbHealthStatus == nil {
+		dbHealthStatus = &healthstatusdao.HealthStatus{
+			AppName:      op.AppName,
+			Instance:     op.Instance,
+			HealthStatus: checkStatus,
+			GmtCreate:    &now,
+			GmtModified:  &now,
+		}
+		_, err = healthstatusdao.AddHealthStatus(dbHealthStatus)
+	} else {
+		dbHealthStatus.GmtModified = &now
+		dbHealthStatus.HealthStatus = checkStatus
+		_, err = healthstatusdao.UpdateHealthStatus(dbHealthStatus, "gmt_modified", "health_status", "id")
+	}
+	if err != nil {
+		log.Info(fmt.Sprintf("check record cause error:%v", err))
+	}
+
+	return true
+}
+
+// 应用检测类
+type AppCheckOperator struct {
+	AppId                   uint
+	AppName                 string
+	HealthCheckPath         string
+	HealthCheckType         int
+	HealthPort              int
+	Filters                 []CheckFilter
+	InstancesCheckOperators []InstanceCheckOperator
+}
+
+func (op *AppCheckOperator) AddFilter(filter CheckFilter) {
+	op.Filters = append(op.Filters, filter)
+}
+
+func (op *AppCheckOperator) Check() bool {
+	instanceOperators := op.InstancesCheckOperators
+	filters := op.Filters
+	if len(instanceOperators) <= 0 {
+		return true
+	}
+
+	if len(filters) > 0 {
+		for _, item := range op.Filters {
+			filter := item
+			if !filter.DoFilter() {
+				log.Info(fmt.Sprintf("health check is skip for:%v", filter))
+				return false
+			}
+		}
+	}
+
+	result := true
+	for _, instanceOp := range instanceOperators {
+		check, err := instanceOp.Check()
+		processors := instanceOp.CheckProcessors
+		if len(processors) > 0 {
+			for _, i := range processors {
+				pr := i.Callback(check, err)
+				if !pr {
+					break
+				}
+			}
+		}
+		result = result && check
+	}
+	return result
 }
