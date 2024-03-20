@@ -7,6 +7,7 @@ import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
+	"devops/src/dao/deploylogdao"
 	"devops/src/dao/linedao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
@@ -317,6 +318,17 @@ func StartContainer(id string) (bool, error) {
 		return false, err
 	}
 
+	now := time.Now()
+	oneMonthBefore := now.Add(-30 * 24 * time.Hour)
+	deploylogdao.DeleteDeployLogs(&oneMonthBefore)
+	log := deploylogdao.DeployLog{
+		AppName:     container.ContainerName,
+		Instance:    node.Ip,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
+	deploylogdao.AddDeployLog(&log)
 	operator := dockerproxy.CreateOperator(node.Url)
 
 	return operator.Start(id)
@@ -507,6 +519,17 @@ func SyncRestart(node *nodedao.Node, containerId, containerName string, wait boo
 		}
 	}
 
+	now := time.Now()
+	oneMonthBefore := now.Add(-30 * 24 * time.Hour)
+	deploylogdao.DeleteDeployLogs(&oneMonthBefore)
+	log := deploylogdao.DeployLog{
+		AppName:     containerName,
+		Instance:    node.Ip,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
+	deploylogdao.AddDeployLog(&log)
 	_, err = operator.Restart(containerId)
 	if err != nil {
 		return false, err
@@ -795,6 +818,18 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		return false
 	}
 
+	now := time.Now()
+	oneMonthBefore := now.Add(-30 * 24 * time.Hour)
+	deploylogdao.DeleteDeployLogs(&oneMonthBefore)
+	log := deploylogdao.DeployLog{
+		AppName:     appName,
+		Instance:    node.Ip,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
+	deploylogdao.AddDeployLog(&log)
+
 	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]启动...", appName))
 	_, err = operator.Start(w.ID)
 	if err != nil {
@@ -816,8 +851,6 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]进行外部健康检查%s", appName, checkUrl))
-	now := time.Now()
-
 	url := appTemplate.GetHealthUrl(node.Ip)
 	var result = false
 	for {

@@ -12,6 +12,7 @@ type AlarmConfig struct {
 	Enable      bool
 	AlarmToken  string
 	Receivers   string
+	Restart     bool
 	GmtCreate   *time.Time
 	GmtModified *time.Time
 }

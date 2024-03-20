@@ -3,6 +3,7 @@ package appservice
 import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/deploylogdao"
 	"devops/src/dao/healthstatusdao"
 	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/service/healthservice"
@@ -159,6 +160,10 @@ func (op *InstanceCheckOperator) fetchInstance() string {
 	return fmt.Sprintf("%s:%d", op.Ip, op.Port)
 }
 
+func (op *InstanceCheckOperator) fetchIp() string {
+	return op.Ip
+}
+
 func (op *InstanceCheckOperator) Check() (bool, error) {
 	url := op.fetchHealthCheckUrl()
 	healthChecker := healthservice.CreateHealthChecker(uint(op.HealthCheckType), url)
@@ -201,6 +206,8 @@ func (d *DeployCheckFilter) DoFilter() bool {
 }
 
 type CheckProcessor interface {
+	PreCallback() bool
+
 	// check后处理，如果返回false，后续处理中断
 	Callback(checkStatus bool, err error) bool
 }
@@ -210,6 +217,10 @@ type DingtalkAlarmProcessor struct {
 	Token     string
 	Receivers string
 	Instance  string
+}
+
+func (dingtalk *DingtalkAlarmProcessor) PreCallback() bool {
+	return true
 }
 
 func (dingtalk *DingtalkAlarmProcessor) getMsgContent(msg string) string {
@@ -255,12 +266,33 @@ func (dingtalk *DingtalkAlarmProcessor) Callback(checkStatus bool, err error) bo
 }
 
 type DockerRestartProcessor struct {
+	AppName     string
+	Instance    string
 	Url         string
 	ContainerId string
+	Restart     bool
+}
+
+func (op *DockerRestartProcessor) PreCallback() bool {
+	return true
 }
 
 func (op *DockerRestartProcessor) Callback(checkStatus bool, err error) bool {
+	if !op.Restart {
+		return true
+	}
 	// 频率处理
+	now := time.Now()
+	oneMonthBefore := now.Add(-30 * 24 * time.Hour)
+	deploylogdao.DeleteDeployLogs(&oneMonthBefore)
+	log := deploylogdao.DeployLog{
+		AppName:     op.AppName,
+		Instance:    op.Instance,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
+	deploylogdao.AddDeployLog(&log)
 	dockerOperator := dockerproxy.CreateOperator(op.Url)
 	success, err := dockerOperator.Restart(op.ContainerId)
 	if err != nil {
@@ -270,9 +302,14 @@ func (op *DockerRestartProcessor) Callback(checkStatus bool, err error) bool {
 }
 
 type MulitProcessor struct {
+	Enable                 bool
 	DingtalkProcessor      CheckProcessor
 	RecordCheckProcessor   CheckProcessor
 	DockerRestartProcessor CheckProcessor
+}
+
+func (op *MulitProcessor) PreCallback() bool {
+	return op.Enable
 }
 
 func (op *MulitProcessor) Callback(checkStatus bool, err error) bool {
@@ -287,6 +324,10 @@ func (op *MulitProcessor) Callback(checkStatus bool, err error) bool {
 type RecordProcessor struct {
 	AppName  string
 	Instance string
+}
+
+func (op *RecordProcessor) PreCallback() bool {
+	return true
 }
 
 func (op *RecordProcessor) Callback(checkStatus bool, err error) bool {
@@ -332,6 +373,7 @@ func (op *AppCheckOperator) Check() bool {
 	instanceOperators := op.InstancesCheckOperators
 	filters := op.Filters
 	if len(instanceOperators) <= 0 {
+		log.Info(fmt.Sprintf("skip health check for %s", op.AppName))
 		return true
 	}
 
@@ -347,13 +389,23 @@ func (op *AppCheckOperator) Check() bool {
 
 	result := true
 	for _, instanceOp := range instanceOperators {
-		check, err := instanceOp.Check()
 		processors := instanceOp.CheckProcessors
+		if len(processors) > 0 {
+			for _, i := range processors {
+				pr := i.PreCallback()
+				if !pr {
+					return false
+				}
+			}
+		}
+
+		log.Info(fmt.Sprintf("begin health check for appName:%s---instance:%s:%d", instanceOp.AppName, instanceOp.Ip, instanceOp.Port))
+		check, err := instanceOp.Check()
 		if len(processors) > 0 {
 			for _, i := range processors {
 				pr := i.Callback(check, err)
 				if !pr {
-					break
+					return false
 				}
 			}
 		}

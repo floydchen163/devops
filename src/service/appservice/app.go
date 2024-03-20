@@ -6,12 +6,14 @@ import (
 	"devops/src/dao/alarmconfigdao"
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
+	"devops/src/dao/deploylogdao"
 	"devops/src/dao/linedao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -250,10 +252,19 @@ func DoHealthCheck() {
 				return err
 			}
 
-			if len(appCheckOperators) > 0 {
+			size := len(appCheckOperators)
+			if size > 0 {
+				var wg sync.WaitGroup
+				wg.Add(size)
 				for _, e := range appCheckOperators {
-					go e.Check()
+					appCheckOperator := e
+					go func() {
+						defer wg.Done()
+						appCheckOperator.Check()
+					}()
 				}
+
+				wg.Wait()
 			}
 			return nil
 		},
@@ -296,6 +307,13 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 	}
 
 	alarmConfigMap, err := alarmconfigdao.SearchByAppNameMap(appNames)
+	if err != nil {
+		return nil, err
+	}
+
+	tenMinBefore := time.Now().Add(-10 * time.Minute)
+	deployLogMap, err := deploylogdao.SearchByAppNames(appNames, &tenMinBefore)
+
 	if err != nil {
 		return nil, err
 	}
@@ -357,6 +375,15 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 					continue
 				}
 
+				var ipEnable = true
+				ipMap, ok := deployLogMap[appName]
+				if ok {
+					_, ok = ipMap[node.Ip]
+					if ok {
+						ipEnable = false
+					}
+				}
+
 				ico := InstanceCheckOperator{
 					AppName:         appName,
 					Ip:              node.Ip,
@@ -368,8 +395,11 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 				}
 
 				var dockerRestartProcessor CheckProcessor = &DockerRestartProcessor{
+					AppName:     appName,
+					Instance:    ico.Ip,
 					Url:         node.Url,
 					ContainerId: c.ContainerId,
+					Restart:     alarmConfig.Restart,
 				}
 
 				var dingtalkAlarmProcessor CheckProcessor = &DingtalkAlarmProcessor{
@@ -384,6 +414,7 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 				}
 
 				var mulitProcessor CheckProcessor = &MulitProcessor{
+					Enable:                 ipEnable,
 					RecordCheckProcessor:   recordCheckProcessor,
 					DingtalkProcessor:      dingtalkAlarmProcessor,
 					DockerRestartProcessor: dockerRestartProcessor,

@@ -200,7 +200,6 @@ CREATE TABLE IF NOT EXISTS `node_log` (
     INDEX `idx_node_id` (`node_id`)
 ) ENGINE = InnoDB default charset utf8mb4;
 
-
 CREATE TABLE IF NOT EXISTS `health_status`
 (
     `id`            BIGINT(20)  NOT NULL AUTO_INCREMENT,
@@ -216,12 +215,25 @@ CREATE TABLE IF NOT EXISTS `health_status`
 CREATE TABLE IF NOT EXISTS `alarm_config`
 (
     `id`           BIGINT(20)   NOT NULL AUTO_INCREMENT,
-    `app_name` VARCHAR(255) NOT NULL COMMENT '应用名称',
+    `app_name`     VARCHAR(255) NOT NULL COMMENT '应用名称',
     `enable`       boolean   NOT NULL default true COMMENT '报警是否启用',
+    `restart`      boolean   NOT NULL default false COMMENT '自动重启',
     `alarm_token`  text NULL COMMENT '报警token',
     `receivers`    text    NULL  COMMENT '报警接收者',
     `gmt_create`   DATETIME     NULL COMMENT '创建时间',
     `gmt_modified` DATETIME     NULL COMMENT '修改时间',
     PRIMARY KEY (`id`),
     INDEX `idx_app_name` (`app_name`)
-    ) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4;
+
+create table if not exists `deploy_log`
+(
+    `id`       BIGINT(20)   NOT NULL AUTO_INCREMENT,
+    `app_name` VARCHAR(255) NOT NULL COMMENT '应用名称',
+    `instance` VARCHAR(255) NULL COMMENT '实例',
+    `gmt_create`    DATETIME     NULL COMMENT '创建时间',
+    `gmt_modified`  DATETIME     NULL COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    INDEX `idx_gmt_create` (`gmt_create`),
+    INDEX `idx_app_name` (`app_name`)
+) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4;
