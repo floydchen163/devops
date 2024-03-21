@@ -4,7 +4,7 @@ import "devops/src/dao/commondao"
 
 var AlarmConfigTab = "alarm_config"
 
-func AddConfig(config AlarmConfig) (uint, error) {
+func AddConfig(config *AlarmConfig) (uint, error) {
 	db := commondao.GetPool()
 	tab := db.Table(AlarmConfigTab)
 	err := tab.Create(config).Error
@@ -15,13 +15,13 @@ func AddConfig(config AlarmConfig) (uint, error) {
 	return config.Id, nil
 }
 
-func EditConfig(config AlarmConfig, selects ...string) (bool, error) {
+func EditConfig(config *AlarmConfig, selects ...string) (bool, error) {
 	db := commondao.GetPool()
 	tab := db.Table(AlarmConfigTab)
 	if len(selects) > 0 {
 		tab = tab.Select(selects)
 	}
-	record := tab.Where("id=?", config.Id).UpdateColumns(config)
+	record := tab.Where("app_name=?", config.AppName).UpdateColumns(config)
 	if record.Error != nil {
 		return false, record.Error
 	}
@@ -35,6 +35,10 @@ func SearchByAppNames(appNames []string) ([]AlarmConfig, error) {
 	records := tab.Where("app_name in ?", appNames).Find(&alarmConfigs)
 	if records.Error != nil {
 		return nil, records.Error
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
 	}
 
 	return alarmConfigs, nil

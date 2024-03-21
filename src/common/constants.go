@@ -62,6 +62,8 @@ const (
 	CheckFailStatus            = -1
 	CheckRestartStatus         = -2
 	HealthListPath             = "/ops/health/list"
+	EnableAlarmPath            = "/ops/health/enableAlarm"
+	ConfigAlarmPath            = "/ops/health/configAlarm"
 )
 
 const (

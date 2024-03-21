@@ -12,3 +12,15 @@ type ForbiddenRuleForm struct {
 	FromDate string `json:"fromDate" validate:"required"`
 	EndDate  string `json:"endDate" validate:"required"`
 }
+
+type AlarmConfigForm struct {
+	AlarmToken string `json:"alarmToken"`
+	AppName    string `json:"appName"`
+	Receivers  string `json:"receivers"`
+	Restart    bool   `json:"restart"`
+}
+
+type AlarmEnableForm struct {
+	AppName string `json:"appName"`
+	Enable  bool   `json:"enable"`
+}

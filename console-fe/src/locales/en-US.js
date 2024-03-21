@@ -42,6 +42,7 @@ const I18N_CONF = {
     appList: 'App Manager',
     ruleList: 'Deploy Forbidden Manager',
     userAppList: 'App List',
+    healthList: 'Health Check List',
   },
   NodeList: {
     nodeManager: 'Node Manager',
@@ -418,6 +419,40 @@ const I18N_CONF = {
   },
   CodeMirrorDialog: {
     codeMirrorLabel: 'View Setting',
+  },
+
+  HealthList: {
+    healthManager: 'Health Manager',
+    appNameLabel: 'App Name',
+    appNamePlaceholder: 'Please Input App Name',
+    query: 'Search',
+    pubNoData: 'No Data',
+    columnAppName: 'App Name',
+    columnServiceName: 'Service Name',
+    columnModifiedTime: 'Check Date',
+    columnHealthPath: 'Health Path',
+    columnInstanceLabel: 'Instances',
+    columnHealthType: 'Check Type',
+    deleteLabel: 'Delete',
+    deletePrompt: 'App Delete',
+    deleteConfirm: 'You Confirm Delete This App',
+    closeLabel: 'Close',
+    openLabel: 'Open',
+    alarmPrompt: 'Alarm Config',
+    alarmTitle: 'Alarm Tip',
+    configLabel: 'Config',
+  },
+  EditAlarmDialog: {
+    createAlarmConfig: 'Create Alarm Config',
+    updateAlarmConfig: 'Update Alarm Config',
+    serviceNameLabel: 'Service Name',
+    dingtalkToken: 'DingTalk AccessToken',
+    healthPath: 'Health Path',
+    healthPathPlaceholder: '/actuator/health',
+    dingtalkTokenHelp: 'Please Input DingTalk Token',
+    receiversPlaceholder: 'Please Input Receivers, split by ,',
+    receivers: 'DingTalk Receiver',
+    restartLabel: 'Auto Restart',
   },
 };
 

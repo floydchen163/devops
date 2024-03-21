@@ -536,6 +536,13 @@ func SearchAppHealthCheck(appName string, pageNo, pageSize int) (*common.Paginat
 	dbNodeMap, err := nodedao.FetchNodeMapByIds(nodeIds)
 
 	healthStatuses, _ := healthstatusdao.SearchByAppNames(appNames)
+	alarmConfigs, _ := alarmconfigdao.SearchByAppNames(appNames)
+	configMap := make(map[string]alarmconfigdao.AlarmConfig)
+	if len(alarmConfigs) > 0 {
+		for _, e := range alarmConfigs {
+			configMap[e.AppName] = e
+		}
+	}
 
 	healthStatusMap := make(map[string]healthstatusdao.HealthStatus, 0)
 	keyFormat := "%s_%s"
@@ -589,6 +596,26 @@ func SearchAppHealthCheck(appName string, pageNo, pageSize int) (*common.Paginat
 			item.GmtModified = modifiedDate.Format(common.DefaultTimeFormat)
 		}
 		item.Instances = instances
+
+		alarmConfig, ok := configMap[item.AppName]
+		var alarmConfigDto *AlarmConfigDTO
+		if ok {
+			item.Enable = alarmConfig.Enable
+			alarmConfigDto = &AlarmConfigDTO{
+				Id:         alarmConfig.Id,
+				AppName:    alarmConfig.AppName,
+				Enable:     alarmConfig.Enable,
+				AlarmToken: alarmConfig.AlarmToken,
+				Receivers:  alarmConfig.Receivers,
+				Restart:    alarmConfig.Restart,
+			}
+		} else {
+			item.Enable = true
+		}
+
+		if alarmConfigDto != nil {
+			item.AlarmConfig = alarmConfigDto
+		}
 	}
 
 	page.SetList(appCheckDtos)

@@ -36,6 +36,10 @@ export default function(model) {
       key: 'nodeList',
       url: '/nodeList',
     },
+    {
+      key: 'healthList',
+      url: '/healthList',
+    },
   ];
 
   let menus = [

@@ -432,17 +432,28 @@ type InstanceDTO struct {
 	Status bool   `json:"status"`
 }
 
+type AlarmConfigDTO struct {
+	Id         uint   `json:"id"`
+	AppName    string `json:"appName"`
+	Enable     bool   `json:"enable"`
+	AlarmToken string `json:"alarmToken"`
+	Receivers  string `json:"receivers"`
+	Restart    bool   `json:"restart"`
+}
+
 func (dto *InstanceDTO) GetInstance() string {
 	return fmt.Sprintf("%s:%d", dto.Ip, dto.Port)
 }
 
 type AppCheckDTO struct {
-	AppId       uint          `json:"appId"`
-	AppName     string        `json:"appName"`
-	ServiceName string        `json:"serviceName,omitempty"`
-	HealthPath  string        `json:"healthPath"`
-	HealthType  int           `json:"healthType"`
-	Port        string        `json:"port"`
-	Instances   []InstanceDTO `json:"instances"`
-	GmtModified string        `json:"gmtModified"`
+	AppId       uint            `json:"appId"`
+	AppName     string          `json:"appName"`
+	ServiceName string          `json:"serviceName,omitempty"`
+	HealthPath  string          `json:"healthPath"`
+	HealthType  int             `json:"healthType"`
+	Port        string          `json:"port"`
+	Instances   []InstanceDTO   `json:"instances"`
+	GmtModified string          `json:"gmtModified"`
+	Enable      bool            `json:"enable"`
+	AlarmConfig *AlarmConfigDTO `json:"alarmConfig,omitempty"`
 }

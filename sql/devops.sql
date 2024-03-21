@@ -237,3 +237,5 @@ create table if not exists `deploy_log`
     INDEX `idx_gmt_create` (`gmt_create`),
     INDEX `idx_app_name` (`app_name`)
 ) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4;
+
+alter table deploy_log add column creator_id bigint(20) null comment '创建者';
