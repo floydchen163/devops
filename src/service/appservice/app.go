@@ -242,7 +242,7 @@ func DelApp(id uint64) (bool, error) {
 
 func DoHealthCheck() {
 	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(2 * time.Minute),
+		Ticker: time.NewTicker(5 * time.Minute),
 		Runner: func() error {
 			if !common.GetLocalConfigInstance().Health.Check {
 				return nil
@@ -557,6 +557,7 @@ func SearchAppHealthCheck(appName string, pageNo, pageSize int) (*common.Paginat
 		}
 
 		var instances []InstanceDTO
+		var modifiedDate *time.Time
 		for _, c := range *containers {
 			nodeId := c.NodeId
 			node, ok := dbNodeMap[nodeId]
@@ -573,10 +574,20 @@ func SearchAppHealthCheck(appName string, pageNo, pageSize int) (*common.Paginat
 			healthStatus, ok := healthStatusMap[key]
 			if ok {
 				instance.Status = healthStatus.HealthStatus
+				if modifiedDate == nil {
+					modifiedDate = healthStatus.GmtModified
+				} else {
+					if modifiedDate.Before(*healthStatus.GmtModified) {
+						modifiedDate = healthStatus.GmtModified
+					}
+				}
 			}
 			instances = append(instances, instance)
 		}
 
+		if modifiedDate != nil {
+			item.GmtModified = modifiedDate.Format(common.DefaultTimeFormat)
+		}
 		item.Instances = instances
 	}
 

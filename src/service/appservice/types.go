@@ -187,7 +187,7 @@ func (op *InstanceCheckOperator) Check() (int, error) {
 		// 需要重启
 		if container.State.Running {
 			result = common.CheckRestartStatus
-			return result, nil
+			return result, err
 		}
 	}
 
@@ -444,4 +444,5 @@ type AppCheckDTO struct {
 	HealthType  int           `json:"healthType"`
 	Port        string        `json:"port"`
 	Instances   []InstanceDTO `json:"instances"`
+	GmtModified string        `json:"gmtModified"`
 }
