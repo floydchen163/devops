@@ -242,7 +242,7 @@ class HealthList extends React.Component {
                                         } else {
                                             status = 'red';
                                         }
-                                        instanceEles.push(<span className={status} key={e.ip}>{show}</span>);
+                                        instanceEles.push(<div key={e.ip}><span className={status}>{show}</span></div>);
                                     });
                                     return (
                                        <div>{instanceEles}</div>
@@ -293,7 +293,7 @@ class HealthList extends React.Component {
                               total={this.state.total}
                               pageSize={this.state.pageSize}
                               onChange={currentPage =>
-                                  this.setState({ currentPage }, () => this.queryAppList())
+                                  this.setState({ currentPage }, () => this.queryHealthList())
                               }
                             />
                         </div>
