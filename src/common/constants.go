@@ -58,6 +58,10 @@ const (
 	DockerApiVersion           = "1.40"
 	DefaultCheckTimeout        = 6
 	Enter                      = "\n"
+	CheckSuccessStatus         = 1
+	CheckFailStatus            = -1
+	CheckRestartStatus         = -2
+	HealthListPath             = "/ops/health/list"
 )
 
 const (

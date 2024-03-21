@@ -6,6 +6,7 @@ import (
 	"devops/src/webapi/deploy"
 	"devops/src/webapi/docker"
 	"devops/src/webapi/harbor"
+	"devops/src/webapi/health"
 	"devops/src/webapi/metrics"
 	"devops/src/webapi/rule"
 	"devops/src/webapi/server"
@@ -68,6 +69,7 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.GET(common.ContainerRemovePath, docker.RemoveContainer)
 
 	adminAuthorized.GET(common.NodeLogPath, docker.GetNodeLog)
+	adminAuthorized.POST(common.HealthListPath, health.SearchHealth)
 
 	rpmAuthorized.GET(common.ContainerDockerRestartPath, docker.RestartContainer)
 	rpmAuthorized.GET(common.ContainerShellPath, docker.Exec)

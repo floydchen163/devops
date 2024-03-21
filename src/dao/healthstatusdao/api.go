@@ -58,3 +58,18 @@ func LoadByAppNameAndInstance(appName, instance string) (*HealthStatus, error) {
 
 	return &healthStatus, nil
 }
+
+func SearchByAppNames(appNames []string) ([]HealthStatus, error) {
+	db := commondao.GetPool().Table(HealthStatusTab)
+	var healthStatuses []HealthStatus
+	re := db.Where("app_name in ?", appNames).Find(&healthStatuses)
+	if re.Error != nil {
+		return nil, re.Error
+	}
+
+	if re.RowsAffected <= 0 {
+		return nil, nil
+	}
+
+	return healthStatuses, nil
+}

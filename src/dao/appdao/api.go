@@ -242,3 +242,40 @@ func GetAllAppCheckInfos() ([]AppCheckInfo, error) {
 	}
 	return result, nil
 }
+
+func SearchAppHealth(appName string, pageNo, pageSize int) (*common.Paginate, error) {
+	db := commondao.GetPool()
+	tab := db.Table(AppTemplateTab)
+	whereClause := gorm.Expr("1=1")
+	if appName != "" {
+		whereClause = gorm.Expr("? and app_name like ?", whereClause, "%"+appName+"%")
+	}
+	tab.Clauses(whereClause)
+
+	var count int64
+	err := tab.Count(&count).Error
+	if err != nil {
+		return nil, err
+	}
+	paginate := common.Paginate{
+		PageNum:  pageNo,
+		Total:    int(count),
+		PageSize: pageSize,
+	}
+
+	var result []AppCheckInfo
+	tab.Order("id desc")
+	err = tab.Scopes(commondao.PaginateHandler(&paginate)).Select(
+		"app_id",
+		"app_name",
+		"health_check_url",
+		"health_check_type",
+		"health_check_path",
+	).Find(&result).Error
+	if err != nil {
+		return nil, err
+	}
+
+	paginate.SetList(result)
+	return &paginate, nil
+}

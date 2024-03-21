@@ -7,6 +7,7 @@ import (
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/deploylogdao"
+	"devops/src/dao/healthstatusdao"
 	"devops/src/dao/linedao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
@@ -446,4 +447,139 @@ func convert2Array(appCheckInfoMap map[string]*AppCheckOperator) []AppCheckOpera
 	}
 
 	return result
+}
+
+func SearchAppHealthCheck(appName string, pageNo, pageSize int) (*common.Paginate, error) {
+	page, err := appdao.SearchAppHealth(appName, pageNo, pageSize)
+	if err != nil {
+		return nil, err
+	}
+
+	if page.Total <= 0 {
+		page.SetList([]AppCheckDTO{})
+		return page, nil
+	}
+
+	appHealthInfos := page.List.([]appdao.AppCheckInfo)
+	if len(appHealthInfos) <= 0 {
+		page.SetList([]AppCheckDTO{})
+		return page, nil
+	}
+
+	var appNames []string
+	var appCheckDtos []*AppCheckDTO
+	var appCheckMap = make(map[string]*AppCheckDTO, 0)
+
+	for _, e := range appHealthInfos {
+		appNames = append(appNames, e.AppName)
+		appCheckDto := AppCheckDTO{
+			AppId:      e.AppId,
+			AppName:    e.AppName,
+			Port:       e.HealthCheckUrl,
+			HealthType: e.HealthCheckType,
+			HealthPath: e.HealthCheckPath,
+		}
+
+		appCheckMap[e.AppName] = &appCheckDto
+		appCheckDtos = append(appCheckDtos, &appCheckDto)
+	}
+
+	apps, err := appdao.GetAppsByNames(appNames)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, a := range apps {
+		check, ok := appCheckMap[a.AppName]
+		if ok {
+			if a.ServiceName.Valid {
+				check.ServiceName = a.ServiceName.String
+			}
+		}
+	}
+
+	containers, err := containerdao.FetchSimpleContainersByCondition(appNames, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(containers) <= 0 {
+		page.SetList(appCheckDtos)
+		return page, nil
+	}
+
+	var nodeMap = make(map[uint]byte)
+	var appContainerMap = make(map[string]*[]containerdao.Container)
+
+	for _, c := range containers {
+		nodeId := c.NodeId
+		_, idExists := nodeMap[nodeId]
+		if !idExists {
+			nodeMap[c.NodeId] = 0x01
+		}
+
+		appName := c.ContainerName
+		acs, appExists := appContainerMap[appName]
+		if !appExists {
+			acs = &[]containerdao.Container{}
+			appContainerMap[appName] = acs
+		}
+
+		*acs = append(*acs, c)
+	}
+
+	var nodeIds = make([]uint, 0)
+	for k, _ := range nodeMap {
+		nodeIds = append(nodeIds, k)
+	}
+
+	dbNodeMap, err := nodedao.FetchNodeMapByIds(nodeIds)
+
+	healthStatuses, _ := healthstatusdao.SearchByAppNames(appNames)
+
+	healthStatusMap := make(map[string]healthstatusdao.HealthStatus, 0)
+	keyFormat := "%s_%s"
+	if healthStatuses != nil && len(healthStatuses) > 0 {
+		for _, e := range healthStatuses {
+			key := fmt.Sprintf(keyFormat, e.AppName, e.Instance)
+			healthStatusMap[key] = e
+		}
+	}
+
+	for _, item := range appCheckDtos {
+		containers, ok := appContainerMap[item.AppName]
+		if !ok {
+			continue
+		}
+
+		if len(*containers) <= 0 {
+			continue
+		}
+
+		var instances []InstanceDTO
+		for _, c := range *containers {
+			nodeId := c.NodeId
+			node, ok := dbNodeMap[nodeId]
+			if !ok {
+				continue
+			}
+
+			port, _ := strconv.Atoi(item.Port)
+			instance := InstanceDTO{
+				Ip:   node.Ip,
+				Port: port,
+			}
+			key := fmt.Sprintf(keyFormat, c.ContainerName, instance.GetInstance())
+			healthStatus, ok := healthStatusMap[key]
+			if ok {
+				instance.Status = healthStatus.HealthStatus
+			}
+			instances = append(instances, instance)
+		}
+
+		item.Instances = instances
+	}
+
+	page.SetList(appCheckDtos)
+	return page, nil
 }

@@ -164,24 +164,33 @@ func (op *InstanceCheckOperator) fetchIp() string {
 	return op.Ip
 }
 
-func (op *InstanceCheckOperator) Check() (bool, error) {
+func (op *InstanceCheckOperator) Check() (int, error) {
 	url := op.fetchHealthCheckUrl()
 	healthChecker := healthservice.CreateHealthChecker(uint(op.HealthCheckType), url)
-	result, err := healthChecker.Check()
+	success, err := healthChecker.Check()
 	if err != nil {
-		result, err = healthChecker.Check()
+		success, err = healthChecker.Check()
 	}
-
-	if err != nil {
+	result := common.CheckSuccessStatus
+	if success {
+		result = common.CheckSuccessStatus
+	} else {
+		result = common.CheckFailStatus
+	}
+	if err != nil || !success {
 		dockerOperator := dockerproxy.CreateOperator(op.NodeUrl)
 		container, newErr := dockerOperator.Inspect(op.ContainerId)
 		if newErr != nil {
-			return false, newErr
+			return result, newErr
 		}
 
-		// 排除重启的情况
-		result = !container.State.Running
+		// 需要重启
+		if container.State.Running {
+			result = common.CheckRestartStatus
+			return result, nil
+		}
 	}
+
 	return result, err
 }
 
@@ -208,8 +217,9 @@ func (d *DeployCheckFilter) DoFilter() bool {
 type CheckProcessor interface {
 	PreCallback() bool
 
-	// check后处理，如果返回false，后续处理中断
-	Callback(checkStatus bool, err error) bool
+	// check后处理
+	// checkStatus 1: 健康检查通过 -1 健康检查失败 -2 健康检查需要重启
+	Callback(checkStatus int, err error) bool
 }
 
 type DingtalkAlarmProcessor struct {
@@ -242,8 +252,8 @@ func (dingtalk *DingtalkAlarmProcessor) getMsgContent(msg string) string {
 	return st.String()
 }
 
-func (dingtalk *DingtalkAlarmProcessor) Callback(checkStatus bool, err error) bool {
-	if checkStatus {
+func (dingtalk *DingtalkAlarmProcessor) Callback(checkStatus int, err error) bool {
+	if checkStatus == common.CheckSuccessStatus {
 		return true
 	}
 
@@ -277,8 +287,12 @@ func (op *DockerRestartProcessor) PreCallback() bool {
 	return true
 }
 
-func (op *DockerRestartProcessor) Callback(checkStatus bool, err error) bool {
+func (op *DockerRestartProcessor) Callback(checkStatus int, err error) bool {
 	if !op.Restart {
+		return true
+	}
+
+	if checkStatus != common.CheckRestartStatus {
 		return true
 	}
 	// 频率处理
@@ -312,12 +326,10 @@ func (op *MulitProcessor) PreCallback() bool {
 	return op.Enable
 }
 
-func (op *MulitProcessor) Callback(checkStatus bool, err error) bool {
+func (op *MulitProcessor) Callback(checkStatus int, err error) bool {
 	op.RecordCheckProcessor.Callback(checkStatus, err)
-	if err != nil || !checkStatus {
-		op.DingtalkProcessor.Callback(checkStatus, err)
-		op.DockerRestartProcessor.Callback(checkStatus, err)
-	}
+	op.DingtalkProcessor.Callback(checkStatus, err)
+	op.DockerRestartProcessor.Callback(checkStatus, err)
 	return true
 }
 
@@ -330,21 +342,21 @@ func (op *RecordProcessor) PreCallback() bool {
 	return true
 }
 
-func (op *RecordProcessor) Callback(checkStatus bool, err error) bool {
+func (op *RecordProcessor) Callback(checkStatus int, err error) bool {
 	dbHealthStatus, _ := healthstatusdao.LoadByAppNameAndInstance(op.AppName, op.Instance)
 	now := time.Now()
 	if dbHealthStatus == nil {
 		dbHealthStatus = &healthstatusdao.HealthStatus{
 			AppName:      op.AppName,
 			Instance:     op.Instance,
-			HealthStatus: checkStatus,
+			HealthStatus: checkStatus == common.CheckSuccessStatus,
 			GmtCreate:    &now,
 			GmtModified:  &now,
 		}
 		_, err = healthstatusdao.AddHealthStatus(dbHealthStatus)
 	} else {
 		dbHealthStatus.GmtModified = &now
-		dbHealthStatus.HealthStatus = checkStatus
+		dbHealthStatus.HealthStatus = checkStatus == common.CheckSuccessStatus
 		_, err = healthstatusdao.UpdateHealthStatus(dbHealthStatus, "gmt_modified", "health_status", "id")
 	}
 	if err != nil {
@@ -400,16 +412,36 @@ func (op *AppCheckOperator) Check() bool {
 		}
 
 		log.Info(fmt.Sprintf("begin health check for appName:%s---instance:%s:%d", instanceOp.AppName, instanceOp.Ip, instanceOp.Port))
-		check, err := instanceOp.Check()
+		status, err := instanceOp.Check()
 		if len(processors) > 0 {
 			for _, i := range processors {
-				pr := i.Callback(check, err)
+				pr := i.Callback(status, err)
 				if !pr {
 					return false
 				}
 			}
 		}
-		result = result && check
+		result = result && status == common.CheckSuccessStatus
 	}
 	return result
+}
+
+type InstanceDTO struct {
+	Ip     string `json:"ip"`
+	Port   int    `json:"port"`
+	Status bool   `json:"status"`
+}
+
+func (dto *InstanceDTO) GetInstance() string {
+	return fmt.Sprintf("%s:%d", dto.Ip, dto.Port)
+}
+
+type AppCheckDTO struct {
+	AppId       uint          `json:"appId"`
+	AppName     string        `json:"appName"`
+	ServiceName string        `json:"serviceName,omitempty"`
+	HealthPath  string        `json:"healthPath"`
+	HealthType  int           `json:"healthType"`
+	Port        string        `json:"port"`
+	Instances   []InstanceDTO `json:"instances"`
 }
