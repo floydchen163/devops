@@ -223,7 +223,10 @@ class UserAppList extends React.Component {
                                               }
                                           });
                                           status = '运行(' + runNum + '/' + hosts.length + ')';
-                                          style = 'bi-circle-fill';
+                                          if (runNum > 0) {
+                                              style = 'bi-circle-fill';
+                                          }
+
                                       }
 
                                       return (

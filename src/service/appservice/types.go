@@ -169,6 +169,7 @@ func (op *InstanceCheckOperator) Check() (int, error) {
 	healthChecker := healthservice.CreateHealthChecker(uint(op.HealthCheckType), url)
 	success, err := healthChecker.Check()
 	if err != nil {
+		// 再次检查，防止网络抖动
 		success, err = healthChecker.Check()
 	}
 	result := common.CheckSuccessStatus

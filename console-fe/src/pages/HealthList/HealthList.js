@@ -230,7 +230,7 @@ class HealthList extends React.Component {
                               <Column
                                 title={columnInstanceLabel}
                                 cell={(value, index, record) => {
-                                    let instances = record.instances;
+                                    let instances = record.instances ? record.instances : [];
                                     let instanceEles = [];
                                     instances.forEach(e => {
                                         let show = e.ip + ':' + e.port;
