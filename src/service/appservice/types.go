@@ -182,7 +182,14 @@ func (op *InstanceCheckOperator) Check() (int, error) {
 		dockerOperator := dockerproxy.CreateOperator(op.NodeUrl)
 		container, newErr := dockerOperator.Inspect(op.ContainerId)
 		if newErr != nil {
-			return result, newErr
+			tt := newErr.Error()
+			// 没有该容器，跳过错误，等待同步后再提示
+			if strings.Index(strings.ToLower(tt), "no such container") != -1 {
+				result = common.CheckSuccessStatus
+				return result, nil
+			} else {
+				return result, newErr
+			}
 		}
 
 		// 需要重启
