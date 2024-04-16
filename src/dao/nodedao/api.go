@@ -86,7 +86,7 @@ func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Pagi
 	db := commondao.GetPool().Table(NodeTable)
 	whereClause := gorm.Expr("1=1")
 	if name != "" {
-		whereClause = gorm.Expr("? and node_name like ?", whereClause, "%"+name+"%")
+		whereClause = gorm.Expr("? and (node_name like ? or ip like ?)", whereClause, "%"+name+"%", "%"+name+"%")
 	}
 
 	if serviceLineId != 0 {
