@@ -239,3 +239,38 @@ create table if not exists `deploy_log`
 ) ENGINE = InnoDB DEFAULT CHARSET=utf8mb4;
 
 alter table deploy_log add column creator_id bigint(20) null comment '创建者';
+
+create table if not exists `line_node` (
+    `id` bigint(20) not null auto_increment,
+    `line_id` bigint(20) not null comment '业务线id',
+    `node_id` bigint(20) not null comment '节点id',
+    `gmt_create` datetime null COMMENT '创建时间',
+    `gmt_modified` datetime null COMMENT '修改时间',
+    primary key (`id`),
+    unique key `uniq_line_node` (`node_id`, `line_id`)
+) ENGINE = InnoDB default charset utf8mb4;
+
+insert into line_node select '0', service_line_id, id, gmt_create, gmt_modified from node;
+alter table node drop column service_line_id;
+
+create table if not exists `config` (
+    `id` bigint(20) not null auto_increment,
+    `config_name` varchar(128) not null comment '配置名称',
+    `config_desc` varchar(256) not null comment '配置描述',
+    `content` mediumtext not null comment '配置内容',
+    `gmt_create` datetime null COMMENT '创建时间',
+    `gmt_modified` datetime null COMMENT '修改时间',
+    primary key (`id`),
+    unique key `uniq_config_name` (`config_name`)
+) ENGINE = InnoDB default charset utf8mb4;
+
+create table if not exists `app_copy_file` (
+    `id` bigint(20) not null auto_increment,
+    `app_id` bigint(20) not null comment '应用id',
+    `config_id` bigint(20) not null comment '配置id',
+    `mapper_file_path` varchar(512) not null comment '文件路径',
+    `gmt_create` datetime null COMMENT '创建时间',
+    `gmt_modified` datetime null COMMENT '修改时间',
+    primary key (`id`),
+    unique key `uniq_app_id_config_id` (`app_id`, `config_id`, `mapper_file_path`)
+) ENGINE = InnoDB default charset utf8mb4;

@@ -38,6 +38,7 @@ const (
 	RuleAddPath                = "/ops/rule/addRule"
 	RuleDeletePath             = "/ops/rule/delete"
 	AppListPath                = "/ops/app/userList"
+	AppListByNodePath          = "/ops/app/nodeList"
 	UserChangePasswordPath     = "/ops/user/changePassword"
 	HarborAppInfoPath          = "/ops/harbor/appInfo"
 	HarborImagePaths           = "/ops/app/imagePaths"
@@ -64,6 +65,11 @@ const (
 	HealthListPath             = "/ops/health/list"
 	EnableAlarmPath            = "/ops/health/enableAlarm"
 	ConfigAlarmPath            = "/ops/health/configAlarm"
+	ConfigAddPath              = "/ops/config/add"
+	ConfigUpdatePath           = "/ops/config/update"
+	ConfigDeletePath           = "/ops/config/delete"
+	ConfigSearchPath           = "/ops/config/search"
+	ConfigGetPath              = "/ops/config/get"
 )
 
 const (

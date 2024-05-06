@@ -17,6 +17,7 @@ class CodeMirrorDialog extends React.Component {
 
     static propTypes = {
         locale: PropTypes.object,
+        confirm: PropTypes.func,
     };
 
     constructor(props) {
@@ -126,13 +127,43 @@ class CodeMirrorDialog extends React.Component {
         });
     }
 
+    onConfirm = () => {
+        const { confirm } = this.props;
+        const { info, app } = this.state;
+        info.id = app.id;
+        request({
+            method: 'POST',
+            url: app.editUrl,
+            dataType: 'json',
+            data: info,
+            success: (res) => {
+                if (res.success) {
+                    this.hide();
+                    if (confirm !== undefined) {
+                        confirm();
+                    }
+                } else {
+                    this.showError(res);
+                }
+            },
+            error: res => {
+                this.showError(res);
+            },
+        });
+    }
+
     render() {
         const formItemLayout = this.getFormItemLayout();
-        const { locale = {} } = this.props;
-        const { dialogVisible, errors } = this.state;
+        const { locale = {}, confirm } = this.props;
+        const { dialogVisible, errors, app } = this.state;
         const {
             codeMirrorLabel,
         } = locale;
+
+        let showInfo = codeMirrorLabel;
+        if (app.showInfo !== undefined) {
+            showInfo = showInfo + '-' + app.showInfo;
+        }
 
         const helpTip = (
             <span>
@@ -141,13 +172,19 @@ class CodeMirrorDialog extends React.Component {
               size="large"
               style={{ color: '#1DC11D', marginRight: 10, verticalAlign: 'middle' }}
             />
-                {codeMirrorLabel}
+                {showInfo}
             </span>
         );
 
+        let buttons = [];
+        if (app.editable !== undefined) {
+            buttons.push(<Button key={'confirm'} className={'next-btn next-medium next-btn-primary next-dialog-btn'} onClick={() => this.onConfirm()}>编辑</Button>);
+        }
+        buttons.push(<Button key={'cancel'} className={'next-btn next-medium next-btn-normal  next-dialog-btn'} onClick={() => this.hide()}>取消</Button>);
+
         const footer = (
             <div className={'next-dialog-right'}>
-                <Button className={'next-btn next-medium next-btn-normal  next-dialog-btn'} onClick={() => this.hide()}>取消</Button>
+                {buttons}
             </div>
         );
 

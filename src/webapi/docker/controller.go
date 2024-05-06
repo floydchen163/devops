@@ -3,6 +3,7 @@ package docker
 import (
 	"devops/src/common"
 	"devops/src/dao/containerdao"
+	"devops/src/dao/linenode"
 	"devops/src/dao/nodedao"
 	"devops/src/dao/nodelogdao"
 	"devops/src/dao/userlinedao"
@@ -11,6 +12,7 @@ import (
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
 	"devops/src/service/dockerservice/dockerproxy"
+	"devops/src/service/linenodeservice"
 	"devops/src/service/nodelogservice"
 	"devops/src/service/opssync"
 	"devops/src/webapi/form"
@@ -28,9 +30,9 @@ import (
 )
 
 type NodeForm struct {
-	Id            uint   `json:"id,omitempty"`
-	Url           string `json:"url"`
-	ServiceLineId uint   `json:"serviceLineId"`
+	Id             uint   `json:"id,omitempty"`
+	Url            string `json:"url"`
+	ServiceLineIds []uint `json:"serviceLineIds"`
 }
 
 var (
@@ -98,18 +100,31 @@ func AddNode(c *gin.Context) {
 		return
 	}
 
-	serviceLineId := nodeForm.ServiceLineId
-	if serviceLineId == 0 {
+	serviceLineIds := nodeForm.ServiceLineIds
+	if len(serviceLineIds) <= 0 {
 		c.JSON(http.StatusOK, common.DefaultFail("请选择业务线"))
 		return
 	}
 
-	id, err := dockerservice.Add(url, serviceLineId)
+	id, err := dockerservice.Add(url)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
+	var lineNodes []linenode.LineNode
+	for _, serviceLineId := range serviceLineIds {
+		now := time.Now()
+		lineNode := linenode.LineNode{
+			LineId:      serviceLineId,
+			NodeId:      id,
+			GmtCreate:   &now,
+			GmtModified: &now,
+		}
+		lineNodes = append(lineNodes, lineNode)
+	}
+
+	linenodeservice.BatchCreate(lineNodes)
 	c.JSON(http.StatusOK, common.SuccessData(id))
 }
 
@@ -138,19 +153,57 @@ func ModifyNode(c *gin.Context) {
 		return
 	}
 
-	serviceLineId := nodeForm.ServiceLineId
-	if serviceLineId == 0 {
+	serviceLineIds := nodeForm.ServiceLineIds
+	if len(serviceLineIds) <= 0 {
 		c.JSON(http.StatusOK, common.DefaultFail("请选择业务线"))
 		return
 	}
 
-	s, err := dockerservice.Modify(nodeForm.Id, serviceLineId)
+	nodeLineList, err := linenodeservice.FetchNodeLine([]uint{id})
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
-	c.JSON(http.StatusOK, common.SuccessData(s))
+	if len(nodeLineList) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("当前节点未关联业务线，请先关联业务线"))
+		return
+	}
+
+	var lineNodeIdMap = make(map[uint]uint)
+	for _, nodeLine := range nodeLineList {
+		lineNodeIdMap[nodeLine.LineId] = nodeLine.Id
+	}
+
+	var LineNodes []linenode.LineNode
+	for _, serviceLineId := range serviceLineIds {
+		if _, ok := lineNodeIdMap[serviceLineId]; ok {
+			delete(lineNodeIdMap, serviceLineId)
+		} else {
+			now := time.Now()
+			lineNode := linenode.LineNode{
+				LineId:      serviceLineId,
+				NodeId:      id,
+				GmtCreate:   &now,
+				GmtModified: &now,
+			}
+			LineNodes = append(LineNodes, lineNode)
+		}
+	}
+
+	if len(lineNodeIdMap) > 0 {
+		var ids []uint
+		for _, id := range lineNodeIdMap {
+			ids = append(ids, id)
+		}
+		linenodeservice.DeleteByIds(ids)
+	}
+
+	if len(LineNodes) > 0 {
+		linenodeservice.BatchCreate(LineNodes)
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
 }
 
 func DeleteNode(c *gin.Context) {
@@ -183,6 +236,7 @@ func DeleteNode(c *gin.Context) {
 	if success {
 		opssync.RemoveSync(uint(id))
 	}
+	linenodeservice.Delete(id)
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 

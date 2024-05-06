@@ -83,14 +83,32 @@ func UpdateNode(node Node, selects ...string) (bool, error) {
 }
 
 func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Paginate, error) {
-	db := commondao.GetPool().Table(NodeTable)
+	db := commondao.GetPool().Table(NodeTable).Select(
+		"node.id as Id, " +
+			"node.node_name as NodeName, " +
+			"node.ip as Ip, " +
+			"node.url as Url, " +
+			"node.status as Status, " +
+			"node.container_running as ContainerRunning, " +
+			"node.container_paused as ContainerPaused, " +
+			"node.container_stop as ContainerStop, " +
+			"node.images as Images, " +
+			"node.kernel_version as KernelVersion, " +
+			"node.cpus as Cpus, " +
+			"node.memory_total as MemoryTotal, " +
+			"node.server_version as ServerVersion, " +
+			"node.gmt_create as GmtCreate, " +
+			"node.gmt_modified as GmtModified")
+	if serviceLineId != 0 {
+		db = db.Joins("left join line_node on node.id=line_node.node_id")
+	}
 	whereClause := gorm.Expr("1=1")
 	if name != "" {
-		whereClause = gorm.Expr("? and (node_name like ? or ip like ?)", whereClause, "%"+name+"%", "%"+name+"%")
+		whereClause = gorm.Expr("? and (node.node_name like ? or node.ip like ?)", whereClause, "%"+name+"%", "%"+name+"%")
 	}
 
 	if serviceLineId != 0 {
-		whereClause = gorm.Expr("? and service_line_id = ?", whereClause, serviceLineId)
+		whereClause = gorm.Expr("? and line_node.line_id = ?", whereClause, serviceLineId)
 	}
 
 	db.Clauses(whereClause)
@@ -107,7 +125,7 @@ func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Pagi
 	}
 
 	var nodeList []Node
-	db.Order("id desc")
+	db.Order("node.id desc")
 	err = db.Scopes(commondao.PaginateHandler(&paginate)).Find(&nodeList).Error
 	if err != nil {
 		return nil, err

@@ -29,23 +29,27 @@ type ContainerVO struct {
 }
 
 type NodeVO struct {
-	Id               uint   `json:"id"`
-	NodeName         string `json:"nodeName"`
-	Ip               string `json:"ip"`
-	Url              string `json:"url"`
-	Status           int    `json:"status"`
-	StatusStr        string `json:"statusStr"`
-	ContainerRunning int    `json:"containerRunning"`
-	ContainerPaused  int    `json:"containerPaused"`
-	ContainerStop    int    `json:"containerStop"`
-	Images           int    `json:"images"`
-	KernelVersion    string `json:"kernelVersion"`
-	Cpus             int    `json:"cpus"`
-	MemoryTotal      int64  `json:"memoryTotal"`
-	ServerVersion    string `json:"serverVersion"`
-	GmtModifiedStr   string `json:"gmtModifiedStr"`
-	ServiceLineId    uint   `json:"serviceLineId"`
-	ServiceLine      string `json:"serviceLine"`
+	Id               uint            `json:"id"`
+	NodeName         string          `json:"nodeName"`
+	Ip               string          `json:"ip"`
+	Url              string          `json:"url"`
+	Status           int             `json:"status"`
+	StatusStr        string          `json:"statusStr"`
+	ContainerRunning int             `json:"containerRunning"`
+	ContainerPaused  int             `json:"containerPaused"`
+	ContainerStop    int             `json:"containerStop"`
+	Images           int             `json:"images"`
+	KernelVersion    string          `json:"kernelVersion"`
+	Cpus             int             `json:"cpus"`
+	MemoryTotal      int64           `json:"memoryTotal"`
+	ServerVersion    string          `json:"serverVersion"`
+	GmtModifiedStr   string          `json:"gmtModifiedStr"`
+	ServiceLines     []ServiceLineVO `json:"serviceLines"`
+}
+
+type ServiceLineVO struct {
+	ServiceLineId   uint   `json:"serviceLineId"`
+	ServiceLineName string `json:"serviceLineName"`
 }
 
 type ConnManager struct {

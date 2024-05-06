@@ -43,6 +43,7 @@ const I18N_CONF = {
     ruleList: 'Deploy Forbidden Manager',
     userAppList: 'App List',
     healthList: 'Health Check List',
+    configList: 'Config Manager'
   },
   NodeList: {
     nodeManager: 'Node Manager',
@@ -453,6 +454,31 @@ const I18N_CONF = {
     receiversPlaceholder: 'Please Input Receivers, split by ,',
     receivers: 'DingTalk Receiver',
     restartLabel: 'Auto Restart',
+  },
+  ConfigList: {
+    configListLabel: 'Config Manager',
+    configNameLabel: 'Config Name',
+    configNamePlaceholder: 'Please Input Config Name',
+    query: 'Search',
+    create: 'Create',
+    pubNoData: 'No Data',
+    columnConfigName: 'Config Name',
+    columnConfigDesc: 'Config Desc',
+    columnModifiedTime: 'Modified Time',
+    operation: 'Operation',
+    editLabel: 'Edit',
+    deleteLabel: 'Delete',
+    deleteRecordPrompt: 'Config Delete',
+    contentPrompt: 'Do You Need Delete This Config!',
+  },
+  ConfigDialog: {
+    configLabel: 'Add Config',
+    configNameLabel: 'Config Name',
+    configNamePlaceholder: 'Please Input Config Name',
+    configDescLabel: 'Config Description',
+    configDescPlaceholder: 'Please Input Config Description',
+    configContentLabel: 'Config Content',
+    configContentPlaceholder: 'Please Input Config Content',
   },
 };
 

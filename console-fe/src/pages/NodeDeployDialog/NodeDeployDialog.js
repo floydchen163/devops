@@ -29,9 +29,10 @@ class NodeDeployDialog extends React.Component {
         };
     }
 
-    componentDidMount() {
+    fetchApps = () => {
+        const { deployInfo = {} } = this.state;
         request({
-            url: 'ops/app/userList',
+            url: 'ops/app/nodeList?nodeId=' + deployInfo.nodeId,
             method: 'GET',
             success: (res) => {
                 if (!res.success) {
@@ -53,6 +54,7 @@ class NodeDeployDialog extends React.Component {
     show(_deployInfo = {}) {
         let deployInfo = _deployInfo;
         this.setState({ deployInfo, dialogVisible: true, errors: {}, imageVersions: [], hasSeq: false });
+        setTimeout(this.fetchApps, 100);
     }
 
     getFormItemLayout = () => ({

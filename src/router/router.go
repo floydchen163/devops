@@ -3,6 +3,7 @@ package router
 import (
 	"devops/src/common"
 	"devops/src/webapi/app"
+	"devops/src/webapi/config"
 	"devops/src/webapi/deploy"
 	"devops/src/webapi/docker"
 	"devops/src/webapi/harbor"
@@ -80,9 +81,16 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.POST(common.ContainerCreatePath, docker.CreateContainer)
 	baseAuthorized.GET(common.ContainerInspectPath, docker.InspectContainer)
 
+	adminAuthorized.POST(common.ConfigAddPath, config.AddConfig)
+	adminAuthorized.GET(common.ConfigDeletePath, config.DeleteConfig)
+	adminAuthorized.GET(common.ConfigGetPath, config.GetConfig)
+	adminAuthorized.POST(common.ConfigSearchPath, config.SearchConfig)
+	adminAuthorized.POST(common.ConfigUpdatePath, config.UpdateConfig)
+
 	baseAuthorized.GET(common.UserRolePath, user.ListRoles)
 	baseAuthorized.POST(common.UserListPath, user.ListUser)
 	baseAuthorized.GET(common.AppListPath, user.ListApp)
+	baseAuthorized.GET(common.AppListByNodePath, user.ListAppByNode)
 	baseAuthorized.POST(common.UserChangePasswordPath, user.ChangePassword)
 	baseAuthorized.GET(common.HarborAppInfoPath, harbor.GetAppInfo)
 	baseAuthorized.GET(common.HarborImagePaths, harbor.GetImagePaths)

@@ -140,7 +140,7 @@ class NodeDialog extends React.Component {
                       required
                       label={`${serviceLineLabel}:`}
                     >
-                        <Select style={{ width: 300 }} value={nodeInfo.serviceLineId} onChange={serviceLineId => this.fieldValueChange({ serviceLineId })} >
+                        <Select style={{ width: 300 }} value={nodeInfo.serviceLineIds} onChange={serviceLineIds => this.fieldValueChange({ serviceLineIds })} mode={'multiple'}>
                             {selectList}
                         </Select>
                     </Form.Item>

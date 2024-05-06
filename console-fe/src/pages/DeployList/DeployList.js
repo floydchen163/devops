@@ -204,7 +204,6 @@ class DeployList extends React.Component {
 
     render() {
         const { locale = {} } = this.props;
-        const { currentPage } = this.state;
         const {
             appNameLabel,
             appNamePlaceholder,
@@ -229,7 +228,7 @@ class DeployList extends React.Component {
             viewLogLabel,
         } = locale;
 
-        const { appNameInput, statusInput } = this.state;
+        const { currentPage, appNameInput, statusInput } = this.state;
         const { init, getValue } = this.field;
         this.init = init;
         this.getValue = getValue;

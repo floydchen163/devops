@@ -1,6 +1,8 @@
 package dockerproxy
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
 	"devops/src/common"
 	"fmt"
@@ -224,4 +226,34 @@ func (d *DockerOperator) Exec(idOrName string) (string, *types.HijackedResponse,
 	}
 	resp, err := client.ContainerExecAttach(ctx, execId, startCheck)
 	return execId, &resp, client, err
+}
+
+func (d *DockerOperator) CopyToContainer(container string, path, filename, content string) (bool, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return false, err
+	}
+
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	defer tw.Close()
+	err = tw.WriteHeader(&tar.Header{
+		Name: filename,            // filename
+		Mode: 0777,                // permissions
+		Size: int64(len(content)), // filesize
+	})
+	if err != nil {
+		return false, err
+	}
+	tw.Write([]byte(content))
+	defer client.Close()
+	ctx := context.Background()
+	err = client.CopyToContainer(ctx, container, path, &buf, types.CopyToContainerOptions{
+		AllowOverwriteDirWithFile: true,
+	})
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
 }

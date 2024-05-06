@@ -40,6 +40,10 @@ export default function(model) {
       key: 'healthList',
       url: '/healthList',
     },
+    {
+      key: 'configList',
+      url: '/configList',
+    },
   ];
 
   let menus = [

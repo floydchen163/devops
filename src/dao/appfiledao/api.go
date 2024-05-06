@@ -1,0 +1,65 @@
+package appfiledao
+
+import (
+	"devops/src/dao/commondao"
+)
+
+const AppFileTab = "app_copy_file"
+
+func Add(appFile *AppFile) (uint64, error) {
+	db := commondao.GetPool().Table(AppFileTab)
+	err := db.Create(appFile).Error
+	if err != nil {
+		return 0, err
+	}
+	return appFile.Id, nil
+}
+
+func Delete(ids []uint64) (bool, error) {
+	db := commondao.GetPool()
+	err := db.Exec("delete from "+AppFileTab+" where id in ?", ids).Error
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func BatchAdd(appFiles []AppFile) (int64, error) {
+	db := commondao.GetPool().Table(AppFileTab)
+	records := db.CreateInBatches(appFiles, len(appFiles))
+	err := records.Error
+	if err != nil {
+		return 0, err
+	}
+	return records.RowsAffected, nil
+}
+
+func GetAppFilesByAppId(appId uint64) ([]AppFile, error) {
+	db := commondao.GetPool().Table(AppFileTab)
+	var appFiles []AppFile
+	records := db.Where("app_id = ?", appId).Find(&appFiles)
+	err := records.Error
+	if err != nil {
+		return nil, err
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return appFiles, nil
+}
+
+func GetAppFilesByConfigId(configId uint64) ([]AppFile, error) {
+	db := commondao.GetPool().Table(AppFileTab)
+	var appFiles []AppFile
+	records := db.Where("config_id = ?", configId).Find(&appFiles)
+	err := records.Error
+	if err != nil {
+		return nil, err
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return appFiles, nil
+}

@@ -12,6 +12,7 @@ import (
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
+	"devops/src/service/linenodeservice"
 	"devops/src/service/userservice"
 	"encoding/json"
 	"fmt"
@@ -549,6 +550,41 @@ func ListApp(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
+	}
+
+	appNames, _ := appservice.GetAppNamesServiceLineIds(serviceLineIds)
+	if len(appNames) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("app不存在"))
+		return
+	}
+
+	apps, _ := appservice.GetAppsByNames(appNames)
+	c.JSON(http.StatusOK, common.SuccessData(apps))
+}
+
+func ListAppByNode(c *gin.Context) {
+	nodeIdStr, exist := c.GetQuery("nodeId")
+	if !exist {
+		c.JSON(http.StatusOK, common.DefaultFail("nodeId不能为空"))
+		return
+	}
+
+	nodeId, _ := strconv.ParseUint(nodeIdStr, 0, 64)
+
+	lineNodes, err := linenodeservice.FetchNodeLine([]uint{uint(nodeId)})
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if len(lineNodes) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("line node不存在"))
+		return
+	}
+
+	var serviceLineIds []uint
+	for _, lineNode := range lineNodes {
+		serviceLineIds = append(serviceLineIds, lineNode.LineId)
 	}
 
 	appNames, _ := appservice.GetAppNamesServiceLineIds(serviceLineIds)

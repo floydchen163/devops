@@ -49,6 +49,7 @@ import NodeContainers from './pages/NodeContainers';
 import UserAppList from './pages/UserAppList';
 import AppContainer from './pages/AppContainer';
 import HealthList from './pages/HealthList';
+import ConfigList from './pages/ConfigList';
 
 module.hot && module.hot.accept();
 
@@ -81,6 +82,7 @@ const MENU = [
   { path: '/healthList', component: (props) => <HealthList {...props} /> },
   { path: '/node/:id/:nodeName', component: (props) => <NodeContainers {...props} /> },
   { path: '/appContainer/:appName', component: (props) => <AppContainer {...props} /> },
+  { path: '/configList', component: (props) => <ConfigList {...props} /> },
 ];
 
 @connect(state => ({ ...state.locale }), { changeLanguage })

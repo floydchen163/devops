@@ -172,7 +172,12 @@ class NodeList extends React.Component {
         try {
             let nodeInfo = {};
             nodeInfo.id = record.id;
-            nodeInfo.serviceLineId = record.serviceLineId;
+            let serviceLineIds = [];
+            let lines = record.serviceLines;
+            for (let i = 0; i < lines.length; i++) {
+                serviceLineIds.push(lines[i].serviceLineId);
+            }
+            nodeInfo.serviceLineIds = serviceLineIds;
             nodeInfo.url = record.url;
             this.nodeDialog.current.getInstance().show(nodeInfo);
         } catch (error) {}
@@ -318,12 +323,18 @@ class NodeList extends React.Component {
                               <Column
                                 title={columnServiceLineLabel}
                                 cell={(value, index, record) => {
-                                      let serviceLine = record.serviceLine;
-                                      if (serviceLine.length > 30) {
-                                          serviceLine = serviceLine.substring(0, 30) + '...';
+                                      let serviceLines = record.serviceLines;
+                                      let serviceLineEls = [];
+                                      for (let i = 0; i < serviceLines.length; i++) {
+                                          let serviceLine = serviceLines[i].serviceLineName;
+                                          if (serviceLine.length > 30) {
+                                              serviceLine = serviceLine.substring(0, 30) + '...';
+                                          }
+                                          serviceLineEls.push(<div key={i}>{serviceLine}</div>);
                                       }
+
                                       return (
-                                          <div>{serviceLine}</div>
+                                          <div>{serviceLineEls}</div>
                                       );
                                   }
                                   }

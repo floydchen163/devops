@@ -9,6 +9,7 @@ import (
 	"devops/src/dao/containerdao"
 	"devops/src/dao/deploylogdao"
 	"devops/src/dao/linedao"
+	"devops/src/dao/linenode"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
 	"devops/src/service/appservice"
@@ -62,7 +63,7 @@ func DeleteNode(id uint64) (bool, error) {
 	return nodedao.DeleteNode(id)
 }
 
-func Add(url string, serviceLineId uint) (uint, error) {
+func Add(url string) (uint, error) {
 	dbNode, err := nodedao.FetchNodeByUrl(url)
 	if *dbNode != (nodedao.Node{}) {
 		return 0, common.OpsError("当前Node已经存在！")
@@ -114,7 +115,6 @@ func Add(url string, serviceLineId uint) (uint, error) {
 		Cpus:             info.NCPU,
 		MemoryTotal:      info.MemTotal,
 		Status:           0,
-		ServiceLineId:    serviceLineId,
 		GmtCreate:        &now,
 		GmtModified:      &now,
 	}
@@ -126,7 +126,7 @@ func Add(url string, serviceLineId uint) (uint, error) {
 	return num, nil
 }
 
-func Modify(id uint, serviceLineId uint) (bool, error) {
+func Modify(id uint) (bool, error) {
 	dbNode, err := nodedao.FetchNode(id)
 	if *dbNode == (nodedao.Node{}) {
 		return false, common.OpsError("当前Node不存在！")
@@ -134,12 +134,11 @@ func Modify(id uint, serviceLineId uint) (bool, error) {
 
 	now := time.Now()
 	node := nodedao.Node{
-		Id:            id,
-		ServiceLineId: serviceLineId,
-		GmtModified:   &now,
+		Id:          id,
+		GmtModified: &now,
 	}
 
-	success, err := nodedao.UpdateNode(node, "gmt_modified", "service_line_id")
+	success, err := nodedao.UpdateNode(node, "gmt_modified")
 	if err != nil {
 		return false, err
 	}
@@ -830,6 +829,12 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 
 	deploylogdao.AddDeployLog(&log)
 
+	_, err = operator.CopyToContainer(w.ID, "/etc", "aaa.txt", "okadfafdadfasfd")
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]写入文件失败%v", appName, err))
+		return false
+	}
+
 	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]启动...", appName))
 	_, err = operator.Start(w.ID)
 	if err != nil {
@@ -984,14 +989,28 @@ func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Pagi
 		return paginate, nil
 	}
 
-	var serviceLineIds []uint
+	var nodeIds []uint
 	for _, item := range nodeList {
-		serviceLineIds = append(serviceLineIds, item.ServiceLineId)
+		nodeIds = append(nodeIds, item.Id)
 	}
 
-	lineMap, err := linedao.LoadByIds(serviceLineIds)
-	if err != nil {
-		lineMap = map[uint]linedao.ServiceLine{}
+	lineNodeMap, _ := linenode.FetchNodeLineMap(nodeIds)
+	lineMap := map[uint]linedao.ServiceLine{}
+	if len(lineNodeMap) > 0 {
+		var lineIds []uint
+		for _, v := range lineNodeMap {
+			var els []uint = v
+			for _, v := range els {
+				lineIds = append(lineIds, v)
+			}
+		}
+
+		if len(lineIds) > 0 {
+			lineMap, err = linedao.LoadByIds(lineIds)
+			if err != nil {
+				lineMap = map[uint]linedao.ServiceLine{}
+			}
+		}
 	}
 
 	for _, item := range nodeList {
@@ -1000,12 +1019,6 @@ func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Pagi
 			statusStr = "Online"
 		} else {
 			statusStr = "Offline"
-		}
-
-		serviceLine := ""
-		l, exists := lineMap[item.ServiceLineId]
-		if exists {
-			serviceLine = l.ServiceLineName
 		}
 
 		nodeVo := NodeVO{
@@ -1023,9 +1036,24 @@ func Search(name string, serviceLineId uint, pageNo, pageSize int) (*common.Pagi
 			MemoryTotal:      item.MemoryTotal,
 			ServerVersion:    item.ServerVersion,
 			GmtModifiedStr:   item.GmtModified.Format(common.DefaultTimeFormat),
-			ServiceLineId:    item.ServiceLineId,
-			ServiceLine:      serviceLine,
 			StatusStr:        statusStr,
+		}
+
+		serviceLines, exists := lineNodeMap[item.Id]
+		if exists {
+			var serviceLineList []ServiceLineVO
+			for _, serviceLineId := range serviceLines {
+				serviceLine, exists := lineMap[serviceLineId]
+				if exists {
+					serviceLineVO := ServiceLineVO{
+						ServiceLineName: serviceLine.ServiceLineName,
+						ServiceLineId:   serviceLine.Id,
+					}
+					serviceLineList = append(serviceLineList, serviceLineVO)
+				}
+			}
+
+			nodeVo.ServiceLines = serviceLineList
 		}
 
 		nodeVOList = append(nodeVOList, nodeVo)
