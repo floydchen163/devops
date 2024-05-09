@@ -272,5 +272,5 @@ create table if not exists `app_copy_file` (
     `gmt_create` datetime null COMMENT '创建时间',
     `gmt_modified` datetime null COMMENT '修改时间',
     primary key (`id`),
-    unique key `uniq_app_id_config_id` (`app_id`, `config_id`, `mapper_file_path`)
+    unique key `uniq_app_id_config_id` (`app_id`, `mapper_file_path`)
 ) ENGINE = InnoDB default charset utf8mb4;

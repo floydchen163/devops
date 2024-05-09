@@ -8,7 +8,11 @@ import {
     Input,
     Field,
     Loading,
-    Table, Grid, Pagination, Dialog,
+    Table,
+    Grid,
+    Pagination,
+    Dialog,
+    Message,
 } from '@alifd/next';
 import ConfigDialog from '../ConfigDialog';
 import CodeMirrorDialog from '../CodeMirrorDialog';
@@ -109,9 +113,14 @@ class ConfigList extends React.Component {
                     url: 'ops/config/delete?id=' + record.id,
                     method: 'GET',
                     success: (res) => {
-                        if (res.success) {
-                            this.queryConfigList();
+                        if (!res.success) {
+                            Dialog.error({
+                                title: '错误提示',
+                                content: res.msg,
+                            });
+                            return;
                         }
+                        this.queryConfigList();
                     },
                     error: () =>
                         this.setState({
