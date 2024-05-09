@@ -12,6 +12,7 @@ import (
 	"devops/src/dao/linenode"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
+	"devops/src/service/appfileservice"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/service/healthservice"
@@ -829,10 +830,19 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 
 	deploylogdao.AddDeployLog(&log)
 
-	_, err = operator.CopyToContainer(w.ID, "/etc", "aaa.txt", "okadfafdadfasfd")
-	if err != nil {
-		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]写入文件失败%v", appName, err))
-		return false
+	fileMap, err := appfileservice.GetAppFileMapByAppId(uint64(appId))
+	if err == nil && len(fileMap) > 0 {
+		for k, v := range fileMap {
+			content := v
+			filePath := k
+			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]开始写文件[%s]", appName, filePath))
+			_, err = operator.CopyToContainer(w.ID, filePath, content)
+			if err != nil {
+				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]写入文件失败%v", appName, err))
+				return false
+			}
+			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]完成写文件[%s]", appName, filePath))
+		}
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("进行容器[%s]启动...", appName))

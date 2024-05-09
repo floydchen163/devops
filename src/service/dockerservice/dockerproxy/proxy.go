@@ -228,7 +228,7 @@ func (d *DockerOperator) Exec(idOrName string) (string, *types.HijackedResponse,
 	return execId, &resp, client, err
 }
 
-func (d *DockerOperator) CopyToContainer(container string, path, filename, content string) (bool, error) {
+func (d *DockerOperator) CopyToContainer(container string, filename, content string) (bool, error) {
 	client, err := d.getClient()
 	if err != nil {
 		return false, err
@@ -248,7 +248,7 @@ func (d *DockerOperator) CopyToContainer(container string, path, filename, conte
 	tw.Write([]byte(content))
 	defer client.Close()
 	ctx := context.Background()
-	err = client.CopyToContainer(ctx, container, path, &buf, types.CopyToContainerOptions{
+	err = client.CopyToContainer(ctx, container, "/", &buf, types.CopyToContainerOptions{
 		AllowOverwriteDirWithFile: true,
 	})
 	if err != nil {

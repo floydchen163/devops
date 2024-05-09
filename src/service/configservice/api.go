@@ -2,8 +2,8 @@ package configservice
 
 import (
 	"devops/src/common"
+	"devops/src/dao/appfiledao"
 	"devops/src/dao/configdao"
-	"devops/src/service/appfileservice"
 )
 
 func GetConfig(name string) (*configdao.Config, error) {
@@ -12,6 +12,10 @@ func GetConfig(name string) (*configdao.Config, error) {
 
 func GetConfigById(id uint64) (*configdao.Config, error) {
 	return configdao.LoadById(id)
+}
+
+func GetConfigByIds(ids []uint64) ([]configdao.Config, error) {
+	return configdao.LoadByIds(ids)
 }
 
 func GetConfigs(name string, pageNo, pageSize int) (*common.Paginate, error) {
@@ -27,7 +31,7 @@ func UpdateConfig(config *configdao.Config, selects ...string) (bool, error) {
 }
 
 func DeleteConfig(id uint64) (bool, error) {
-	appFiles, err := appfileservice.GetAppFilesByConfigId(id)
+	appFiles, err := appfiledao.GetAppFilesByConfigId(id)
 	if err != nil {
 		return false, err
 	}

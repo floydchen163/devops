@@ -31,6 +31,21 @@ func LoadById(id uint64) (*Config, error) {
 	return &config, nil
 }
 
+func LoadByIds(ids []uint64) ([]Config, error) {
+	db := commondao.GetPool().Table(ConfigTab)
+	var configs []Config
+	record := db.Where("id in ?", ids).Find(&configs)
+	err := record.Error
+	if err != nil {
+		return nil, err
+	}
+
+	if record.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return configs, nil
+}
+
 func LoadByName(name string) (*Config, error) {
 	db := commondao.GetPool().Table(ConfigTab)
 	var config Config
