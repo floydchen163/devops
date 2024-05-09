@@ -84,6 +84,21 @@ func Delete(id uint64) (bool, error) {
 	return true, nil
 }
 
+func GetAllConfig() ([]Config, error) {
+	db := commondao.GetPool().Table(ConfigTab)
+	var configs []Config
+	record := db.Find(&configs)
+	err := record.Error
+	if err != nil {
+		return nil, err
+	}
+
+	if record.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return configs, nil
+}
+
 func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 	db := commondao.GetPool().Table(ConfigTab)
 	if name != "" {

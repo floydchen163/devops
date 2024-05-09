@@ -5,6 +5,7 @@ import (
 	"devops/src/dao/appdao"
 	"devops/src/dao/deploylogdao"
 	"devops/src/dao/healthstatusdao"
+	"devops/src/service/appfileservice"
 	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/service/healthservice"
 	"devops/src/service/noticeservice"
@@ -15,28 +16,30 @@ import (
 )
 
 type AppTemplateVO struct {
-	Id              uint                   `json:"id"`
-	AppId           uint                   `json:"appId" validate:"required"`
-	AppName         string                 `json:"appName" validate:"required"`
-	ServiceName     string                 `json:"serverName"`
-	Shell           string                 `json:"shell"`
-	Image           string                 `json:"image" validate:"required"`
-	Mounts          []appdao.MountInfo     `json:"mounts,omitempty"`
-	HealthCheckPath string                 `json:"healthCheckPath" validate:"required"`
-	HealthCheckType *int                   `json:"healthCheckType" validate:"required"`
-	HealthConfig    *appdao.HealthConfigVO `json:"healthConfig,omitempty"`
-	HealthEnable    bool                   `json:"healthEnable"`
-	HealthCheckUrl  string                 `json:"healthCheckUrl" validate:"required"`
-	Ports           []appdao.PortInfo      `json:"ports,omitempty"`
-	NetworkMode     string                 `json:"networkMode" validate:"required"`
-	StopWait        *int                   `json:"stopWait,omitempty" validate:"required"`
-	HasSeq          bool                   `json:"HasSeq"`
-	Envs            map[string]string      `json:"envs,omitempty"`
-	RestartPolicy   string                 `json:"restartPolicy" validate:"required"`
-	Cpus            *float32               `json:"cpus,omitempty"`
-	Memory          *int                   `json:"memory,omitempty"`
-	GmtCreate       string                 `json:"gmtCreate,omitempty"`
-	GmtModified     string                 `json:"gmtModified,omitempty"`
+	Id                uint                           `json:"id"`
+	AppId             uint                           `json:"appId" validate:"required"`
+	AppName           string                         `json:"appName" validate:"required"`
+	ServiceName       string                         `json:"serverName"`
+	Shell             string                         `json:"shell"`
+	Image             string                         `json:"image" validate:"required"`
+	Mounts            []appdao.MountInfo             `json:"mounts,omitempty"`
+	HealthCheckPath   string                         `json:"healthCheckPath" validate:"required"`
+	HealthCheckType   *int                           `json:"healthCheckType" validate:"required"`
+	HealthConfig      *appdao.HealthConfigVO         `json:"healthConfig,omitempty"`
+	HealthEnable      bool                           `json:"healthEnable"`
+	HealthCheckUrl    string                         `json:"healthCheckUrl" validate:"required"`
+	Ports             []appdao.PortInfo              `json:"ports,omitempty"`
+	NetworkMode       string                         `json:"networkMode" validate:"required"`
+	StopWait          *int                           `json:"stopWait,omitempty" validate:"required"`
+	HasSeq            bool                           `json:"HasSeq"`
+	Envs              map[string]string              `json:"envs,omitempty"`
+	RestartPolicy     string                         `json:"restartPolicy" validate:"required"`
+	Cpus              *float32                       `json:"cpus,omitempty"`
+	Memory            *int                           `json:"memory,omitempty"`
+	GmtCreate         string                         `json:"gmtCreate,omitempty"`
+	GmtModified       string                         `json:"gmtModified,omitempty"`
+	AppFileConfigList []appfileservice.AppFileConfig `json:"appFileConfigList,omitempty"`
+	ConfigList        []appfileservice.AppFileConfig `json:"configList,omitempty"`
 }
 
 func (at *AppTemplateVO) GetEnvs() string {

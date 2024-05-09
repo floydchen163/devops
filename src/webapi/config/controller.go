@@ -34,6 +34,11 @@ func AddConfig(c *gin.Context) {
 		return
 	}
 
+	if len(name) > 60 {
+		c.JSON(http.StatusOK, common.DefaultFail("配置名称不能超过60个字符"))
+		return
+	}
+
 	match, err := regexp.MatchString("^[.a-zA-Z0-9_-]*$", name)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))

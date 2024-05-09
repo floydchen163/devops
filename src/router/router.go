@@ -86,6 +86,8 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.GET(common.ConfigGetPath, config.GetConfig)
 	adminAuthorized.POST(common.ConfigSearchPath, config.SearchConfig)
 	adminAuthorized.POST(common.ConfigUpdatePath, config.UpdateConfig)
+	adminAuthorized.GET(common.AppFileDeletePath, app.DeleteAppFile)
+	adminAuthorized.POST(common.AppFileAddPath, app.AddAppFile)
 
 	baseAuthorized.GET(common.UserRolePath, user.ListRoles)
 	baseAuthorized.POST(common.UserListPath, user.ListUser)

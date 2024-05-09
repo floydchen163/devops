@@ -11,6 +11,8 @@ import (
 	"devops/src/dao/linedao"
 	"devops/src/dao/nodedao"
 	"devops/src/logger"
+	"devops/src/service/appfileservice"
+	"devops/src/service/configservice"
 	"fmt"
 	"strconv"
 	"strings"
@@ -183,6 +185,23 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 		GmtCreate:       template.GmtCreate.Format(common.DefaultTimeFormat),
 		GmtModified:     template.GmtModified.Format(common.DefaultTimeFormat),
 	}
+
+	appFileConfig, _ := appfileservice.GetAppFileInfoByAppId(uint64(appId))
+	result.AppFileConfigList = appFileConfig
+
+	configs, err := configservice.GetAllConfig()
+	var configList = make([]appfileservice.AppFileConfig, 0)
+	if err == nil && len(configs) > 0 {
+		for _, c := range configs {
+			configList = append(configList, appfileservice.AppFileConfig{
+				ConfigId:   c.Id,
+				ConfigName: c.ConfigName,
+				ConfigDesc: c.ConfigDesc,
+			})
+		}
+	}
+
+	result.ConfigList = configList
 	return &result, nil
 }
 

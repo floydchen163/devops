@@ -12,7 +12,9 @@ import {
     Button,
     Switch,
     NumberPicker,
+    Table,
 } from '@alifd/next';
+const { Column } = Table;
 
 const defaultInterval = 300;
 const defaultStartPeriod = 180;
@@ -32,10 +34,12 @@ class AppTemplateDialog extends React.Component {
         this.state = {
             loading: false,
             dialogVisible: false,
-            appId: 0,
+            id: 0,
             template: {},
             imagePaths: [],
             errors: {},
+            fileErrors: {},
+            fileInfo: {},
             envs: [],
         };
     }
@@ -231,6 +235,8 @@ class AppTemplateDialog extends React.Component {
                     template,
                     envs,
                     errors: {},
+                    fileErrors: {},
+                    fileInfo: {},
                 });
             },
             error: res => {
@@ -251,6 +257,11 @@ class AppTemplateDialog extends React.Component {
         wrapperCol: { span: 14 },
     });
 
+    getFullFormItemLayout = () => ({
+        labelCol: { span: 4 },
+        wrapperCol: { span: 16 },
+    });
+
     hide = () => {
         this.setState({
             dialogVisible: false,
@@ -261,6 +272,13 @@ class AppTemplateDialog extends React.Component {
         const { template = {} } = this.state;
         this.setState({
             template: Object.assign({}, template, e),
+        });
+    }
+
+    fileFieldValueChange = (e) => {
+        const { fileInfo = {} } = this.state;
+        this.setState({
+            fileInfo: Object.assign({}, fileInfo, e),
         });
     }
 
@@ -296,6 +314,13 @@ class AppTemplateDialog extends React.Component {
         });
     }
 
+    showFileError = (res) => {
+        const { fileErrors } = this.state;
+        this.setState({
+            fileErrors: Object.assign(fileErrors, res, {})
+        });
+    }
+
     confirm = () => {
         const { template, envs } = this.state;
         let envMap = {};
@@ -322,9 +347,63 @@ class AppTemplateDialog extends React.Component {
         });
     }
 
+    addFile = () => {
+        const { id, fileInfo = {}, template } = this.state;
+        let f = {};
+        f.appId = id;
+        f.configId = fileInfo.configId;
+        f.mapperFilePath = fileInfo.mapperFilePath;
+        request({
+            url: 'ops/app-file/add',
+            method: 'POST',
+            dataType: 'json',
+            data: f,
+            success: res => {
+                if (!res.success) {
+                    this.showFileError(res);
+                    return;
+                }
+
+                template.appFileConfigList = res.data;
+                this.setState({
+                    template,
+                    fileErrors: {},
+                    fileInfo: {},
+                });
+            },
+            error: res => {
+                this.showFileError(res);
+            }
+        });
+    }
+
+    deleteFileRecord = (record) => {
+        const { template } = this.state;
+        request({
+            url: `ops/app-file/delete?id=${record.id}`,
+            method: 'GET',
+            success: res => {
+                if (!res.success) {
+                    this.showFileError(res);
+                    return;
+                }
+
+                template.appFileConfigList = res.data;
+                this.setState({
+                    template,
+                    fileErrors: {},
+                });
+            },
+            error: res => {
+                this.showFileError(res);
+            }
+        });
+    }
+
     render() {
         const formItemLayout = this.getFormItemLayout();
-        const { dialogVisible, errors, template, imagePaths, envs } = this.state;
+        const fullFormItemLayout = this.getFullFormItemLayout();
+        const { dialogVisible, errors, template, imagePaths, envs, fileErrors, fileInfo } = this.state;
         const { locale = {} } = this.props;
         const {
             appTemplateSetting,
@@ -354,6 +433,13 @@ class AppTemplateDialog extends React.Component {
             healthCheckTypeLabel,
             resourceCpusLabel,
             resourceMemoryLabel,
+            fileSettingLabel,
+            pubNoData,
+            columnFilePathLabel,
+            columnConfigNameLabel,
+            operation,
+            deleteLabel,
+            addFileLabel,
         } = locale;
 
         // 镜像路径
@@ -538,6 +624,13 @@ class AppTemplateDialog extends React.Component {
             );
         }
 
+        let configSelectEles = [];
+        let configList = template.configList === undefined ? [] : template.configList;
+        for (let i = 0; i < configList.length; i++) {
+            let config = configList[i];
+            configSelectEles.push(<Select.Option value={config.configId} key={config.configId}>{config.configName}</Select.Option>);
+        }
+
         const helpTip = (
             <span>
             <Icon
@@ -590,6 +683,68 @@ class AppTemplateDialog extends React.Component {
                   label={`${mountSettingLabel}:`}
                 >
                     <div>{mountElementList}</div>
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  label={fileSettingLabel}
+                >
+                    <div>{' '}</div>
+                </Form.Item>
+                <Form.Item
+                  {...fullFormItemLayout}
+                  label={' '}
+                >
+                    <div style={{ textAlign: 'left' }} ><span style={{ color: 'red' }} >{ fileErrors.msg }</span></div>
+                    <div>
+                        <Form inline>
+                            <Form.Item label={`${columnConfigNameLabel}:`}>
+                                <Select showSearch value={fileInfo.configId} onChange={configId => this.fileFieldValueChange({ configId })}>
+                                    {configSelectEles}
+                                </Select>
+                            </Form.Item>
+                            <Form.Item label={`${columnFilePathLabel}:`}>
+                                <Input value={fileInfo.mapperFilePath} onChange={mapperFilePath => this.fileFieldValueChange({ mapperFilePath })} />
+                            </Form.Item>
+                            <Form.Item label="">
+                                <Button
+                                  type="primary"
+                                  onClick={() => this.addFile()}
+                                  style={{ marginRight: 10 }}
+                                >
+                                    {addFileLabel}
+                                </Button>
+                            </Form.Item>
+                        </Form>
+                    </div>
+                    <Table
+                      dataSource={template.appFileConfigList}
+                      locale={{ empty: pubNoData }}
+                    >
+                        <Column
+                          title={columnConfigNameLabel}
+                          cell={(value, index, record) => {
+                              let configName = record.configName;
+                              let configDesc = record.configDesc;
+                              return (
+                                  <div title={configDesc}>{configName}</div>
+                              );
+                          }}
+                        />
+                        <Column title={columnFilePathLabel} dataIndex="mapperFilePath" />
+                        <Column
+                          title={operation}
+                          align="center"
+                          cell={(value, index, record) => {
+                                return (
+                                    <div>
+                                        <a onClick={() => this.deleteFileRecord(record)} style={{ marginRight: 5 }} key={record.id + '-delete'}>
+                                            {deleteLabel}
+                                        </a>
+                                    </div>
+                                );
+                          }}
+                        />
+                    </Table>
                 </Form.Item>
                 <Form.Item
                   required

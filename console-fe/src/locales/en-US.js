@@ -171,6 +171,13 @@ const I18N_CONF = {
     healthCheckTypeLabel: 'Health Check Type',
     resourceMemoryLabel: 'Container Memory Limit',
     resourceCpusLabel: 'Container CPU Limit',
+    fileSettingLabel: 'File Copy Setting',
+    pubNoData: 'No Data',
+    columnFilePathLabel: 'File Name',
+    columnConfigNameLabel: 'Config Name',
+    operation: 'Operation',
+    deleteLabel: 'Delete',
+    addFileLabel: 'Add',
   },
 
   NodeDialog: {

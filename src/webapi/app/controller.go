@@ -4,12 +4,14 @@ import (
 	"database/sql"
 	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/appfiledao"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/nodedao"
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userlinedao"
 	"devops/src/logger"
 	"devops/src/service"
+	"devops/src/service/appfileservice"
 	"devops/src/service/appservice"
 	"devops/src/service/dockerservice"
 	"devops/src/service/healthservice"
@@ -675,4 +677,115 @@ func FetchAppContainers(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(containers))
+}
+
+func AddAppFile(c *gin.Context) {
+	rawData, err := c.GetRawData()
+	if err != nil {
+		c.JSON(http.StatusOK, common.ERR_REQ_BIND)
+		return
+	}
+	var form AppFileForm
+	err = json.Unmarshal(rawData, &form)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("post data not match rule"))
+		return
+	}
+
+	appId := form.AppId
+	if appId == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入应用"))
+		return
+	}
+
+	configId := form.ConfigId
+	if configId == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请选择配置"))
+		return
+	}
+
+	mapperFilePath := form.MapperFilePath
+	if strings.Trim(mapperFilePath, " ") == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入映射文件路径"))
+		return
+	}
+
+	if !strings.HasPrefix(mapperFilePath, "/") {
+		c.JSON(http.StatusOK, common.DefaultFail("映射文件路径必须以/开头"))
+		return
+	}
+
+	if strings.HasSuffix(mapperFilePath, "/") {
+		c.JSON(http.StatusOK, common.DefaultFail("映射文件路径不能以/结尾"))
+		return
+	}
+	appFile, err := appfileservice.LoadByAppConfigId(appId, mapperFilePath)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if appFile != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("映射关系已存在"))
+		return
+	}
+
+	appFile = &appfiledao.AppFile{
+		AppId:          appId,
+		ConfigId:       configId,
+		MapperFilePath: mapperFilePath,
+	}
+
+	_, err = appfileservice.Add(appFile)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	appConfigs, err := appfileservice.GetAppFileInfoByAppId(appId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if len(appConfigs) <= 0 {
+		appConfigs = make([]appfileservice.AppFileConfig, 0)
+	}
+	c.JSON(http.StatusOK, common.SuccessData(appConfigs))
+}
+
+func DeleteAppFile(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	if id == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入正确的id"))
+		return
+	}
+	appFile, err := appfileservice.LoadById(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	appId := appFile.AppId
+	appfileservice.Delete([]uint64{id})
+	appConfigs, err := appfileservice.GetAppFileInfoByAppId(appId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if len(appConfigs) <= 0 {
+		appConfigs = make([]appfileservice.AppFileConfig, 0)
+	}
+	c.JSON(http.StatusOK, common.SuccessData(appConfigs))
 }

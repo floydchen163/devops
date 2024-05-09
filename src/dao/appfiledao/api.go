@@ -49,6 +49,35 @@ func GetAppFilesByAppId(appId uint64) ([]AppFile, error) {
 	return appFiles, nil
 }
 
+func LoadByAppConfigId(appId uint64, mapperFilePath string) (*AppFile, error) {
+	db := commondao.GetPool().Table(AppFileTab)
+	var appFile AppFile
+	records := db.Where("app_id = ? and mapper_file_path = ?", appId, mapperFilePath).Find(&appFile)
+	err := records.Error
+	if err != nil {
+		return nil, err
+	}
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return &appFile, nil
+}
+
+func LoadById(id uint64) (*AppFile, error) {
+	db := commondao.GetPool().Table(AppFileTab)
+	var appFile AppFile
+	records := db.Where("id = ?", id).First(&appFile)
+	err := records.Error
+	if err != nil {
+		return nil, err
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return &appFile, nil
+}
+
 func GetAppFilesByConfigId(configId uint64) ([]AppFile, error) {
 	db := commondao.GetPool().Table(AppFileTab)
 	var appFiles []AppFile

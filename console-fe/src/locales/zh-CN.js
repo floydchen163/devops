@@ -345,6 +345,13 @@ const I18N_CONF = {
     healthCheckTypeLabel: '健康检查类型',
     resourceMemoryLabel: '容器内存限制',
     resourceCpusLabel: '容器CPU限制',
+    fileSettingLabel: '文件拷贝设置',
+    pubNoData: '无数据',
+    columnFilePathLabel: '目标路径',
+    columnConfigNameLabel: '配置名',
+    operation: '操作',
+    deleteLabel: '删除',
+    addFileLabel: '添加',
   },
   NodeDeployDialog: {
     helpTip: '节点发布',

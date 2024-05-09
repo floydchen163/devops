@@ -24,6 +24,8 @@ const (
 	AppUpdatePath              = "/ops/app/modify"
 	AppDeletePath              = "/ops/app/delete"
 	AppAddPath                 = "/ops/app/add"
+	AppFileDeletePath          = "/ops/app-file/delete"
+	AppFileAddPath             = "/ops/app-file/add"
 	AppHasSeqPath              = "/ops/app/seq"
 	AppRestartPath             = "/ops/app/restart"
 	AppRollbackPath            = "/ops/app/rollback"

@@ -41,6 +41,10 @@ func DeleteConfig(id uint64) (bool, error) {
 	return configdao.Delete(id)
 }
 
+func GetAllConfig() ([]configdao.Config, error) {
+	return configdao.GetAllConfig()
+}
+
 func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 	paginate, err := configdao.Search(name, pageNo, pageSize)
 	if err != nil {
