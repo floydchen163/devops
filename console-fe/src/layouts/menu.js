@@ -29,6 +29,10 @@ export default function(model) {
       url: '/serviceLine',
     },
     {
+      key: 'configList',
+      url: '/configList',
+    },
+    {
       key: 'appList',
       url: '/appList',
     },
@@ -39,10 +43,6 @@ export default function(model) {
     {
       key: 'healthList',
       url: '/healthList',
-    },
-    {
-      key: 'configList',
-      url: '/configList',
     },
   ];
 
