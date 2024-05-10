@@ -22,6 +22,8 @@ type Operator interface {
 	Exec(idOrName string) (string, *types.HijackedResponse, *client.Client, error)
 	RemoveImage(imageID string) ([]types.ImageDeleteResponseItem, error)
 	CopyToContainer(container string, filename, content string) (bool, error)
+	GetImageList() ([]types.ImageSummary, error)
+	ImagePrune() (*types.ImagesPruneReport, error)
 }
 
 func CreateOperator(url string) Operator {

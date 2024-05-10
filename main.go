@@ -28,6 +28,9 @@ func main() {
 	// sync app info
 	dockerservice.SyncInfo()
 
+	// schedule remove unused images
+	dockerservice.RemoveUnusedImages()
+
 	appservice.DoHealthCheck()
 
 	// dingtalk

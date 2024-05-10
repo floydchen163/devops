@@ -209,7 +209,7 @@ class ConfigList extends React.Component {
                                       if (desc.length > 20) {
                                           desc = desc.substring(0, 20) + '...';
                                       }
-                                      return (<div>{desc}</div>);
+                                      return (<div title={record.configDesc}>{desc}</div>);
                                   }
                                   }
                                 />

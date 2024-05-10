@@ -31,6 +31,36 @@ func (d *DockerOperator) getClient() (*client.Client, error) {
 	return cli, err
 }
 
+func (d *DockerOperator) ImagePrune() (*types.ImagesPruneReport, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	result, err := client.ImagesPrune(ctx, filters.NewArgs(filters.Arg("dangling", "false")))
+	return &result, err
+}
+
+func (d *DockerOperator) GetImageList() ([]types.ImageSummary, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	images, err := client.ImageList(ctx, types.ImageListOptions{
+		All: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return images, nil
+}
+
 func (d *DockerOperator) Start(id string) (bool, error) {
 	client, err := d.getClient()
 	if err != nil {

@@ -25,6 +25,7 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
+	"github.com/robfig/cron"
 	"go.uber.org/zap/buffer"
 	"io"
 	"math/rand"
@@ -154,6 +155,38 @@ func SyncInfo() {
 	go func() {
 		timeTicker.Start()
 	}()
+}
+
+func removeImages() {
+	nodeList, err := nodedao.FetchAllNodes()
+	if err != nil {
+		log.Error(fmt.Sprintf("---remove images fetch node list cause error:%v", err))
+		return
+	}
+
+	size := len(nodeList)
+	if size <= 0 {
+		log.Info("---remove images node list is empty, skip")
+		return
+	}
+
+	for _, node := range nodeList {
+		url := node.Url
+		operator := dockerproxy.CreateOperator(url)
+		report, err := operator.ImagePrune()
+		if err != nil {
+			log.Error(fmt.Sprintf("---remove images fetch image list cause error:%v", err))
+			continue
+		}
+
+		log.Info(fmt.Sprintf("node:[%s] delete images[%d]", node.NodeName, report.SpaceReclaimed))
+	}
+}
+
+func RemoveUnusedImages() {
+	c := cron.New()
+	c.AddFunc("0 0 1 * * ?", removeImages)
+	c.Start()
 }
 
 func doSyncApp() error {
@@ -408,21 +441,21 @@ func RemoveContainer(id string) (bool, error) {
 	}
 
 	operator := dockerproxy.CreateOperator(node.Url)
-	ci, err := operator.List(containerInfo.ContainerName)
-	if err != nil {
-		return false, err
-	}
+	//ci, err := operator.List(containerInfo.ContainerName)
+	//if err != nil {
+	//	return false, err
+	//}
 
-	imageId := ci[0].ImageID
+	//imageId := ci[0].ImageID
 	_, err = operator.Remove(id)
 	if err != nil {
 		return false, err
 	}
 
 	// 异步删除镜像
-	go func() {
-		operator.RemoveImage(imageId)
-	}()
+	//go func() {
+	//	operator.RemoveImage(imageId)
+	//}()
 
 	_, err = containerdao.DeleteContainer(id)
 	if err != nil {
@@ -628,7 +661,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]已存在, 进行容器删除...", appName))
 
 		cid := cn[0].ID
-		imageId := cn[0].ImageID
+		//imageId := cn[0].ImageID
 		image := cn[0].Image
 		status, exists := common.StatusMap[cn[0].State]
 		if !exists {
@@ -671,12 +704,12 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			return false
 		}
 
-		ch <- nodeLog.getLog(fmt.Sprintf("开始删除镜像[%s]...", image))
-		_, err = operator.RemoveImage(imageId)
-		if err != nil {
-			ch <- nodeLog.getLog(fmt.Sprintf("删除镜像[%s]失败%v...", image, err))
-			return false
-		}
+		//ch <- nodeLog.getLog(fmt.Sprintf("开始删除镜像[%s]...", image))
+		//_, err = operator.RemoveImage(imageId)
+		//if err != nil {
+		//	ch <- nodeLog.getLog(fmt.Sprintf("删除镜像[%s]失败%v...", image, err))
+		//	return false
+		//}
 	} else {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]不存在, 容器删除跳过...", appTemplate.AppName))
 	}
