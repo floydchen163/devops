@@ -48,7 +48,7 @@ func getPool(user string, password string, address string, dbName string) *gorm.
 
 	ormConfigLog := ormLog.New(baseLog.New(os.Stdout, "\r\n", baseLog.LstdFlags), ormLog.Config{
 		SlowThreshold:             500 * time.Millisecond,
-		LogLevel:                  ormLog.Info,
+		LogLevel:                  ormLog.Warn,
 		IgnoreRecordNotFoundError: false,
 		Colorful:                  true,
 	})
