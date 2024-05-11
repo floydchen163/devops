@@ -97,7 +97,10 @@ func (d *DockerOperator) Stop(id string) (bool, error) {
 
 	defer client.Close()
 	ctx := context.Background()
-	err = client.ContainerStop(ctx, id, container.StopOptions{})
+	timeout := -1
+	err = client.ContainerStop(ctx, id, container.StopOptions{
+		Timeout: &timeout,
+	})
 	if err != nil {
 		return false, err
 	}
