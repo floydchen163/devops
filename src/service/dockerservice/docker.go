@@ -203,9 +203,10 @@ func doSyncApp() error {
 
 	var wg sync.WaitGroup
 	wg.Add(size)
+	limiter := common.NewLimit(10)
 	for i, _ := range nodeList {
 		k := i
-		go func() {
+		limiter.Run(func() {
 			n := nodeList[k]
 			defer wg.Done()
 			opsSync := opssync.GetSync(n)
@@ -225,7 +226,7 @@ func doSyncApp() error {
 			if err != nil {
 				log.Error(fmt.Sprintf("sync container info cause error:%v", err))
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

@@ -1,5 +1,25 @@
 package common
 
+type Glimit struct {
+	n int
+	c chan struct{}
+}
+
+func NewLimit(n int) *Glimit {
+	return &Glimit{
+		n: n,
+		c: make(chan struct{}, n),
+	}
+}
+
+func (g *Glimit) Run(f func()) {
+	g.c <- struct{}{}
+	go func() {
+		f()
+		<-g.c
+	}()
+}
+
 type Resp struct {
 	Data    interface{} `json:"data"`
 	Code    int         `json:"code"`

@@ -276,12 +276,13 @@ func DoHealthCheck() {
 			if size > 0 {
 				var wg sync.WaitGroup
 				wg.Add(size)
+				limiter := common.NewLimit(20)
 				for _, e := range appCheckOperators {
 					appCheckOperator := e
-					go func() {
+					limiter.Run(func() {
 						defer wg.Done()
 						appCheckOperator.Check()
-					}()
+					})
 				}
 
 				wg.Wait()

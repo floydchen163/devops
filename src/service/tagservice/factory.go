@@ -99,17 +99,18 @@ func (o *HarborOperator) fetchDockerImages(repository string) []tagdao.AppInfo {
 	if appInfos != nil && len(appInfos) > 0 {
 		var wg sync.WaitGroup
 		wg.Add(len(appInfos))
+		limiter := common.NewLimit(20)
 		for i, v := range appInfos {
 			// 解决 artifacts带url特殊符号问题，比如 fhl/prod/track
 			shortName := url.QueryEscape(url.QueryEscape(v.GetShortName()))
 			idx := i
-			go func() {
+			limiter.Run(func() {
 				defer wg.Done()
 				appTags := FetchAppTags(authInfo, host, repository, shortName)
 				if appTags != nil {
 					appInfos[idx].Tags = appTags
 				}
-			}()
+			})
 		}
 
 		wg.Wait()
@@ -250,16 +251,17 @@ func (o *DockerRegistryOperator) fetchDockerImages() []tagdao.AppInfo {
 	var wg sync.WaitGroup
 	num := len(repos)
 	wg.Add(num)
+	limiter := common.NewLimit(10)
 	for i := 0; i < num; i++ {
 		idx := i
-		go func() {
+		limiter.Run(func() {
 			defer wg.Done()
-			fmt.Println(fmt.Sprintf("aa----idx:%d", idx))
+			fmt.Println(fmt.Sprintf("bb----idx:%d", idx))
 			appTags := fetchDockerRegistryTags(authInfo, host, repos[idx])
 			if appTags != nil {
 				result[idx].Tags = appTags
 			}
-		}()
+		})
 	}
 
 	wg.Wait()
