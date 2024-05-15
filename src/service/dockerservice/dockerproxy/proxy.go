@@ -97,24 +97,27 @@ func (d *DockerOperator) Stop(id string) (bool, error) {
 
 	defer client.Close()
 	ctx := context.Background()
-	timeout := 30
+	timeout := 20
 	err = client.ContainerStop(ctx, id, container.StopOptions{
 		Timeout: &timeout,
 	})
-	if err != nil {
-		timeout = 0
-		err = client.ContainerStop(ctx, id, container.StopOptions{
-			Signal:  "SIGKILL",
-			Timeout: &timeout,
-		})
-
+	resp, errCh := client.ContainerWait(ctx, id, container.WaitConditionNotRunning)
+	select {
+	case err := <-errCh:
 		if err != nil {
+			if err.Error() == "" {
+				return false, common.OpsError("请求取消")
+			}
 			return false, err
+		}
+	case status := <-resp:
+		if status.Error != nil {
+			return false, common.OpsError(status.Error.Message)
 		}
 		return true, nil
 	}
 
-	return true, nil
+	return false, nil
 }
 
 func (d *DockerOperator) Remove(id string) (bool, error) {
@@ -125,8 +128,25 @@ func (d *DockerOperator) Remove(id string) (bool, error) {
 
 	defer client.Close()
 	ctx := context.Background()
-	err = client.ContainerRemove(ctx, id, types.ContainerRemoveOptions{})
+	err = client.ContainerRemove(ctx, id, types.ContainerRemoveOptions{
+		Force: true,
+	})
 	if err != nil {
+		resp, errCh := client.ContainerWait(ctx, id, container.WaitConditionRemoved)
+		select {
+		case err := <-errCh:
+			if err != nil {
+				if err.Error() == "" {
+					return false, common.OpsError("请求取消")
+				}
+				return false, err
+			}
+		case status := <-resp:
+			if status.Error != nil {
+				return false, common.OpsError(status.Error.Message)
+			}
+			return true, nil
+		}
 		return false, err
 	}
 
