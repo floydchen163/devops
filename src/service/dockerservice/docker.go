@@ -692,7 +692,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			_, err = operator.Stop(cid)
 			if err != nil {
 				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]停止失败%v...", appName, cn[0].Image, err))
-				return false
+				// 强制remove， 所以只打日志
+				//return false
 			}
 		}
 
@@ -704,13 +705,6 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]去除容器失败%v...", appName, err))
 			return false
 		}
-
-		//ch <- nodeLog.getLog(fmt.Sprintf("开始删除镜像[%s]...", image))
-		//_, err = operator.RemoveImage(imageId)
-		//if err != nil {
-		//	ch <- nodeLog.getLog(fmt.Sprintf("删除镜像[%s]失败%v...", image, err))
-		//	return false
-		//}
 	} else {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]不存在, 容器删除跳过...", appTemplate.AppName))
 	}
@@ -723,9 +717,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 
 	defer reader.Close()
-
 	br := bufio.NewReader(reader)
-
 	for {
 		line, _, err := br.ReadLine()
 		if err != nil {
@@ -865,7 +857,11 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	deploylogdao.AddDeployLog(&log)
 
 	fileMap, err := appfileservice.GetAppFileMapByAppId(uint64(appId))
-	if err == nil && len(fileMap) > 0 {
+	if err != nil {
+		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]获取文件拷贝信息失败%v", appName, err))
+		return false
+	}
+	if len(fileMap) > 0 {
 		for k, v := range fileMap {
 			content := v
 			filePath := k

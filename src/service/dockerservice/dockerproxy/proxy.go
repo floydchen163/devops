@@ -101,23 +101,26 @@ func (d *DockerOperator) Stop(id string) (bool, error) {
 	err = client.ContainerStop(ctx, id, container.StopOptions{
 		Timeout: &timeout,
 	})
-	resp, errCh := client.ContainerWait(ctx, id, container.WaitConditionNotRunning)
-	select {
-	case err := <-errCh:
-		if err != nil {
-			if err.Error() == "" {
-				return false, common.OpsError("请求取消")
-			}
-			return false, err
-		}
-	case status := <-resp:
-		if status.Error != nil {
-			return false, common.OpsError(status.Error.Message)
-		}
-		return true, nil
-	}
+	//resp, errCh := client.ContainerWait(ctx, id, container.WaitConditionNotRunning)
+	//select {
+	//case err := <-errCh:
+	//	if err != nil {
+	//		if err.Error() == "" {
+	//			return false, common.OpsError("请求取消")
+	//		}
+	//		return false, err
+	//	}
+	//case status := <-resp:
+	//	if status.Error != nil {
+	//		return false, common.OpsError(status.Error.Message)
+	//	}
+	//	return true, nil
+	//}
 
-	return false, nil
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (d *DockerOperator) Remove(id string) (bool, error) {
