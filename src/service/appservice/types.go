@@ -182,6 +182,19 @@ func (op *InstanceCheckOperator) Check() (int, error) {
 		result = common.CheckFailStatus
 	}
 	if err != nil || !success {
+		// 防止重启同时心跳检测的情况。
+		log.Info(fmt.Sprintf("---do check app:%s,ip:%s,check fail,err:%v", op.AppName, op.Ip, err))
+		tenMinBefore := time.Now().Add(-10 * time.Minute)
+		deployLogMap, err := deploylogdao.SearchByAppNames([]string{op.AppName}, &tenMinBefore)
+		ipMap, ok := deployLogMap[op.AppName]
+		if ok {
+			_, ok = ipMap[op.Ip]
+			if ok {
+				result = common.CheckSuccessStatus
+				return result, nil
+			}
+		}
+
 		dockerOperator := dockerproxy.CreateOperator(op.NodeUrl)
 		container, newErr := dockerOperator.Inspect(op.ContainerId)
 		if newErr != nil {
