@@ -196,7 +196,7 @@ func GetTlsHttpClientInstance() *http.Client {
 		Proxy:           http.ProxyFromEnvironment,
 		TLSClientConfig: config,
 		DialContext: (&net.Dialer{
-			Timeout:   30 * time.Second,
+			//Timeout:   30 * time.Second,
 			KeepAlive: 40 * time.Second,
 			Resolver:  resolver,
 		}).DialContext,
@@ -207,7 +207,7 @@ func GetTlsHttpClientInstance() *http.Client {
 
 	tlsClient = &http.Client{
 		Transport: tr,
-		Timeout:   65 * time.Second,
+		//Timeout:   65 * time.Second,
 	}
 	return httpClient
 }
@@ -251,7 +251,6 @@ func GetHttpClientInstance() *http.Client {
 		Proxy:           http.ProxyFromEnvironment,
 		TLSClientConfig: config,
 		DialContext: (&net.Dialer{
-			//Timeout:   60 * time.Second,
 			KeepAlive: 40 * time.Second,
 			Resolver:  resolver,
 		}).DialContext,
@@ -262,7 +261,6 @@ func GetHttpClientInstance() *http.Client {
 
 	httpClient = &http.Client{
 		Transport: tr,
-		//Timeout:   300 * time.Second,
 	}
 	return httpClient
 }
@@ -279,7 +277,7 @@ func (r *DefaultRequestInfo) GetHeader() map[string]string {
 	return r.Headers
 }
 
-func (r *DefaultRequestInfo) doRequest() (*http.Response, error) {
+func (r *DefaultRequestInfo) doRequest(ctx context.Context) (*http.Response, error) {
 	client := r.Client
 	if client == nil {
 		client = GetHttpClientInstance()
@@ -318,7 +316,7 @@ func (r *DefaultRequestInfo) doRequest() (*http.Response, error) {
 		reader = strings.NewReader(data.Encode())
 	}
 	method := MethodMap[httpMethod]
-	req, err := http.NewRequest(method, urlPath, reader)
+	req, err := http.NewRequestWithContext(ctx, method, urlPath, reader)
 	if err != nil {
 		return nil, err
 	}
@@ -334,7 +332,9 @@ func (r *DefaultRequestInfo) doRequest() (*http.Response, error) {
 }
 
 func (r *DefaultRequestInfo) DoRequestWithCode() (int, error) {
-	resp, err := r.doRequest()
+	ctx, cancelFun := context.WithTimeout(context.TODO(), time.Minute)
+	defer cancelFun()
+	resp, err := r.doRequest(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -342,7 +342,9 @@ func (r *DefaultRequestInfo) DoRequestWithCode() (int, error) {
 }
 
 func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
-	resp, err := r.doRequest()
+	ctx, cancelFun := context.WithTimeout(context.TODO(), time.Minute)
+	defer cancelFun()
+	resp, err := r.doRequest(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -397,7 +399,7 @@ func (r *RawRequestInfo) GetHeader() map[string]string {
 	return r.Headers
 }
 
-func (r *RawRequestInfo) doRequest() (*http.Response, error) {
+func (r *RawRequestInfo) doRequest(ctx context.Context) (*http.Response, error) {
 	client := r.Client
 	if client == nil {
 		client = GetHttpClientInstance()
@@ -406,7 +408,7 @@ func (r *RawRequestInfo) doRequest() (*http.Response, error) {
 	urlPath := r.GetUrl()
 	reader := strings.NewReader(r.Json)
 	method := MethodMap[httpMethod]
-	req, err := http.NewRequest(method, urlPath, reader)
+	req, err := http.NewRequestWithContext(ctx, method, urlPath, reader)
 	if err != nil {
 		return nil, err
 	}
@@ -422,7 +424,9 @@ func (r *RawRequestInfo) doRequest() (*http.Response, error) {
 }
 
 func (r *RawRequestInfo) DoRequestWithCode() (int, error) {
-	resp, err := r.doRequest()
+	ctx, cancelFun := context.WithTimeout(context.TODO(), 90*time.Second)
+	defer cancelFun()
+	resp, err := r.doRequest(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -431,7 +435,9 @@ func (r *RawRequestInfo) DoRequestWithCode() (int, error) {
 }
 
 func (r *RawRequestInfo) DoRequest() ([]byte, error) {
-	resp, err := r.doRequest()
+	ctx, cancelFun := context.WithTimeout(context.TODO(), 90*time.Second)
+	defer cancelFun()
+	resp, err := r.doRequest(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -143,7 +143,7 @@ func FetchAppTags(authInfo, host, repository, appName string) []tagdao.AppTag {
 	bytes, err := tagRequestInfo.DoRequest()
 
 	if err != nil {
-		log.Error("fetch harbor info cause error:" + err.Error())
+		log.Error(fmt.Sprintf("fetch harbor url[%s] cause error%v", tagUrl, err.Error()))
 		return nil
 	}
 
