@@ -46,3 +46,21 @@ func (config *AlarmConfig) SetTokenList(tokenList []string) bool {
 	config.AlarmToken = token[:len(token)-1]
 	return true
 }
+
+func (config *AlarmConfig) GetReceiverList() []string {
+	receivers := config.Receivers
+	if strings.Trim(receivers, " ") == "" {
+		return nil
+	}
+
+	var result []string
+	list := strings.Split(receivers, ",")
+	for _, item := range list {
+		e := strings.Trim(item, " ")
+		if e != "" {
+			result = append(result, e)
+		}
+	}
+
+	return result
+}

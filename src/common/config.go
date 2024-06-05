@@ -20,9 +20,11 @@ type Nacos struct {
 }
 
 type Health struct {
-	Url        string   `yaml:"url"`
-	Check      bool     `yaml:"check"`
-	DingTokens []string `yaml:"dingTokens"`
+	Url            string   `yaml:"url"`
+	Check          bool     `yaml:"check"`
+	DingTokens     []string `yaml:"dingTokens"`
+	PhoneEnable    bool     `yaml:"phoneEnable"`
+	PhoneReceivers []string `yaml:"phoneReceivers"`
 }
 
 type Ding struct {

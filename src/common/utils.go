@@ -424,7 +424,7 @@ func (r *RawRequestInfo) doRequest(ctx context.Context) (*http.Response, error) 
 }
 
 func (r *RawRequestInfo) DoRequestWithCode() (int, error) {
-	ctx, cancelFun := context.WithTimeout(context.TODO(), 90*time.Second)
+	ctx, cancelFun := context.WithTimeout(context.TODO(), 60*time.Second)
 	defer cancelFun()
 	resp, err := r.doRequest(ctx)
 	if err != nil {
@@ -435,7 +435,7 @@ func (r *RawRequestInfo) DoRequestWithCode() (int, error) {
 }
 
 func (r *RawRequestInfo) DoRequest() ([]byte, error) {
-	ctx, cancelFun := context.WithTimeout(context.TODO(), 90*time.Second)
+	ctx, cancelFun := context.WithTimeout(context.TODO(), 60*time.Second)
 	defer cancelFun()
 	resp, err := r.doRequest(ctx)
 	if err != nil {

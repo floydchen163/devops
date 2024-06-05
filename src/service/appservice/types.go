@@ -1,6 +1,7 @@
 package appservice
 
 import (
+	"crypto/md5"
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/deploylogdao"
@@ -246,6 +247,71 @@ type CheckProcessor interface {
 	Callback(checkStatus int, err error) bool
 }
 
+type PhoneAlarmProcessor struct {
+	AppName   string
+	Receivers []string
+	Enable    bool
+}
+
+func (pap *PhoneAlarmProcessor) PreCallback() bool {
+	return true
+}
+
+func (pap *PhoneAlarmProcessor) Callback(checkStatus int, err error) bool {
+	if !pap.Enable {
+		return true
+	}
+
+	if checkStatus == common.CheckSuccessStatus {
+		return true
+	}
+	receivers := pap.Receivers
+	if len(receivers) <= 0 {
+		return true
+	}
+
+	headers := map[string]string{
+		"Accept":       "application/json",
+		"Content-Type": "application/json",
+	}
+
+	alarmContent := fmt.Sprintf("应用%s健康检查不过", pap.AppName)
+	for _, phone := range receivers {
+		var contents = []string{
+			"健康检查",
+			alarmContent,
+		}
+		params := map[string]interface{}{
+			"busiOrderId":  "itOps",
+			"calleeNumber": phone,
+			"source":       1,
+			"callChannel":  2,
+			"userName":     "运维开发",
+			"ttsCode":      "TTS_225980138",
+			"dept":         "运维部门",
+			"paramList":    contents,
+		}
+
+		jsonStr, _ := json.Marshal(params)
+		buf := strings.Builder{}
+		buf.Write(jsonStr)
+		buf.Write([]byte("844e7bf4-4698-420e-9e65-8bd5a92a4aee"))
+		sign := md5.Sum([]byte(buf.String()))
+		s := fmt.Sprintf("%x", sign)
+		url := fmt.Sprintf("%s/notice/inner/voice/call?noticeAppId=%s&noticeSign=%s", "https://fenhaola.lyzhyun.com", "ops", s)
+		request := &common.RawRequestInfo{
+			Url:     url,
+			Headers: headers,
+			Json:    string(jsonStr),
+			Method:  common.POST,
+		}
+
+		request.DoRequest()
+	}
+
+	return true
+}
+
 type DingtalkAlarmProcessor struct {
 	AppName   string
 	Token     string
@@ -340,10 +406,11 @@ func (op *DockerRestartProcessor) Callback(checkStatus int, err error) bool {
 }
 
 type MulitProcessor struct {
-	Enable                 bool
-	DingtalkProcessor      CheckProcessor
-	RecordCheckProcessor   CheckProcessor
-	DockerRestartProcessor CheckProcessor
+	Enable     bool
+	Processors []CheckProcessor
+	//DingtalkProcessor      CheckProcessor
+	//RecordCheckProcessor   CheckProcessor
+	//DockerRestartProcessor CheckProcessor
 }
 
 func (op *MulitProcessor) PreCallback() bool {
@@ -351,9 +418,14 @@ func (op *MulitProcessor) PreCallback() bool {
 }
 
 func (op *MulitProcessor) Callback(checkStatus int, err error) bool {
-	op.RecordCheckProcessor.Callback(checkStatus, err)
-	op.DingtalkProcessor.Callback(checkStatus, err)
-	op.DockerRestartProcessor.Callback(checkStatus, err)
+	if len(op.Processors) > 0 {
+		for _, processor := range op.Processors {
+			processor.Callback(checkStatus, err)
+		}
+	}
+	//op.RecordCheckProcessor.Callback(checkStatus, err)
+	//op.DingtalkProcessor.Callback(checkStatus, err)
+	//op.DockerRestartProcessor.Callback(checkStatus, err)
 	return true
 }
 

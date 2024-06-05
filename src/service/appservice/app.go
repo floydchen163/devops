@@ -429,16 +429,27 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 					Token:    alarmConfig.GetRandToken(),
 				}
 
+				var phoneReceivers []string
+				if len(alarmConfig.GetReceiverList()) > 0 {
+					phoneReceivers = alarmConfig.GetReceiverList()
+				} else {
+					phoneReceivers = common.GetLocalConfigInstance().Health.PhoneReceivers
+				}
+
+				var phoneAlarmProcessor CheckProcessor = &PhoneAlarmProcessor{
+					Receivers: phoneReceivers,
+					AppName:   appName,
+					Enable:    common.GetLocalConfigInstance().Health.PhoneEnable,
+				}
+
 				var recordCheckProcessor CheckProcessor = &RecordProcessor{
 					AppName:  appName,
 					Instance: ico.fetchInstance(),
 				}
 
 				var mulitProcessor CheckProcessor = &MulitProcessor{
-					Enable:                 ipEnable,
-					RecordCheckProcessor:   recordCheckProcessor,
-					DingtalkProcessor:      dingtalkAlarmProcessor,
-					DockerRestartProcessor: dockerRestartProcessor,
+					Enable:     ipEnable,
+					Processors: []CheckProcessor{recordCheckProcessor, dingtalkAlarmProcessor, phoneAlarmProcessor, dockerRestartProcessor},
 				}
 
 				checkProcessors := []CheckProcessor{
