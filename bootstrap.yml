@@ -2,7 +2,7 @@ service:
   port: 8080
 health:
   url: http://pre-health.proxy.com
-  check: true
+  check: false
   dingTokens:
     - 1b812bc4170642be2fc145b2e0efe609b79f6dc02e4bb9aec5fefce3a6b6337e
     - 2685136adee87643d6cc4e60572828bbab22f92078f2baf69a432aa955fb45ed

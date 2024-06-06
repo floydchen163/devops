@@ -72,7 +72,7 @@ module.exports = {
           {
             loader: 'url-loader',
             options: {
-              name: '/fonts/[name].[hash:8].[ext]',
+              name: 'fonts/[name].[hash:8].[ext]',
             },
           },
         ],

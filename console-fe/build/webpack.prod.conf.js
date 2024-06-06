@@ -22,6 +22,7 @@ const [cssLoader]  = base.module.rules;
 cssLoader.use.push({
   loader: '@alifd/next-theme-loader',
   options: {
+    publicPath: '../',
     modifyVars: {
       '$icon-font-path': '"/icons/icon-font"',
       '$font-custom-path': '"/fonts/"'

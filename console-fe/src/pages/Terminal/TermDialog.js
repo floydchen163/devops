@@ -68,7 +68,14 @@ class TermDialog extends React.Component {
 
     connect = () => {
         // let url = `ws://127.0.0.1:8080/ops/shell/${this.containerId}`;
-        let url = `ws://${window.location.host}/ops/shell/${this.containerId}`;
+        let hostName = window.location.host;
+        let prefix = '';
+        if (hostName !== undefined && hostName.indexOf('.com') != -1) {
+            prefix = 'wss';
+        } else {
+            prefix = 'ws';
+        }
+        let url = `${prefix}://${window.location.host}/ops/shell/${this.containerId}`;
         let token = {};
         let tokenStr = localStorage.getItem('token');
         if (tokenStr === undefined || tokenStr == null) {
