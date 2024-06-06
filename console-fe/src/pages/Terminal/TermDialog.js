@@ -70,7 +70,7 @@ class TermDialog extends React.Component {
         // let url = `ws://127.0.0.1:8080/ops/shell/${this.containerId}`;
         let hostName = window.location.host;
         let prefix = '';
-        if (hostName !== undefined && hostName.indexOf('.com') != -1) {
+        if (hostName !== undefined && hostName.indexOf('lyzhyun.com') != -1) {
             prefix = 'wss';
         } else {
             prefix = 'ws';
