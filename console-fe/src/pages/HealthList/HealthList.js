@@ -103,7 +103,7 @@ class HealthList extends React.Component {
             onOk: () => {
                 request({
                     method: 'POST',
-                    url: '/ops/health/enableAlarm',
+                    url: 'ops/health/enableAlarm',
                     data: record,
                     dataType: 'json',
                     success: res => {

@@ -66,7 +66,7 @@ class EditUserDialog extends React.Component {
 
     queryRoles = () => {
         request({
-            url: '/ops/user/roles',
+            url: 'ops/user/roles',
             method: 'GET',
             success: (res) => {
                 if (!res.success) {

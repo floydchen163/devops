@@ -60,7 +60,7 @@ class UserList extends React.Component {
             content: deleteContent,
             onOk: () => {
                 request({
-                    url: `/ops/user/delete?${parameter.join('&')}`,
+                    url: `ops/user/delete?${parameter.join('&')}`,
                     method: 'GET',
                     success: (res) => {
                         if (!res.success) {
