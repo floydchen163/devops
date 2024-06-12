@@ -147,7 +147,7 @@ class AppList extends React.Component {
             content: deleteContent,
             onOk: () => {
                 request({
-                    url: `/ops/app/delete?${parameter.join('&')}`,
+                    url: `ops/app/delete?${parameter.join('&')}`,
                     method: 'GET',
                     success: (res) => {
                         if (!res.success) {

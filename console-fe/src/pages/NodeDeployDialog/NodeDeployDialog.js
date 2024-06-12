@@ -69,7 +69,7 @@ class NodeDeployDialog extends React.Component {
             `appName=${appImagePath}`,
         ];
         request({
-            url: `/ops/harbor/appInfo?${params.join('&')}`,
+            url: `ops/harbor/appInfo?${params.join('&')}`,
             method: 'GET',
             success: res => {
                 if (!res.success) {

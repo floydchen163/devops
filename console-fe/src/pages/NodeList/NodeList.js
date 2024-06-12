@@ -98,7 +98,7 @@ class NodeList extends React.Component {
             content: deleteContent,
             onOk: () => {
                 request({
-                    url: `/ops/node/delete?${parameter.join('&')}`,
+                    url: `ops/node/delete?${parameter.join('&')}`,
                     method: 'GET',
                     success: (res) => {
                         if (!res.success) {
