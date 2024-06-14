@@ -8,10 +8,16 @@ import (
 )
 
 type LocalConfig struct {
-	Service Service `yaml:"service"`
-	Health  Health  `yaml:"health"`
-	Ding    Ding    `yaml:"ding"`
-	Nacos   Nacos   `yaml:"nacos"`
+	Service          Service             `yaml:"service"`
+	Health           Health              `yaml:"health"`
+	Ding             Ding                `yaml:"ding"`
+	Nacos            Nacos               `yaml:"nacos"`
+	DeployDuringList []AllowDeployDuring `yaml:"allowDeployDuringList"`
+}
+
+type AllowDeployDuring struct {
+	StartTime string `yaml:"startTime,omitempty"`
+	EndTime   string `yaml:"endTime,omitempty"`
 }
 
 type Nacos struct {

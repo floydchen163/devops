@@ -59,7 +59,7 @@ const (
 	ContainerDockerRestartPath = "/ops/container/restart"
 	ContainerInspectPath       = "/ops/container/inspect"
 	DockerApiVersion           = "1.40"
-	DefaultCheckTimeout        = 6
+	DefaultCheckTimeout        = 8
 	Enter                      = "\n"
 	CheckSuccessStatus         = 1
 	CheckFailStatus            = -1
@@ -94,6 +94,7 @@ const (
 	DefaultStatefulSets   = "statefulsets"
 	DefaultPods           = "pods"
 	DefaultOnePageSize    = "2000"
+	DefaultDateTimeFormat = "2006-01-02"
 	DefaultTimeFormat     = "2006-01-02 15:04:05"
 	DefaultMillTimeFormat = "2006-01-02 15:04:05.000"
 	BootstrapPath         = "./bootstrap.yml"

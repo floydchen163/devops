@@ -357,9 +357,49 @@ func ApproveDeploy(c *gin.Context) {
 			return
 		}
 		if forbidden {
-			c.JSON(http.StatusOK, common.DefaultFail("当前时间禁止发布，如需紧急发布，请联系管理员审批！"))
+			c.JSON(http.StatusOK, common.DefaultFail("节假日禁止发布，如需紧急发布，请联系管理员审批！"))
 			return
 		}
+
+		deployDurings := common.GetLocalConfigInstance().DeployDuringList
+		var allowDeployDuring bool
+		if len(deployDurings) <= 0 {
+			allowDeployDuring = true
+		} else {
+			for _, deployDuring := range deployDurings {
+				if deployDuring.StartTime == "" || deployDuring.EndTime == "" {
+					allowDeployDuring = true
+					break
+				}
+
+				now := time.Now()
+				startTime, err := time.ParseInLocation(common.DefaultTimeFormat, now.Format(common.DefaultDateTimeFormat)+" "+deployDuring.StartTime, time.Local)
+				if err != nil {
+					c.JSON(http.StatusOK, common.DefaultFail("配置开始时间格式错误"))
+					return
+				}
+				endTime, err := time.ParseInLocation(common.DefaultTimeFormat, now.Format(common.DefaultDateTimeFormat)+" "+deployDuring.EndTime, time.Local)
+				if err != nil {
+					c.JSON(http.StatusOK, common.DefaultFail("配置结束时间格式错误"))
+				}
+
+				if startTime.After(endTime) {
+					c.JSON(http.StatusOK, common.DefaultFail("配置的开始时间不能大于结束时间"))
+					break
+				}
+
+				if now.After(startTime) && now.Before(endTime) {
+					allowDeployDuring = true
+					break
+				}
+			}
+		}
+
+		if !allowDeployDuring {
+			c.JSON(http.StatusOK, common.DefaultFail("当前时段禁止发布，如需紧急发布，请联系管理员审批！"))
+			return
+		}
+
 	}
 
 	now := time.Now()
