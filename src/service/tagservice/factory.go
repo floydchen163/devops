@@ -99,7 +99,7 @@ func (o *HarborOperator) fetchDockerImages(repository string) []tagdao.AppInfo {
 	if appInfos != nil && len(appInfos) > 0 {
 		var wg sync.WaitGroup
 		wg.Add(len(appInfos))
-		limiter := common.NewLimit(20)
+		limiter := common.NewLimit(10)
 		for i, v := range appInfos {
 			// 解决 artifacts带url特殊符号问题，比如 fhl/prod/track
 			shortName := url.QueryEscape(url.QueryEscape(v.GetShortName()))
