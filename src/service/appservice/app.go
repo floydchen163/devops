@@ -242,6 +242,10 @@ func GetAppNamesServiceLineIds(serviceLineIds []uint) ([]string, error) {
 	return appdao.GetAppNamesServiceLineIds(serviceLineIds)
 }
 
+func GetAppInfosServiceLineIds(serviceLineIds []uint64) ([]appdao.App, error) {
+	return appdao.GetAppInfosServiceLine(serviceLineIds)
+}
+
 func GetAppsByNames(appNames []string) ([]appdao.App, error) {
 	return appdao.GetAppsByNames(appNames)
 }

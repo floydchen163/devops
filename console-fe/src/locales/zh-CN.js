@@ -76,6 +76,13 @@ const I18N_CONF = {
     columnServiceLineLabel: '业务线',
     nodeEditLabel: '编辑',
   },
+  LineAppDialog: {
+    pubNoData: '暂无数据',
+    columnAppName: '应用名称',
+    columnCreateTime: '创建时间',
+    columnModifiedTime: '修改时间',
+    lineAppsTip: '业务线应用',
+  },
   NodeContainers: {
     pubNoData: '暂无数据',
     query: '搜索',
@@ -263,6 +270,7 @@ const I18N_CONF = {
     editLabel: '编辑',
     deletePrompt: '删除提示',
     deleteConfirm: '您确认删除该业务线:',
+    appLabel: '应用',
   },
   EditLineDialog: {
     createLine: '创建业务线',

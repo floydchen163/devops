@@ -58,6 +58,17 @@ func Exist(userId, serviceLineId uint) (bool, error) {
 	return count > 0, nil
 }
 
+func ExistUsers(serviceLineId uint64) (bool, error) {
+	db := commondao.GetPool().Table(UserServiceLineTab)
+	var count int64
+	err := db.Raw("select count(*) from "+UserServiceLineTab+" where service_line_id = ?", serviceLineId).Find(&count).Error
+	if err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
 func DeleteByUserId(userId uint) (bool, error) {
 	db := commondao.GetPool()
 	err := db.Exec("delete from "+UserServiceLineTab+" where user_id=?", userId).Error

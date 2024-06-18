@@ -52,6 +52,7 @@ func AddRouter(r *gin.Engine) {
 	adminAuthorized.GET(common.AppHasSeqPath, app.AppHasSeq)
 
 	adminAuthorized.POST(common.LineSearchPath, serviceline.SearchServiceLine)
+	adminAuthorized.GET(common.LineAppPath, serviceline.LineApps)
 	adminAuthorized.POST(common.LineAddPath, serviceline.Add)
 	adminAuthorized.POST(common.LineUpdatePath, serviceline.Modify)
 	adminAuthorized.GET(common.LineDeletePath, serviceline.Delete)

@@ -301,6 +301,14 @@ const I18N_CONF = {
     deletePrompt: 'Delete Prompt',
     deleteConfirm: 'You Confirm Delete This Service Line:',
     columnModifiedTime: 'Modified Time',
+    appLabel: 'Apps',
+  },
+  LineAppDialog: {
+    pubNoData: 'No Data',
+    columnAppName: 'App Name',
+    columnCreateTime: 'Create Time',
+    columnModifiedTime: 'Modified Time',
+    lineAppsTip: 'Service Line Apps',
   },
   EditLineDialog: {
     createLine: 'Create Service Line',

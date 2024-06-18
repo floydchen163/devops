@@ -4,6 +4,8 @@ import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/linedao"
+	"devops/src/dao/userlinedao"
+	"devops/src/service/appservice"
 	"devops/src/service/servicelineservice"
 	"devops/src/webapi/form"
 	"encoding/json"
@@ -44,6 +46,47 @@ func SearchServiceLine(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(*lines))
+}
+
+func LineApps(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	if id <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	apps, err := appservice.GetAppInfosServiceLineIds([]uint64{id})
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if len(apps) <= 0 {
+		c.JSON(http.StatusOK, common.SuccessData([]appdao.App{}))
+		return
+	}
+
+	var lineApps []LineAppVO
+	for _, item := range apps {
+		lineVO := LineAppVO{
+			GmtCreate:   item.GmtCreate.Format(common.DefaultTimeFormat),
+			GmtModified: item.GmtModified.Format(common.DefaultTimeFormat),
+			AppName:     item.AppName,
+		}
+		lineApps = append(lineApps, lineVO)
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(lineApps))
 }
 
 func Add(c *gin.Context) {
@@ -184,6 +227,17 @@ func Delete(c *gin.Context) {
 
 	if count > 0 {
 		c.JSON(http.StatusOK, common.DefaultFail("应用中还有使用业务线信息，请先删除应用中业务线属性"))
+		return
+	}
+
+	exists, err := userlinedao.ExistUsers(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
+		return
+	}
+
+	if exists {
+		c.JSON(http.StatusOK, common.DefaultFail("业务线下还有用户，请先删除业务线下用户"))
 		return
 	}
 

@@ -117,6 +117,21 @@ func GetAppsByNames(appNames []string) ([]App, error) {
 	return appList, nil
 }
 
+func GetAppInfosServiceLine(serviceLineIds []uint64) ([]App, error) {
+	var appList []App
+	db := commondao.GetPool().Table(AppTab)
+	records := db.Where("service_line_id in ?", serviceLineIds).Find(&appList)
+	if records.Error != nil {
+		return nil, records.Error
+	}
+
+	if records.RowsAffected == 0 {
+		return nil, nil
+	}
+
+	return appList, nil
+}
+
 func CountByLine(serviceLineId uint64) (int64, error) {
 	var count int64
 	db := commondao.GetPool().Table(AppTab)

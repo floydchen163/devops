@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { request } from '../../globalLib';
 import './LineList.scss';
 import EditLineDialog from '../LineDialog/EditLineDialog';
+import LineAppDialog from '../LineDialog/LineAppDialog';
 
 import {
     Button,
@@ -43,6 +44,7 @@ class LineList extends React.Component {
         };
         this.field = new Field(this);
         this.editLineDialog = React.createRef();
+        this.lineAppDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -125,6 +127,13 @@ class LineList extends React.Component {
         });
     }
 
+    openLineAppDialog = (record) => {
+        try {
+            let lineId = record.id;
+            this.lineAppDialog.current.getInstance().show(lineId);
+        } catch (error) {}
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -140,6 +149,7 @@ class LineList extends React.Component {
             operation,
             deleteLabel,
             editLabel,
+            appLabel,
         } = locale;
 
         const { lineInput } = this.state;
@@ -159,6 +169,7 @@ class LineList extends React.Component {
                                     <Input
                                       placeholder={lineNamePlaceholder}
                                       style={{ width: 200 }}
+                                      id={'lineInput'}
                                       value={lineInput}
                                       onChange={lineInput => this.setState({ lineInput })}
                                       onPressEnter={() => this.setState({ currentPage: 1 },
@@ -209,6 +220,9 @@ class LineList extends React.Component {
                                             <a onClick={() => this.deleteLine(record)} style={{ marginRight: 5 }}>
                                                 {deleteLabel}
                                             </a>
+                                            <a onClick={() => this.openLineAppDialog(record)} style={{ marginRight: 5 }}>
+                                                {appLabel}
+                                            </a>
                                         </div>
                                     );
                                   }
@@ -241,6 +255,7 @@ class LineList extends React.Component {
                   closeLoading={() => this.closeLoading()}
                   queryLineList={() => this.setState({ currentPage: 1 }, () => this.queryLineList())}
                 />
+                <LineAppDialog ref={this.lineAppDialog} />
             </div>
         );
     }
