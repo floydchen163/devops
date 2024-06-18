@@ -57,6 +57,13 @@ func DeleteByIds(ids []uint) (bool, error) {
 	return true, nil
 }
 
+func ExistNodes(serviceLineId uint64) (bool, error) {
+	db := commondao.GetPool().Table(LineNodeTab)
+	var count int64
+	db.Where("line_id = ?", serviceLineId).Count(&count)
+	return count > 0, nil
+}
+
 func Create(node LineNode) (uint, error) {
 	db := commondao.GetPool().Table(LineNodeTab)
 	err := db.Create(&node).Error

@@ -4,6 +4,7 @@ import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
 	"devops/src/dao/linedao"
+	"devops/src/dao/linenode"
 	"devops/src/dao/userlinedao"
 	"devops/src/service/appservice"
 	"devops/src/service/servicelineservice"
@@ -238,6 +239,18 @@ func Delete(c *gin.Context) {
 
 	if exists {
 		c.JSON(http.StatusOK, common.DefaultFail("业务线下还有用户，请先删除业务线下用户"))
+		return
+	}
+
+	exists, err = linenode.ExistNodes(id)
+
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("获取数据出错"+err.Error()))
+		return
+	}
+
+	if exists {
+		c.JSON(http.StatusOK, common.DefaultFail("业务线下还有节点，请先删除业务线下节点"))
 		return
 	}
 
