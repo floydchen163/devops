@@ -129,8 +129,7 @@ class LineList extends React.Component {
 
     openLineAppDialog = (record) => {
         try {
-            let lineId = record.id;
-            this.lineAppDialog.current.getInstance().show(lineId);
+            this.lineAppDialog.current.getInstance().show(record);
         } catch (error) {}
     }
 

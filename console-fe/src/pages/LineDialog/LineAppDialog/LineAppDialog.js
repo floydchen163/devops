@@ -4,7 +4,7 @@ import {
     Table,
     Grid,
     Icon,
-    Dialog,
+    Dialog, Button,
 } from '@alifd/next';
 import React from 'react';
 import { request } from '../../../globalLib';
@@ -25,6 +25,7 @@ class LineAppDialog extends React.Component {
         super(props);
         this.state = {
             lineId: 0,
+            serviceLineName: '',
             dialogVisible: false,
             loading: false,
             dataSource: [],
@@ -32,8 +33,11 @@ class LineAppDialog extends React.Component {
     }
 
     show(_line = {}) {
+        let lineId = _line.id;
+        let serviceLineName = _line.serviceLineName;
         this.setState({
-            lineId: _line,
+            lineId,
+            serviceLineName,
             loading: true,
             dialogVisible: true,
         });
@@ -96,7 +100,7 @@ class LineAppDialog extends React.Component {
             lineAppsTip,
         } = locale;
 
-        const { dialogVisible, loading, dataSource } = this.state;
+        const { dialogVisible, loading, dataSource, serviceLineName } = this.state;
 
         const helpTip = (
             <span>
@@ -105,16 +109,23 @@ class LineAppDialog extends React.Component {
               size="large"
               style={{ color: '#1DC11D', marginRight: 10, verticalAlign: 'middle' }}
             />
-                {lineAppsTip}
+                {lineAppsTip + '-' + serviceLineName}
             </span>
+        );
+
+        const footer = (
+            <div className={'next-dialog-right'}>
+                <Button className={'next-btn next-medium next-btn-normal  next-dialog-btn'} onClick={() => this.hide()}>取消</Button>
+            </div>
         );
 
         return (
             <Dialog
               className="service-detail-edit-dialog"
-              style={{ width: 600 }}
+              style={{ width: 800 }}
               title={helpTip}
               visible={dialogVisible}
+              footer={footer}
               footerAlign="center"
               onCancel={() => this.hide()}
               onClose={() => this.hide()}
@@ -123,7 +134,20 @@ class LineAppDialog extends React.Component {
                     <Row style={{ padding: 0 }}>
                         <Col span="24" style={{ padding: 0 }}>
                             <Table dataSource={dataSource} locale={{ empty: pubNoData }}>
-                              <Column title={columnAppName} dataIndex="appName" />
+                              <Column
+                                title={columnAppName}
+                                cell={(value, index, record) => {
+                                    let appName = record.appName;
+                                    let showAppName = appName;
+                                    if (appName.length > 20) {
+                                        showAppName = appName.substring(0, 20) + '...';
+                                    }
+                                    return (
+                                        <div title={appName}>{showAppName}</div>
+                                    );
+                                    }
+                              }
+                              />
                               <Column title={columnCreateTime} dataIndex="gmtCreate" />
                               <Column title={columnModifiedTime} dataIndex="gmtModified" />
                             </Table>
