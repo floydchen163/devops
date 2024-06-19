@@ -77,3 +77,17 @@ func DeleteByUserId(userId uint) (bool, error) {
 	}
 	return true, nil
 }
+
+func FetchUserIds(serviceLineId uint) ([]uint, error) {
+	var data []uint
+	db := commondao.GetPool().Table(UserServiceLineTab)
+	records := db.Raw("select user_id from "+UserServiceLineTab+" where service_line_id = ?", serviceLineId).Find(&data)
+	if records.Error != nil {
+		return nil, records.Error
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return data, nil
+}

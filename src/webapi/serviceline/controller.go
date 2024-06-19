@@ -8,6 +8,7 @@ import (
 	"devops/src/dao/userlinedao"
 	"devops/src/service/appservice"
 	"devops/src/service/servicelineservice"
+	"devops/src/service/userservice"
 	"devops/src/webapi/form"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
@@ -88,6 +89,48 @@ func LineApps(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(lineApps))
+}
+
+func GetLineUser(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	if id <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	users, err := userservice.GetUserInfosByServiceLineId(uint(id))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	var resultList = make([]LineUserVO, 0)
+	if len(users) <= 0 {
+		c.JSON(http.StatusOK, common.SuccessData(resultList))
+		return
+	}
+
+	for _, item := range users {
+		userVO := LineUserVO{
+			UserName:  item.UserName,
+			RealName:  item.RealName,
+			Status:    item.Status,
+			GmtCreate: item.GmtCreate.Format(common.DefaultTimeFormat),
+		}
+		resultList = append(resultList, userVO)
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(resultList))
 }
 
 func Add(c *gin.Context) {

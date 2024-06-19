@@ -202,7 +202,7 @@ const I18N_CONF = {
     deletePrompt: 'User Delete',
     deleteConfirm: 'You Confirm Delete ',
     editLabel: 'Edit',
-    unlockUserStatusLabel: 'Unlock',
+    unlockUserStatusLabel: 'Normal',
     lockUserStatusLabel: 'Lock',
     userStatusLabel: 'Status',
     userStatusChangePrompt: 'User Status Change Prompt',
@@ -308,6 +308,7 @@ const I18N_CONF = {
     deleteConfirm: 'You Confirm Delete This Service Line:',
     columnModifiedTime: 'Modified Time',
     appLabel: 'Apps',
+    userLabel: 'Users',
   },
   LineAppDialog: {
     pubNoData: 'No Data',
@@ -500,6 +501,16 @@ const I18N_CONF = {
     configDescPlaceholder: 'Please Input Config Description',
     configContentLabel: 'Config Content',
     configContentPlaceholder: 'Please Input Config Content',
+  },
+  LineUserDialog: {
+    pubNoData: 'No Data',
+    columnUserName: 'User Name',
+    columnRealName: 'Nick Name',
+    columnCreateTime: 'Create Time',
+    columnStatus: 'Status',
+    unlockUserStatusLabel: 'Normal',
+    lockUserStatusLabel: 'Lock',
+    lineUserTip: 'Service Line User Manager',
   },
 };
 

@@ -277,6 +277,7 @@ const I18N_CONF = {
     deletePrompt: '删除提示',
     deleteConfirm: '您确认删除该业务线:',
     appLabel: '应用',
+    userLabel: '用户',
   },
   EditLineDialog: {
     createLine: '创建业务线',
@@ -505,6 +506,16 @@ const I18N_CONF = {
     configDescPlaceholder: '请输入配置描述',
     configContentLabel: '配置内容',
     configContentPlaceholder: '请输入配置内容',
+  },
+  LineUserDialog: {
+    pubNoData: '暂无数据',
+    columnUserName: '账号',
+    columnRealName: '用户名',
+    columnCreateTime: '创建时间',
+    columnStatus: '状态',
+    unlockUserStatusLabel: '正常',
+    lockUserStatusLabel: '禁止',
+    lineUserTip: '业务线用户管理',
   },
 };
 

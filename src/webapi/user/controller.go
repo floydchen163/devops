@@ -56,28 +56,33 @@ func BasicAuth(c *gin.Context) {
 	}
 	log := logger.GetInstance()
 
-	lt := c.Request.Header.Get(common.LoginTime)
-	if lt == "" {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "授权超时"))
-		return
-	}
-	loginTime, err := strconv.ParseInt(lt, 10, 64)
-	if err != nil {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, err.Error()))
-		return
-	}
-	if now.Unix()-LoginExpireTime >= loginTime {
-		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "授权超时"))
-		return
-	}
+	protocol := c.Request.Header.Get("Sec-WebSocket-Protocol")
+	// websocket 验证
+	isWebSocket := protocol != ""
+	authInfo := ""
+	if isWebSocket {
+		authInfo, _ = url.QueryUnescape(protocol)
+	} else {
+		authInfo = c.Request.Header.Get(common.AUTHORIZATION)
 
-	authInfo := c.Request.Header.Get(common.AUTHORIZATION)
-	if authInfo == "" {
-		protocol := c.Request.Header.Get("Sec-WebSocket-Protocol")
-		if protocol != "" {
-			authInfo, _ = url.QueryUnescape(protocol)
+		// 非websocket 进行登录时间验证
+		lt := c.Request.Header.Get(common.LoginTime)
+		if lt == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "授权超时"))
+			return
+		}
+
+		loginTime, err := strconv.ParseInt(lt, 10, 64)
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, err.Error()))
+			return
+		}
+		if now.Unix()-LoginExpireTime >= loginTime {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "授权超时"))
+			return
 		}
 	}
+
 	if authInfo == "" {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "auth fails"))
 		return

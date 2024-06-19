@@ -12,7 +12,7 @@ func GetUserInfoById(id uint) (*userdao.User, error) {
 	return userdao.GetUserInfoById(id)
 }
 
-//根据username获取用户信息
+// 根据username获取用户信息
 func GetUserInfoByName(name string) (*userdao.User, error) {
 	return userdao.GetUserInfoByName(name)
 }
@@ -72,4 +72,13 @@ func SaveUserRole(userRole *userroledao.UserRole) (bool, error) {
 
 func GetUserRoleByUserIds(userIds []uint) ([]userroledao.UserRole, error) {
 	return userroledao.GetUserRoleByUserIds(userIds)
+}
+
+func GetUserInfosByServiceLineId(serviceLineId uint) ([]userdao.User, error) {
+	userIds, err := userlinedao.FetchUserIds(serviceLineId)
+	if err != nil {
+		return nil, err
+	}
+
+	return userdao.GetUserList(userIds)
 }

@@ -4,6 +4,7 @@ import { request } from '../../globalLib';
 import './LineList.scss';
 import EditLineDialog from '../LineDialog/EditLineDialog';
 import LineAppDialog from '../LineDialog/LineAppDialog';
+import LineUserDialog from '../LineDialog/LineUserDialog';
 
 import {
     Button,
@@ -45,6 +46,7 @@ class LineList extends React.Component {
         this.field = new Field(this);
         this.editLineDialog = React.createRef();
         this.lineAppDialog = React.createRef();
+        this.lineUserDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -133,6 +135,12 @@ class LineList extends React.Component {
         } catch (error) {}
     }
 
+    openLineUserDialog = record => {
+        try {
+            this.lineUserDialog.current.getInstance().show(record);
+        } catch (error) {}
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -149,6 +157,7 @@ class LineList extends React.Component {
             deleteLabel,
             editLabel,
             appLabel,
+            userLabel,
         } = locale;
 
         const { lineInput } = this.state;
@@ -222,6 +231,9 @@ class LineList extends React.Component {
                                             <a onClick={() => this.openLineAppDialog(record)} style={{ marginRight: 5 }}>
                                                 {appLabel}
                                             </a>
+                                            <a onClick={() => this.openLineUserDialog(record)} style={{ marginRight: 5 }}>
+                                                {userLabel}
+                                            </a>
                                         </div>
                                     );
                                   }
@@ -255,6 +267,7 @@ class LineList extends React.Component {
                   queryLineList={() => this.setState({ currentPage: 1 }, () => this.queryLineList())}
                 />
                 <LineAppDialog ref={this.lineAppDialog} />
+                <LineUserDialog ref={this.lineUserDialog} />
             </div>
         );
     }
