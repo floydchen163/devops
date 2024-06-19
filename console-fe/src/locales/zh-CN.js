@@ -171,6 +171,12 @@ const I18N_CONF = {
     deletePrompt: '用户删除',
     deleteConfirm: '你确认删除 ',
     editLabel: '编辑',
+    unlockUserStatusLabel: '启用',
+    lockUserStatusLabel: '禁用',
+    userStatusLabel: '状态',
+    userStatusChangePrompt: '用户状态变更提示框',
+    lockUserStatusTip: '您确认禁用',
+    unlockUserStatusTip: '您确认启用',
   },
   EditUserDialog: {
     createUser: '创建用户',

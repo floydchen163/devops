@@ -19,6 +19,7 @@ const (
 	UserAddPath                = "/ops/user/add"
 	UserUpdatePath             = "/ops/user/modify"
 	UserDeletePath             = "/ops/user/delete"
+	UserChangeStatusPath       = "/ops/user/changeStatus"
 	AppSearchPath              = "/ops/app/search"
 	UserSearchPath             = "/ops/app/userSearch"
 	AppUpdatePath              = "/ops/app/modify"
@@ -87,6 +88,7 @@ const (
 	ContentType               = "Content-Type"
 
 	DefaultAdmin          = "ADMIN"
+	DefaultAdminName      = "admin"
 	DefaultRpm            = "RPM"
 	DefaultOps            = "OPS"
 	ContextUserId         = "userId"

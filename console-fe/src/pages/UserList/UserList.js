@@ -49,6 +49,47 @@ class UserList extends React.Component {
         this.queryUserList();
     }
 
+    changeUserStatus = (record) => {
+        let userStatus = record.status;
+        let realName = record.realName;
+        const {
+            lockUserStatusTip,
+            unlockUserStatusTip,
+            userStatusChangePrompt
+        } = this.props.locale;
+
+        let showContent = '';
+        if (userStatus == 1) {
+            showContent = lockUserStatusTip + realName;
+        } else {
+            showContent = unlockUserStatusTip + realName;
+        }
+
+        let changedStatus = userStatus == 1 ? 2 : 1;
+
+        Dialog.confirm({
+            title: userStatusChangePrompt,
+            content: showContent,
+            onOk: () => {
+                request({
+                    url: `ops/user/changeStatus?id=${record.id}&status=${changedStatus}`,
+                    method: 'GET',
+                    success: (res) => {
+                        if (!res.success) {
+                            Message.error(res.msg);
+                            return;
+                        }
+
+                        this.queryUserList();
+                    },
+                    error: (e) => {
+                        Message.error(e);
+                    }
+                });
+            },
+        });
+    }
+
     deleteUser = (record) => {
         const { deletePrompt, deleteConfirm } = this.props.locale;
         const parameter = [
@@ -130,6 +171,11 @@ class UserList extends React.Component {
         });
     }
 
+    rowColor = row => {
+        let userStatus = row.status;
+        return ({ className: userStatus != 1 ? 'red' : '' });
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -146,6 +192,9 @@ class UserList extends React.Component {
             operation,
             deleteLabel,
             editLabel,
+            lockUserStatusLabel,
+            unlockUserStatusLabel,
+            userStatusLabel,
         } = locale;
 
         const { userNameInput, currentPage } = this.state;
@@ -196,16 +245,28 @@ class UserList extends React.Component {
                           <Table
                             dataSource={this.state.dataSource}
                             locale={{ empty: pubNoData }}
-                                // rowProps={row => this.rowColor(row)}
+                            rowProps={row => this.rowColor(row)}
                           >
                               <Column title={columnUserName} dataIndex="userName" />
                               <Column title={columnRealName} dataIndex="realName" />
                               <Column title={columnRoleName} dataIndex="roleName" />
+                              <Column
+                                title={userStatusLabel}
+                                cell={(value, index, record) => {
+                                    let userStatus = record.status;
+                                    let showStatus = (userStatus !== undefined && userStatus == 1) ? unlockUserStatusLabel : lockUserStatusLabel;
+                                    return (
+                                        <div>{showStatus}</div>
+                                    );
+                                }}
+                              />
                               <Column title={columnCreateTime} dataIndex="gmtCreate" />
                               <Column
                                 title={operation}
                                 align="center"
                                 cell={(value, index, record) => {
+                                    let userStatus = record.status;
+                                    let showStatus = (userStatus !== undefined && userStatus == 1) ? lockUserStatusLabel : unlockUserStatusLabel;
                                     return (
                                         <div>
                                             <a onClick={() => this.openEditUserDialog(record)} style={{ marginRight: 5 }}>
@@ -213,6 +274,9 @@ class UserList extends React.Component {
                                             </a>
                                             <a onClick={() => this.deleteUser(record)} style={{ marginRight: 5 }}>
                                                 {deleteLabel}
+                                            </a>
+                                            <a onClick={() => this.changeUserStatus(record)} style={{ marginRight: 5 }}>
+                                                {showStatus}
                                             </a>
                                         </div>
                                     );

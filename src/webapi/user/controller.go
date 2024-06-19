@@ -103,6 +103,12 @@ func BasicAuth(c *gin.Context) {
 		return
 	}
 
+	if !user.IsValid() {
+		log.Error("user " + account.UserName + " is not valid")
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "user lock"))
+		return
+	}
+
 	password := account.Password
 	dbPassword := user.Password
 	if password != dbPassword {
@@ -149,6 +155,12 @@ func Login(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail("user or password not match"))
 		return
 	}
+
+	if !dbUser.IsValid() {
+		c.JSON(http.StatusOK, common.DefaultFail("当前用户已被禁用，请联系管理员"))
+		return
+	}
+
 	var password, dbPassword string
 	password = account.Password
 	dbPassword = dbUser.Password
@@ -262,6 +274,56 @@ func AddUser(c *gin.Context) {
 		userservice.AddUserServiceLine(userServiceLines)
 	}
 
+	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func ChangeUserStatus(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	status, ok := c.GetQuery("status")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入status"))
+		return
+	}
+
+	if status != "1" && status != "2" {
+		c.JSON(http.StatusOK, common.DefaultFail("status输入有误"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	user, err := userservice.GetUserInfoById(uint(id))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("jude user cause error:"+err.Error()))
+		return
+	}
+
+	if user.Id == 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("user not exist, please check!"))
+		return
+	}
+
+	if user.UserName == common.DefaultAdminName {
+		c.JSON(http.StatusOK, common.DefaultFail("管理员无法禁用"))
+		return
+	}
+
+	statusInt, _ := strconv.Atoi(status)
+
+	updateUser := userdao.User{
+		Id:     uint(id),
+		Status: statusInt,
+	}
+
+	userservice.ModifyUser(&updateUser)
 	c.JSON(http.StatusOK, common.SuccessData(true))
 }
 
@@ -395,6 +457,7 @@ func ListUser(c *gin.Context) {
 			RealName:  el.RealName,
 			GmtCreate: el.GmtCreate.Format(common.DefaultTimeFormat),
 			RoleName:  common.DefaultOps,
+			Status:    el.Status,
 			RoleId:    3,
 		}
 

@@ -202,6 +202,12 @@ const I18N_CONF = {
     deletePrompt: 'User Delete',
     deleteConfirm: 'You Confirm Delete ',
     editLabel: 'Edit',
+    unlockUserStatusLabel: 'Unlock',
+    lockUserStatusLabel: 'Lock',
+    userStatusLabel: 'Status',
+    userStatusChangePrompt: 'User Status Change Prompt',
+    lockUserStatusTip: 'Do you confirm to unlock',
+    unlockUserStatusTip: 'Do you confirm to lock',
   },
   EditUserDialog: {
     createUser: 'Create User',

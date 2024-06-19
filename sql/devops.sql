@@ -274,3 +274,5 @@ create table if not exists `app_copy_file` (
     primary key (`id`),
     unique key `uniq_app_id_config_id` (`app_id`, `mapper_file_path`)
 ) ENGINE = InnoDB default charset utf8mb4;
+
+alter table user add column `status` tinyint(1) not null default 1 comment '状态，1：正常，2：锁定';

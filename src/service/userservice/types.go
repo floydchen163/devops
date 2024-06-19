@@ -15,6 +15,7 @@ type UserVO struct {
 	RoleName   string `json:"roleName"`
 	GmtCreate  string `json:"gmtCreate"`
 	ServiceIds []uint `json:"serviceLineIds"`
+	Status     int    `json:"status"`
 }
 
 type UserQuery struct {
