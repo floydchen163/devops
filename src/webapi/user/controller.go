@@ -152,7 +152,7 @@ func Login(c *gin.Context) {
 
 	dbUser, err := userservice.GetUserInfoByName(account.UserName)
 	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail("user or password not match"))
+		c.JSON(http.StatusOK, common.DefaultFail("用户或密码不匹配"))
 		return
 	}
 
@@ -165,7 +165,7 @@ func Login(c *gin.Context) {
 	password = account.Password
 	dbPassword = dbUser.Password
 	if password != dbPassword {
-		c.JSON(http.StatusOK, common.DefaultFail("user or password not match"))
+		c.JSON(http.StatusOK, common.DefaultFail("用户或密码不匹配"))
 		return
 	}
 
@@ -241,6 +241,7 @@ func AddUser(c *gin.Context) {
 		Password:    userForm.Password,
 		GmtCreate:   &now,
 		GmtModified: &now,
+		Status:      userdao.UserStatusNormal,
 	}
 
 	userId, err := userservice.AddUser(&user)
