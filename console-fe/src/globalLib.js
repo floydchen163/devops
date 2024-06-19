@@ -506,6 +506,12 @@ const request = (function(_global) {
       config.contentType = 'application/json';
     }
 
+    let loginTime = token.data.LoginTime;
+    let lt = '';
+    if (loginTime !== undefined && loginTime !== null) {
+      lt = loginTime;
+    }
+
     return $.ajax(
       Object.assign({}, config, {
         type: config.type,
@@ -515,8 +521,10 @@ const request = (function(_global) {
         beforeSend(xhr) {
           config.beforeSend && config.beforeSend(xhr);
         },
+
         headers: {
           Authorization: token.data.Authorization,
+          LoginTime: lt,
         },
       })
     ).then(

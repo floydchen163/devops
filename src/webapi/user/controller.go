@@ -24,6 +24,8 @@ import (
 	"time"
 )
 
+const LoginExpireTime = 24 * 60 * 60
+
 func AdminAuth(ctx *gin.Context) {
 	roleName := ctx.GetString(common.ContextRoleName)
 	if common.DefaultAdmin != roleName {
@@ -53,6 +55,22 @@ func BasicAuth(c *gin.Context) {
 		return
 	}
 	log := logger.GetInstance()
+
+	lt := c.Request.Header.Get(common.LoginTime)
+	if lt == "" {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "授权超时"))
+		return
+	}
+	loginTime, err := strconv.ParseInt(lt, 10, 64)
+	if err != nil {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, err.Error()))
+		return
+	}
+	if now.Unix()-LoginExpireTime >= loginTime {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "授权超时"))
+		return
+	}
+
 	authInfo := c.Request.Header.Get(common.AUTHORIZATION)
 	if authInfo == "" {
 		protocol := c.Request.Header.Get("Sec-WebSocket-Protocol")
@@ -154,6 +172,7 @@ func Login(c *gin.Context) {
 	data := map[string]interface{}{
 		common.AUTHORIZATION: authInfo,
 		common.RoleName:      dbRoleName,
+		common.LoginTime:     time.Now().Unix(),
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(data))

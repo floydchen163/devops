@@ -78,6 +78,7 @@ const (
 const (
 	AUTHORIZATION             = "Authorization"
 	RoleName                  = "roleName"
+	LoginTime                 = "LoginTime"
 	AesDefaultSalt            = "Hell0Hap$(A.OO?|ejo*a^__^"
 	ApplicationJson           = "application/json"
 	ApplicationPatchJson      = "application/merge-patch+json"

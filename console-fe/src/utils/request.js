@@ -38,6 +38,11 @@ const request = () => {
 
         let Authorization = token.data.Authorization;
         config.headers = Object.assign({}, headers, { Authorization });
+        let LoginTime = token.data.LoginTime;
+        if (LoginTime !== undefined && LoginTime !== null) {
+          config.headers = Object.assign(config.headers, headers, { LoginTime });
+        }
+
       }
       if (data && isPlainObject(data) && ['post', 'put'].includes(method)) {
         config.data = qs.stringify(data);
