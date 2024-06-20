@@ -278,6 +278,7 @@ const I18N_CONF = {
     deleteConfirm: '您确认删除该业务线:',
     appLabel: '应用',
     userLabel: '用户',
+    nodeLabel: '节点',
   },
   EditLineDialog: {
     createLine: '创建业务线',
@@ -516,6 +517,13 @@ const I18N_CONF = {
     unlockUserStatusLabel: '正常',
     lockUserStatusLabel: '禁止',
     lineUserTip: '业务线用户管理',
+  },
+  LineNodeDialog: {
+    pubNoData: '暂无数据',
+    columnNodeName: '节点名称',
+    columnNodeIp: '节点IP',
+    lineNodeTip: '业务线节点管理',
+    columnNodeStatus: '节点状态',
   },
 };
 

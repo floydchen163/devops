@@ -5,7 +5,7 @@ import './LineList.scss';
 import EditLineDialog from '../LineDialog/EditLineDialog';
 import LineAppDialog from '../LineDialog/LineAppDialog';
 import LineUserDialog from '../LineDialog/LineUserDialog';
-
+import LineNodeDialog from '../LineDialog/LineNodeDialog';
 import {
     Button,
     Field,
@@ -47,6 +47,7 @@ class LineList extends React.Component {
         this.editLineDialog = React.createRef();
         this.lineAppDialog = React.createRef();
         this.lineUserDialog = React.createRef();
+        this.lineNodeDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -141,6 +142,12 @@ class LineList extends React.Component {
         } catch (error) {}
     }
 
+    openLineNodeDialog = record => {
+        try {
+            this.lineNodeDialog.current.getInstance().show(record);
+        } catch (error) {}
+    }
+
     render() {
         const { locale = {} } = this.props;
         const {
@@ -158,6 +165,7 @@ class LineList extends React.Component {
             editLabel,
             appLabel,
             userLabel,
+            nodeLabel,
         } = locale;
 
         const { lineInput } = this.state;
@@ -234,6 +242,9 @@ class LineList extends React.Component {
                                             <a onClick={() => this.openLineUserDialog(record)} style={{ marginRight: 5 }}>
                                                 {userLabel}
                                             </a>
+                                            <a onClick={() => this.openLineNodeDialog(record)} style={{ marginRight: 5 }}>
+                                                {nodeLabel}
+                                            </a>
                                         </div>
                                     );
                                   }
@@ -268,6 +279,7 @@ class LineList extends React.Component {
                 />
                 <LineAppDialog ref={this.lineAppDialog} />
                 <LineUserDialog ref={this.lineUserDialog} />
+                <LineNodeDialog ref={this.lineNodeDialog} />
             </div>
         );
     }

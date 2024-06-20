@@ -12,3 +12,9 @@ type LineUserVO struct {
 	Status    int    `json:"status"`
 	GmtCreate string `json:"gmtCreate"`
 }
+
+type LineNodeVO struct {
+	NodeName string `json:"nodeName"`
+	Ip       string `json:"ip"`
+	Status   string `json:"status"`
+}

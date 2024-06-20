@@ -13,6 +13,7 @@ import (
 	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
 	"devops/src/service/linenodeservice"
+	"devops/src/service/loginerrorservice"
 	"devops/src/service/userservice"
 	"encoding/json"
 	"fmt"
@@ -170,10 +171,29 @@ func Login(c *gin.Context) {
 	password = account.Password
 	dbPassword = dbUser.Password
 	if password != dbPassword {
-		c.JSON(http.StatusOK, common.DefaultFail("用户或密码不匹配"))
+		num, err := loginerrorservice.IncLoginError(uint64(dbUser.Id), func() {
+			updateUser := userdao.User{
+				Id:     dbUser.Id,
+				Status: userdao.UserStatusLocked,
+			}
+			userservice.ModifyUser(&updateUser)
+		})
+
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		if num == 0 {
+			c.JSON(http.StatusOK, common.DefaultFail("您的账号已经被锁定，请联系管理员解绑"))
+		} else {
+			c.JSON(http.StatusOK, common.DefaultFail("用户或密码不匹配, 还有"+strconv.Itoa(num)+"次输错机会"))
+		}
+
 		return
 	}
 
+	loginerrorservice.ResetLoginError(uint64(dbUser.Id))
 	dbRoleName := common.DefaultOps
 	role, err := userservice.GetRoleInfoByUserId(dbUser.Id)
 	if err == nil && role != nil {
@@ -329,6 +349,7 @@ func ChangeUserStatus(c *gin.Context) {
 		Status: statusInt,
 	}
 
+	loginerrorservice.ResetLoginError(id)
 	userservice.ModifyUser(&updateUser)
 	c.JSON(http.StatusOK, common.SuccessData(true))
 }

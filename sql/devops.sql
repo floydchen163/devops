@@ -276,3 +276,15 @@ create table if not exists `app_copy_file` (
 ) ENGINE = InnoDB default charset utf8mb4;
 
 alter table user add column `status` tinyint(1) not null default 1 comment '状态，1：正常，2：锁定';
+
+create table if not exists `login_error_count`
+(
+    `id`          BIGINT(20)   NOT NULL AUTO_INCREMENT,
+    `user_id`     BIGINT(20)   NOT NULL COMMENT '用户id',
+    `count`       INT(11)      NOT NULL DEFAULT 0 COMMENT '错误次数',
+    `login_time`  Date         NOT NULL COMMENT '登录日期',
+    `gmt_create`  DATETIME     NULL COMMENT '创建时间',
+    `gmt_modified` DATETIME    NULL COMMENT '修改时间',
+    primary key (`id`),
+    unique key `uniq_user_id_login_time` (`user_id`, `login_time`)
+) ENGINE = InnoDB default charset utf8mb4;

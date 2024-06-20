@@ -309,6 +309,7 @@ const I18N_CONF = {
     columnModifiedTime: 'Modified Time',
     appLabel: 'Apps',
     userLabel: 'Users',
+    nodeLabel: 'Nodes',
   },
   LineAppDialog: {
     pubNoData: 'No Data',
@@ -511,6 +512,13 @@ const I18N_CONF = {
     unlockUserStatusLabel: 'Normal',
     lockUserStatusLabel: 'Lock',
     lineUserTip: 'Service Line User Manager',
+  },
+  LineNodeDialog: {
+    pubNoData: 'No Data',
+    columnNodeName: 'Node Name',
+    columnNodeIp: 'Node IP',
+    columnNodeStatus: 'Node Status',
+    lineNodeTip: 'Service Line Node Manager',
   },
 };
 

@@ -81,3 +81,20 @@ func BatchCreate(lineNodes []LineNode) (bool, error) {
 	}
 	return true, nil
 }
+
+func FetchNodeIdsByLineId(lineId uint) ([]uint, error) {
+	var result []uint
+	tab := commondao.GetPool().Table(LineNodeTab)
+
+	records := tab.Where("line_id = ?", lineId).Pluck("node_id", &result)
+
+	if records.Error != nil {
+		return nil, records.Error
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+
+	return result, nil
+}

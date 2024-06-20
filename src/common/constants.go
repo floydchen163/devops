@@ -39,6 +39,7 @@ const (
 	LineDeletePath             = "/ops/line/delete"
 	LineAppPath                = "/ops/line/apps"
 	LineUserPath               = "/ops/line/user"
+	LineNodePath               = "/ops/line/node"
 	RuleSearchPath             = "/ops/rule/search"
 	RuleAddPath                = "/ops/rule/addRule"
 	RuleDeletePath             = "/ops/rule/delete"

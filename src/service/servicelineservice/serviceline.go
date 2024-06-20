@@ -3,6 +3,8 @@ package servicelineservice
 import (
 	"devops/src/common"
 	"devops/src/dao/linedao"
+	"devops/src/dao/linenode"
+	"devops/src/dao/nodedao"
 )
 
 func SearchServiceLines(name string, pageNo, pageSize int) (*common.Paginate, error) {
@@ -24,4 +26,16 @@ func SearchServiceLines(name string, pageNo, pageSize int) (*common.Paginate, er
 
 	paginate.SetList(serviceLineVoList)
 	return paginate, nil
+}
+
+func GetNodesByLineId(id uint) ([]nodedao.Node, error) {
+	nodeIds, err := linenode.FetchNodeIdsByLineId(id)
+	if err != nil {
+		return nil, err
+	}
+	nodes, err := nodedao.FetchNodesByIds(nodeIds)
+	if err != nil {
+		return nil, err
+	}
+	return nodes, nil
 }

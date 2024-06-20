@@ -133,6 +133,52 @@ func GetLineUser(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(resultList))
 }
 
+func GetLineNode(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	if id <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+	nodes, err := servicelineservice.GetNodesByLineId(uint(id))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	var resultList = make([]LineNodeVO, 0)
+	if len(nodes) <= 0 {
+		c.JSON(http.StatusOK, common.SuccessData(resultList))
+		return
+	}
+
+	for _, item := range nodes {
+		status := ""
+		if item.IsOnline() {
+			status = "Online"
+		} else {
+			status = "Offline"
+		}
+		nodeVO := LineNodeVO{
+			NodeName: item.NodeName,
+			Ip:       item.Ip,
+			Status:   status,
+		}
+		resultList = append(resultList, nodeVO)
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(resultList))
+}
+
 func Add(c *gin.Context) {
 	rawData, err := c.GetRawData()
 	if err != nil {

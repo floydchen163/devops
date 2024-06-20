@@ -42,12 +42,12 @@ class LineUserDialog extends React.Component {
             dialogVisible: true,
         });
         setTimeout(() => {
-            this.queryLineAppList();
+            this.queryLineUserList();
         }, 80);
 
     }
 
-    queryLineAppList() {
+    queryLineUserList() {
         const { lineId } = this.state;
         let data = {};
         request({
