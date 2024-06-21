@@ -423,9 +423,6 @@ func (op *MulitProcessor) Callback(checkStatus int, err error) bool {
 			processor.Callback(checkStatus, err)
 		}
 	}
-	//op.RecordCheckProcessor.Callback(checkStatus, err)
-	//op.DingtalkProcessor.Callback(checkStatus, err)
-	//op.DockerRestartProcessor.Callback(checkStatus, err)
 	return true
 }
 

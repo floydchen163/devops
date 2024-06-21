@@ -602,6 +602,21 @@ func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, erro
 	return true, nil
 }
 
+func downHealthCheck(appName, ip string) {
+	// 取消健康检查
+	now := time.Now()
+	oneMonthBefore := now.Add(-30 * 24 * time.Hour)
+	deploylogdao.DeleteDeployLogs(&oneMonthBefore)
+	deployLog := deploylogdao.DeployLog{
+		AppName:     appName,
+		Instance:    ip,
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+
+	deploylogdao.AddDeployLog(&deployLog)
+}
+
 // docker发布
 func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool {
 	defer close(ch)
@@ -657,12 +672,12 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 
 	nodeSync := opssync.GetSync(*node)
 	defer nodeSync.SetSyncContainerFlag(true)
+
 	// 容器存在
 	if cn != nil && len(cn) > 0 {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]已存在, 进行容器删除...", appName))
 
 		cid := cn[0].ID
-		//imageId := cn[0].ImageID
 		image := cn[0].Image
 		status, exists := common.StatusMap[cn[0].State]
 		if !exists {
@@ -688,6 +703,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 				}
 			}
 
+			downHealthCheck(appName, node.Ip)
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]版本[%s]进行停止操作...", appName, image))
 			_, err = operator.Stop(cid)
 			if err != nil {
@@ -695,6 +711,8 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 				// 强制remove， 所以只打日志
 				//return false
 			}
+		} else {
+			downHealthCheck(appName, node.Ip)
 		}
 
 		nodeSync.SetSyncContainerFlag(false)
@@ -707,6 +725,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		}
 	} else {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]不存在, 容器删除跳过...", appTemplate.AppName))
+		downHealthCheck(appName, node.Ip)
 	}
 
 	ch <- nodeLog.getLog(fmt.Sprintf("拉取应用镜像[%s]...", imageUrl))
@@ -845,17 +864,6 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 
 	now := time.Now()
-	oneMonthBefore := now.Add(-30 * 24 * time.Hour)
-	deploylogdao.DeleteDeployLogs(&oneMonthBefore)
-	log := deploylogdao.DeployLog{
-		AppName:     appName,
-		Instance:    node.Ip,
-		GmtCreate:   &now,
-		GmtModified: &now,
-	}
-
-	deploylogdao.AddDeployLog(&log)
-
 	fileMap, err := appfileservice.GetAppFileMapByAppId(uint64(appId))
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]获取文件拷贝信息失败%v", appName, err))
