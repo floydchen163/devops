@@ -108,6 +108,40 @@ func DeleteConfig(c *gin.Context) {
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
 
+func FetchRelationApps(c *gin.Context) {
+	val, ok := c.GetQuery("id")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	apps, err := configservice.FetchRelationApps(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	configAppVos := []ConfigAppVO{}
+	if len(apps) == 0 {
+		c.JSON(http.StatusOK, common.SuccessData(configAppVos))
+		return
+	}
+
+	for _, app := range apps {
+		configAppVos = append(configAppVos, ConfigAppVO{
+			AppName:     app.AppName,
+			GmtCreate:   app.GmtCreate.Format(common.DefaultTimeFormat),
+			GmtModified: app.GmtModified.Format(common.DefaultTimeFormat),
+		})
+	}
+	c.JSON(http.StatusOK, common.SuccessData(configAppVos))
+}
+
 func UpdateConfig(c *gin.Context) {
 	rawData, err := c.GetRawData()
 	if err != nil {

@@ -2,6 +2,7 @@ package configservice
 
 import (
 	"devops/src/common"
+	"devops/src/dao/appdao"
 	"devops/src/dao/appfiledao"
 	"devops/src/dao/configdao"
 )
@@ -43,6 +44,19 @@ func DeleteConfig(id uint64) (bool, error) {
 
 func GetAllConfig() ([]configdao.Config, error) {
 	return configdao.GetAllConfig()
+}
+
+func FetchRelationApps(configId uint64) ([]appdao.App, error) {
+	appIds, err := appfiledao.GetAppIdsByConfigId(configId)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(appIds) <= 0 {
+		return nil, nil
+	}
+
+	return appdao.GetAppsByIds(appIds)
 }
 
 func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {

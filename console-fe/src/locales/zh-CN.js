@@ -498,6 +498,7 @@ const I18N_CONF = {
     deleteLabel: '删除',
     deleteRecordPrompt: '配置删除',
     contentPrompt: '您确认删除该配置',
+    relationAppLabel: '关联应用',
   },
   ConfigDialog: {
     configLabel: '添加配置',
@@ -525,6 +526,13 @@ const I18N_CONF = {
     lineNodeTip: '业务线节点管理',
     columnNodeStatus: '节点状态',
   },
+  ConfigAppDialog: {
+    pubNoData: '暂无数据',
+    columnAppName: '应用名称',
+    columnCreateTime: '创建时间',
+    columnModifiedTime: '修改时间',
+    configAppsTip: '配置关联应用',
+  }
 };
 
 export default I18N_CONF;

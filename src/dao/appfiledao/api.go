@@ -92,3 +92,17 @@ func GetAppFilesByConfigId(configId uint64) ([]AppFile, error) {
 	}
 	return appFiles, nil
 }
+
+func GetAppIdsByConfigId(configId uint64) ([]uint64, error) {
+	db := commondao.GetPool().Table(AppFileTab)
+	var appIds []uint64
+	records := db.Model(&AppFile{}).Select("app_id").Where("config_id = ?", configId).Find(&appIds)
+	err := records.Error
+	if err != nil {
+		return nil, err
+	}
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return appIds, nil
+}

@@ -493,6 +493,7 @@ const I18N_CONF = {
     deleteLabel: 'Delete',
     deleteRecordPrompt: 'Config Delete',
     contentPrompt: 'Do You Need Delete This Config!',
+    relationAppLabel: 'Relation App',
   },
   ConfigDialog: {
     configLabel: 'Add Config',
@@ -520,6 +521,13 @@ const I18N_CONF = {
     columnNodeStatus: 'Node Status',
     lineNodeTip: 'Service Line Node Manager',
   },
+  ConfigAppDialog: {
+    pubNoData: 'No Data',
+    columnAppName: 'App Name',
+    columnCreateTime: 'Create Time',
+    columnModifiedTime: 'Modified Time',
+    configAppsTip: 'Relation App Manager',
+  }
 };
 
 export default I18N_CONF;

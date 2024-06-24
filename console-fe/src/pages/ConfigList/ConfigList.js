@@ -16,6 +16,7 @@ import {
 } from '@alifd/next';
 import ConfigDialog from '../ConfigDialog';
 import CodeMirrorDialog from '../CodeMirrorDialog';
+import ConfigAppDialog from '../ConfigAppDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -41,6 +42,7 @@ class ConfigList extends React.Component {
         this.field = new Field(this);
         this.configAddDialog = React.createRef();
         this.codeDialog = React.createRef();
+        this.configAppDialog = React.createRef();
     }
 
     componentDidMount() {
@@ -103,6 +105,12 @@ class ConfigList extends React.Component {
         this.codeDialog.current.getInstance().show(app);
     }
 
+    relationApp = (record) => {
+        try {
+            this.configAppDialog.current.getInstance().show(record);
+        } catch (e) {}
+    }
+
     deleteRecord = (record) => {
         const { deleteRecordPrompt, contentPrompt } = this.props.locale;
         Dialog.confirm({
@@ -150,6 +158,7 @@ class ConfigList extends React.Component {
             operation,
             editLabel,
             deleteLabel,
+            relationAppLabel,
         } = locale;
 
         const { init, getValue } = this.field;
@@ -229,6 +238,11 @@ class ConfigList extends React.Component {
                                               {deleteLabel}
                                           </a>
                                       );
+                                      ops.push(
+                                          <a onClick={() => this.relationApp(record)} style={{ marginRight: 5 }} key={record.id + '-relation'}>
+                                              {relationAppLabel}
+                                          </a>
+                                      );
                                       return (<div>{ops}</div>);
                                   }
                                   }
@@ -262,6 +276,7 @@ class ConfigList extends React.Component {
                   ref={this.codeDialog}
                   confirm={() => this.setState({ currentPage, nameInput }, () => this.queryConfigList())}
                 />
+                <ConfigAppDialog ref={this.configAppDialog} />
             </div>
         );
 

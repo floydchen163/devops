@@ -75,6 +75,7 @@ const (
 	ConfigUpdatePath           = "/ops/config/update"
 	ConfigDeletePath           = "/ops/config/delete"
 	ConfigSearchPath           = "/ops/config/search"
+	ConfigRelationAppPath      = "/ops/config/apps"
 	ConfigGetPath              = "/ops/config/get"
 )
 

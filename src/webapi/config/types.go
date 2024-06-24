@@ -6,3 +6,9 @@ type ConfigForm struct {
 	ConfigDesc string `json:"configDesc" validate:"required"`
 	Content    string `json:"content" validate:"required"`
 }
+
+type ConfigAppVO struct {
+	AppName     string `json:"appName"`
+	GmtCreate   string `json:"gmtCreate"`
+	GmtModified string `json:"gmtModified"`
+}
