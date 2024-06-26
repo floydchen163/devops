@@ -234,28 +234,7 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 		if status == 1 {
 			continue
 		}
-		ch := make(chan string, 5000)
-		go func() {
-			for {
-				exit := false
-				select {
-				case t, ok := <-ch:
-					if ok {
-						ext, _ := deploydao.LoadDeployApplyExtById(id)
-						ext.Logs = ext.Logs + common.Enter + t
-						deploydao.UpdateDeployApplyExt(ext, "logs")
-					} else {
-						exit = true
-					}
-				}
-
-				if exit {
-					break
-				}
-			}
-		}()
-
-		success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i+1, ch)
+		success := deployOneNode(da, id, nodeId, app, i)
 		ns := -1
 		if success {
 			ns = 1
@@ -305,6 +284,36 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	}
 
 	return result, nil
+}
+
+/**
+ * 发布一个节点
+ * i: 序号，从0开始
+ */
+func deployOneNode(da *deploydao.DeployApply, id uint, nodeId uint, app *appdao.App, i int) bool {
+	ch := make(chan string, 5000)
+	go func() {
+		for {
+			exit := false
+			select {
+			case t, ok := <-ch:
+				if ok {
+					ext, _ := deploydao.LoadDeployApplyExtById(id)
+					ext.Logs = ext.Logs + common.Enter + t
+					deploydao.UpdateDeployApplyExt(ext, "logs")
+				} else {
+					exit = true
+				}
+			}
+
+			if exit {
+				break
+			}
+		}
+	}()
+
+	success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i+1, ch)
+	return success
 }
 
 func LoadDeployApplyByCondition(appName, imageVersion string, statusList []common.DeployStatus) (*deploydao.DeployApply, error) {
