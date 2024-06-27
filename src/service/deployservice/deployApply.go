@@ -3,6 +3,7 @@ package deployservice
 import (
 	"devops/src/common"
 	"devops/src/dao/appdao"
+	"devops/src/dao/applydeploynodedao"
 	"devops/src/dao/deploydao"
 	"devops/src/dao/userdao"
 	"devops/src/dao/userroledao"
@@ -11,10 +12,10 @@ import (
 	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
 	"devops/src/service/userservice"
-	"fmt"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/robfig/cron"
 	"math/rand"
+	"sort"
 	"strconv"
 	"sync"
 	"time"
@@ -197,7 +198,7 @@ func ModifyDeployInfo(apply *deploydao.DeployApply) (bool, error) {
 func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	id := da.Id
 	appName := da.AppName
-	ext, err := deploydao.LoadDeployApplyExtById(id)
+	deployNodes, err := applydeploynodedao.FetchByApplyId(uint64(id), "id", "apply_id", "node_id", "status")
 	if err != nil {
 		return false, err
 	}
@@ -222,28 +223,50 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	}
 	prometheusCounter.Inc()
 
-	nodeApplyStatuses, err := ext.GetNodeStatus()
-	if err != nil {
-		return false, err
-	}
-
-	result := true
-	for i, s := range nodeApplyStatuses {
-		nodeId := s.NodeId
+	var filterDeployNodes []applydeploynodedao.ApplyDeployNode
+	for i, s := range deployNodes {
+		seq := i
+		// 设置顺序
+		deployNodes[i].Seq = &seq
 		status := s.Status
-		if status == 1 {
+		if status == applydeploynodedao.ApplyDeployStatusSuccess {
 			continue
 		}
-		success := deployOneNode(da, id, nodeId, app, i)
-		ns := -1
-		if success {
-			ns = 1
-		}
-		nodeApplyStatuses[i].Status = ns
-		ext.SetNodeStatus(nodeApplyStatuses)
-		deploydao.UpdateDeployApplyExt(ext, "node_status")
+		filterDeployNodes = append(filterDeployNodes, deployNodes[i])
+	}
 
-		result = result && success
+	if len(filterDeployNodes) <= 0 {
+		return true, nil
+	}
+
+	batch := DeployApplyBatch{ApplyDeployNodes: filterDeployNodes}
+	applyDeployNodeMap := batch.GetBatchNodes()
+	var keys []int
+	for k, _ := range applyDeployNodeMap {
+		keys = append(keys, k)
+	}
+	sort.Sort(sort.IntSlice(keys))
+
+	result := true
+	for _, k := range keys {
+		deployNodes := applyDeployNodeMap[k]
+		if len(*deployNodes) <= 0 {
+			continue
+		}
+
+		var wg sync.WaitGroup
+		wg.Add(len(*deployNodes))
+		limiter := common.NewLimit(10)
+		for _, s := range *deployNodes {
+			nodeId := s.NodeId
+			limiter.Run(func() {
+				defer wg.Done()
+				success := deployOneNode(da, id, uint(nodeId), app, *s.Seq)
+				result = result && success
+			})
+		}
+
+		wg.Wait()
 		if !result {
 			break
 		}
@@ -278,9 +301,6 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	if result {
 		// 设置当前发布版本
 		appservice.UpdateAppImageVersion(da.AppName, da.GetVersion())
-		ext, _ := deploydao.LoadDeployApplyExtById(id)
-		ext.Logs = ext.Logs + "\n" + fmt.Sprintf("%s 版本发布[%s]成功", time.Now().Format(common.DefaultMillTimeFormat), da.GetVersion())
-		deploydao.UpdateDeployApplyExt(ext, "logs")
 	}
 
 	return result, nil
@@ -292,15 +312,20 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
  */
 func deployOneNode(da *deploydao.DeployApply, id uint, nodeId uint, app *appdao.App, i int) bool {
 	ch := make(chan string, 5000)
+	applyId := uint64(id)
+	nId := uint64(nodeId)
 	go func() {
 		for {
 			exit := false
 			select {
 			case t, ok := <-ch:
 				if ok {
-					ext, _ := deploydao.LoadDeployApplyExtById(id)
-					ext.Logs = ext.Logs + common.Enter + t
-					deploydao.UpdateDeployApplyExt(ext, "logs")
+					applyNode, err := applydeploynodedao.LoadByApplyIdAndNodeId(applyId, nId)
+					if err != nil {
+						exit = true
+					}
+					applyNode.Logs = applyNode.Logs + common.Enter + t
+					applydeploynodedao.Modify(applyNode, "logs")
 				} else {
 					exit = true
 				}
@@ -312,7 +337,24 @@ func deployOneNode(da *deploydao.DeployApply, id uint, nodeId uint, app *appdao.
 		}
 	}()
 
+	applyNodeInfo := &applydeploynodedao.ApplyDeployNode{
+		ApplyId: applyId,
+		NodeId:  nId,
+		Status:  applydeploynodedao.ApplyDeployStatusRunning,
+	}
+
+	applydeploynodedao.Modify(applyNodeInfo, "status")
 	success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i+1, ch)
+	ns := applydeploynodedao.ApplyDeployStatusFail
+	if success {
+		ns = applydeploynodedao.ApplyDeployStatusSuccess
+	}
+	applyNodeInfo = &applydeploynodedao.ApplyDeployNode{
+		ApplyId: applyId,
+		NodeId:  nId,
+		Status:  ns,
+	}
+	applydeploynodedao.Modify(applyNodeInfo, "status")
 	return success
 }
 
@@ -320,9 +362,9 @@ func LoadDeployApplyByCondition(appName, imageVersion string, statusList []commo
 	return deploydao.LoadDeployApplyByCondition(appName, imageVersion, statusList)
 }
 
-func SaveDeployApplyExt(ext *deploydao.DeployApplyExt) (bool, error) {
-	return deploydao.SaveDeployApplyExt(ext)
-}
+//func SaveDeployApplyExt(ext *deploydao.DeployApplyExt) (bool, error) {
+//	return deploydao.SaveDeployApplyExt(ext)
+//}
 
 func CountApplyDeployByUserId(userId uint64) (int, error) {
 	return deploydao.CountApplyDeployByUserId(userId)

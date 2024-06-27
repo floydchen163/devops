@@ -3,6 +3,7 @@ package deploy
 import (
 	"database/sql"
 	"devops/src/common"
+	"devops/src/dao/applydeploynodedao"
 	"devops/src/dao/deploydao"
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userroledao"
@@ -132,32 +133,24 @@ func Apply(c *gin.Context) {
 		return
 	}
 
-	var nodeStatuses []deploydao.NodeApplyStatus
+	var applyDeployNodes []applydeploynodedao.ApplyDeployNode
 	for _, item := range containers {
-		nodeStatus := deploydao.NodeApplyStatus{
-			NodeId: item.NodeId,
-			Status: 0, // 0 未发布 -1:发布失败 1:发布成功
+		applyDeployNode := applydeploynodedao.ApplyDeployNode{
+			ApplyId:     uint64(id),
+			NodeId:      uint64(item.NodeId),
+			Status:      1,
+			GmtCreate:   &now,
+			GmtModified: &now,
 		}
-
-		nodeStatuses = append(nodeStatuses, nodeStatus)
+		applyDeployNodes = append(applyDeployNodes, applyDeployNode)
 	}
 
-	ext := &deploydao.DeployApplyExt{
-		Id:          id,
-		GmtCreate:   &now,
-		GmtModified: &now,
-	}
-
-	_, err = ext.SetNodeStatus(nodeStatuses)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-		return
-	}
-
-	_, err = deployservice.SaveDeployApplyExt(ext)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-		return
+	if len(applyDeployNodes) > 0 {
+		_, err = applydeploynodedao.BatchAdd(applyDeployNodes)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
 	}
 
 	uu, err := userservice.GetUserInfoById(userId)
@@ -627,27 +620,24 @@ func Rollback(c *gin.Context) {
 		return
 	}
 
-	var nodeStatuses []deploydao.NodeApplyStatus
+	var applyDeployNodes []applydeploynodedao.ApplyDeployNode
 	for _, item := range containers {
-		nodeStatus := deploydao.NodeApplyStatus{
-			NodeId: item.NodeId,
-			Status: 0, // 0 未发布 -1:发布失败 1:发布成功
+		applyDeployNode := applydeploynodedao.ApplyDeployNode{
+			ApplyId:     uint64(id),
+			NodeId:      uint64(item.NodeId),
+			Status:      1,
+			GmtCreate:   &now,
+			GmtModified: &now,
 		}
-
-		nodeStatuses = append(nodeStatuses, nodeStatus)
+		applyDeployNodes = append(applyDeployNodes, applyDeployNode)
 	}
 
-	ext := &deploydao.DeployApplyExt{
-		Id:          id,
-		GmtCreate:   &now,
-		GmtModified: &now,
-	}
-
-	ext.SetNodeStatus(nodeStatuses)
-	_, err = deployservice.SaveDeployApplyExt(ext)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-		return
+	if len(applyDeployNodes) > 0 {
+		_, err = applydeploynodedao.BatchAdd(applyDeployNodes)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
 	}
 
 	deployApply.Id = id
@@ -720,12 +710,6 @@ func Deploy(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail("申请期间，应用版本已更新，请关闭该发布单，重新申请！"))
 		return
 	}
-
-	//if tag.Id < currentTag.Id {
-	//	c.JSON(http.StatusOK, common.DefaultFail("发布版本比现有版本老，回滚请到应用回滚页面操作？"))
-	//	return
-	//log.Info(fmt.Sprintf("发布版本比现有版本老，进行版本回滚,操作者:%d", c.GetUint(common.ContextUserId)))
-	//}
 
 	// 发布
 	go func() {

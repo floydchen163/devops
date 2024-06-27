@@ -288,3 +288,15 @@ create table if not exists `login_error_count`
     primary key (`id`),
     unique key `uniq_user_id_login_time` (`user_id`, `login_time`)
 ) ENGINE = InnoDB default charset utf8mb4;
+
+create table if not exists `apply_deploy_node_info` (
+    `id` bigint(20) not null auto_increment,
+    `apply_id` bigint(20) not null comment '申请单id',
+    `node_id` bigint(20) not null comment '节点id',
+    `status` tinyint(1) not null default 1 comment '节点状态，1：待部署，2：部署中，3：部署成功，4：部署失败',
+    `logs` MEDIUMTEXT comment '发布信息',
+    `gmt_create`  DATETIME     NULL COMMENT '创建时间',
+    `gmt_modified` DATETIME    NULL COMMENT '修改时间',
+    primary key (`id`),
+    unique key `uniq_apply_node_id_key` (`apply_id`, `node_id`)
+) ENGINE = InnoDB default charset utf8mb4;
