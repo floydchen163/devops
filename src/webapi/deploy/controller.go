@@ -641,6 +641,21 @@ func Rollback(c *gin.Context) {
 		return
 	}
 
+	var nodeIds []uint
+	for _, item := range containers {
+		nodeIds = append(nodeIds, item.NodeId)
+	}
+
+	nodeMap := make(map[uint]nodedao.Node, 0)
+	if len(nodeIds) > 0 {
+		n, err := nodedao.FetchNodeMapByIds(nodeIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+		nodeMap = n
+	}
+
 	var applyDeployNodes []applydeploynodedao.ApplyDeployNode
 	for _, item := range containers {
 		applyDeployNode := applydeploynodedao.ApplyDeployNode{
@@ -649,6 +664,10 @@ func Rollback(c *gin.Context) {
 			Status:      1,
 			GmtCreate:   &now,
 			GmtModified: &now,
+		}
+
+		if node, exists := nodeMap[item.NodeId]; exists {
+			applyDeployNode.NodeIp = node.Ip
 		}
 		applyDeployNodes = append(applyDeployNodes, applyDeployNode)
 	}
