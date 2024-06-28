@@ -362,10 +362,42 @@ func LoadDeployApplyByCondition(appName, imageVersion string, statusList []commo
 	return deploydao.LoadDeployApplyByCondition(appName, imageVersion, statusList)
 }
 
-//func SaveDeployApplyExt(ext *deploydao.DeployApplyExt) (bool, error) {
-//	return deploydao.SaveDeployApplyExt(ext)
-//}
-
 func CountApplyDeployByUserId(userId uint64) (int, error) {
 	return deploydao.CountApplyDeployByUserId(userId)
+}
+
+func FetchDeployNodeInfoVO(applyId uint64) ([]ApplyDeployNodeVO, error) {
+	deployNodeInfos, err := applydeploynodedao.FetchByApplyId(applyId, "id", "apply_id", "node_ip", "node_id", "status", "node_ip", "gmt_modified")
+	if err != nil {
+		return nil, err
+	}
+
+	if len(deployNodeInfos) <= 0 {
+		return make([]ApplyDeployNodeVO, 0), nil
+	}
+
+	var result []ApplyDeployNodeVO
+	for _, s := range deployNodeInfos {
+		nodeVO := ApplyDeployNodeVO{
+			GmtModified: s.GmtModified.Format(common.DefaultMillTimeFormat),
+			Id:          s.Id,
+			ApplyId:     s.ApplyId,
+			NodeId:      s.NodeId,
+			Status:      s.Status,
+			NodeIp:      s.NodeIp,
+		}
+
+		result = append(result, nodeVO)
+	}
+
+	return result, nil
+}
+
+func FetchDeployNodeLog(id uint64) (string, error) {
+	info, err := applydeploynodedao.LoadById(id)
+	if err != nil {
+		return "", err
+	}
+
+	return info.Logs, nil
 }

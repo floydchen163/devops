@@ -293,6 +293,7 @@ create table if not exists `apply_deploy_node_info` (
     `id` bigint(20) not null auto_increment,
     `apply_id` bigint(20) not null comment '申请单id',
     `node_id` bigint(20) not null comment '节点id',
+    `node_ip` varchar(60) not null comment '节点ip',
     `status` tinyint(1) not null default 1 comment '节点状态，1：待部署，2：部署中，3：部署成功，4：部署失败',
     `logs` MEDIUMTEXT comment '发布信息',
     `gmt_create`  DATETIME     NULL COMMENT '创建时间',

@@ -50,6 +50,7 @@ import UserAppList from './pages/UserAppList';
 import AppContainer from './pages/AppContainer';
 import HealthList from './pages/HealthList';
 import ConfigList from './pages/ConfigList';
+import NodeLogDialog from './pages/NodeLogDialog';
 
 module.hot && module.hot.accept();
 
@@ -112,6 +113,7 @@ class App extends React.Component {
         <Switch>
           <Route path="/login" component={Login} />
           <Route path="/termDialog/:nodeName/:containerName/:containerId" component={TermDialog} />
+          <Route path="/nodeLogDialog/:logId" component={NodeLogDialog} />
           <Layout>
             {MENU.map(item => (
               <Route key={item.path} {...item} />

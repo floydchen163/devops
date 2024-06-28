@@ -21,6 +21,7 @@ import {
 import RejectDialog from '../RejectDialog';
 import ViewDeployDialog from '../ViewDeployDialog';
 import LogDialog from '../LogDialog';
+import DeployNodeDialog from '../DeployDialog/DeployNodeDialog';
 
 const FormItem = Form.Item;
 const { Row, Col } = Grid;
@@ -112,9 +113,8 @@ class ApproveList extends React.Component {
 
     viewLog = (record) => {
         let info = {};
-        let url = 'ops/deploy/log?id=' + record.id;
-        info.url = url;
-        info.name = '发布日志';
+        info.appName = record.appName;
+        info.applyId = record.id;
         this.viewLogDialog.current.getInstance().show(info);
     }
 
@@ -458,7 +458,7 @@ class ApproveList extends React.Component {
                 <ViewDeployDialog
                   ref={this.viewDialog}
                 />
-                <LogDialog ref={this.viewLogDialog} />
+                <DeployNodeDialog ref={this.viewLogDialog} />
             </div>
         );
     }

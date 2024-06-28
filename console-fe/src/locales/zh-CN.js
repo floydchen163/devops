@@ -217,7 +217,7 @@ const I18N_CONF = {
     closeLabel: '关闭',
     deployLabel: '发布',
     viewLabel: '查看',
-    viewLogLabel: '发布日志',
+    viewLogLabel: '发布情况',
     closeRecordPrompt: '关闭发布单',
     contentPrompt: '您确认关闭该发布单？',
     myDeployListLabel: '我的发布单',
@@ -255,7 +255,7 @@ const I18N_CONF = {
     columnApplyName: '申请人',
     columnApprovalName: '审批人',
     dateChooseLabel: '时间选择',
-    viewLogLabel: '发布日志',
+    viewLogLabel: '发布情况',
     deleteLabel: '删除',
     closeLabel: '关闭',
     closeRecordPrompt: '关闭发布单',
@@ -532,6 +532,21 @@ const I18N_CONF = {
     columnCreateTime: '创建时间',
     columnModifiedTime: '修改时间',
     configAppsTip: '配置关联应用',
+  },
+  DeployNodeDialog: {
+    pubNoData: '暂无数据',
+    columnNodeIp: 'IP',
+    columnDeployStatus: '发布状态',
+    deployReady: '待发布',
+    deployRunning: '发布中',
+    deploySuccess: '发布成功',
+    deployFail: '发布失败',
+    columnGmtModified: '修改时间',
+    columnOperator: '操作',
+    viewLog: '查看日志',
+  },
+  NodeLogDialog: {
+
   }
 };
 

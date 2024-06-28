@@ -46,6 +46,21 @@ func LoadByApplyIdAndNodeId(applyId uint64, nodeId uint64) (*ApplyDeployNode, er
 	return &applyNodeInfo, nil
 }
 
+func LoadById(id uint64) (*ApplyDeployNode, error) {
+	db := commondao.GetPool().Table(ApplyDeployNodeTab)
+	var applyNodeInfo ApplyDeployNode
+	records := db.Where("id = ?", id).Find(&applyNodeInfo)
+	if records.Error != nil {
+		return nil, records.Error
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+
+	return &applyNodeInfo, nil
+}
+
 func Modify(applyNodeInfo *ApplyDeployNode, selects ...string) (bool, error) {
 	db := commondao.GetPool().Table(ApplyDeployNodeTab)
 	records := db.Model(applyNodeInfo).Select(selects).Where("apply_id=? and node_id=?", applyNodeInfo.ApplyId, applyNodeInfo.NodeId).Updates(applyNodeInfo)

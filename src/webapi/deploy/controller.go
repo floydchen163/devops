@@ -5,6 +5,7 @@ import (
 	"devops/src/common"
 	"devops/src/dao/applydeploynodedao"
 	"devops/src/dao/deploydao"
+	"devops/src/dao/nodedao"
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userroledao"
 	"devops/src/logger"
@@ -133,6 +134,21 @@ func Apply(c *gin.Context) {
 		return
 	}
 
+	var nodeIds []uint
+	for _, item := range containers {
+		nodeIds = append(nodeIds, item.NodeId)
+	}
+
+	nodeMap := make(map[uint]nodedao.Node, 0)
+	if len(nodeIds) > 0 {
+		n, err := nodedao.FetchNodeMapByIds(nodeIds)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+		nodeMap = n
+	}
+
 	var applyDeployNodes []applydeploynodedao.ApplyDeployNode
 	for _, item := range containers {
 		applyDeployNode := applydeploynodedao.ApplyDeployNode{
@@ -142,6 +158,11 @@ func Apply(c *gin.Context) {
 			GmtCreate:   &now,
 			GmtModified: &now,
 		}
+
+		if node, ok := nodeMap[uint(item.NodeId)]; ok {
+			applyDeployNode.NodeIp = node.Ip
+		}
+
 		applyDeployNodes = append(applyDeployNodes, applyDeployNode)
 	}
 
@@ -761,4 +782,45 @@ func GetDeployLog(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(content))
+}
+
+func GetApplyNodeList(c *gin.Context) {
+	val, exists := c.GetQuery("id")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	applyNodeList, err := deployservice.FetchDeployNodeInfoVO(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	c.JSON(http.StatusOK, common.SuccessData(applyNodeList))
+}
+
+func GetApplyNodeLog(c *gin.Context) {
+	val, exists := c.GetQuery("id")
+	if !exists {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
+		return
+	}
+
+	var id uint64 = 0
+	if common.IsNum(val) {
+		id, _ = strconv.ParseUint(val, 0, 64)
+	}
+
+	log, err := deployservice.FetchDeployNodeLog(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(log))
 }

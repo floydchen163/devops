@@ -9,6 +9,8 @@ const (
 	DeployRejectPath           = "/ops/deploy/reject"
 	RollbackTagPath            = "/ops/app/getRollbackTags"
 	DeployLogPath              = "/ops/deploy/log"
+	DeployNodeListPath         = "/ops/deploy/nodeList"
+	DeployNodeLogPath          = "/ops/deploy/nodeLog"
 	UserDeployPath             = "/ops/deploy/deploy"
 	UserDeployClosePath        = "/ops/deploy/close"
 	UserDeploySearchPath       = "/ops/deploy/approveSearch"

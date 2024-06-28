@@ -527,6 +527,18 @@ const I18N_CONF = {
     columnCreateTime: 'Create Time',
     columnModifiedTime: 'Modified Time',
     configAppsTip: 'Relation App Manager',
+  },
+  DeployNodeDialog: {
+    pubNoData: 'No Data',
+    columnNodeIp: 'IP',
+    columnDeployStatus: 'Deploy Status',
+    deployReady: 'Ready',
+    deployRunning: 'Deploying',
+    deploySuccess: 'Success',
+    deployFail: 'Fail',
+    columnGmtModified: 'Modified Time',
+    columnOperator: 'Operation',
+    viewLog: 'View Log',
   }
 };
 

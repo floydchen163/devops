@@ -74,7 +74,7 @@ func (d *DeployApplyBatch) getBatchNum() int {
 		return 1
 	}
 
-	if size < 8 {
+	if size < 5 {
 		return 2
 	}
 
