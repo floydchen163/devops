@@ -37,13 +37,62 @@ type DeployVO struct {
 	ApprovalName        string              `json:"approvalName"`
 }
 
-type DeployApplyBatch struct {
-	ApplyDeployNodes []applydeploynodedao.ApplyDeployNode
+type BatchItem interface {
+	GetSeq() int
+	SetSeq(seq *int) bool
+	GetNodeId() uint64
 }
 
-func (d *DeployApplyBatch) GetBatchNodes() map[int]*[]applydeploynodedao.ApplyDeployNode {
+type RestartItem struct {
+	NodeId uint64
+	Seq    *int
+}
+
+func (r *RestartItem) GetSeq() int {
+	return *r.Seq
+}
+
+func (r *RestartItem) SetSeq(s *int) bool {
+	r.Seq = s
+	return true
+}
+
+func (r *RestartItem) GetNodeId() uint64 {
+	return r.NodeId
+}
+
+type BatchApplyDeployNodeItem struct {
+	Id          uint64
+	ApplyId     uint64
+	NodeId      uint64
+	NodeIp      string
+	Status      int
+	Seq         *int
+	Logs        string
+	GmtCreate   *time.Time
+	GmtModified *time.Time
+}
+
+func (b *BatchApplyDeployNodeItem) GetSeq() int {
+	return *b.Seq
+}
+
+func (b *BatchApplyDeployNodeItem) SetSeq(s *int) bool {
+	b.Seq = s
+	return true
+}
+
+func (b *BatchApplyDeployNodeItem) GetNodeId() uint64 {
+	return b.NodeId
+}
+
+type BatchList struct {
+	ItemList []BatchItem
+}
+
+func (d *BatchList) GetBatchNodes() map[int]*[]BatchItem {
 	batchNum := d.getBatchNum()
-	deployNodes := d.ApplyDeployNodes
+	deployNodes := d.ItemList
 	size := len(deployNodes)
 	if size <= 0 {
 		return nil
@@ -52,13 +101,13 @@ func (d *DeployApplyBatch) GetBatchNodes() map[int]*[]applydeploynodedao.ApplyDe
 	if size%batchNum != 0 {
 		pageSize++
 	}
-	var batchNodes = make(map[int]*[]applydeploynodedao.ApplyDeployNode, 0)
+	var batchNodes = make(map[int]*[]BatchItem, 0)
 
 	for i, e := range deployNodes {
 		var num = i / pageSize
 		list, exists := batchNodes[num]
 		if !exists {
-			list = &[]applydeploynodedao.ApplyDeployNode{}
+			list = &[]BatchItem{}
 			batchNodes[num] = list
 		}
 
@@ -68,8 +117,8 @@ func (d *DeployApplyBatch) GetBatchNodes() map[int]*[]applydeploynodedao.ApplyDe
 	return batchNodes
 }
 
-func (d *DeployApplyBatch) getBatchNum() int {
-	size := len(d.ApplyDeployNodes)
+func (d *BatchList) getBatchNum() int {
+	size := len(d.ItemList)
 	if size <= 1 {
 		return 1
 	}

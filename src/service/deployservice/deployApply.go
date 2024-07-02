@@ -223,23 +223,29 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 	}
 	prometheusCounter.Inc()
 
-	var filterDeployNodes []applydeploynodedao.ApplyDeployNode
+	var filterDeployNodes []BatchItem
 	for i, s := range deployNodes {
+		var item BatchItem = &BatchApplyDeployNodeItem{
+			Id:      s.Id,
+			NodeId:  s.NodeId,
+			Status:  int(s.Status),
+			ApplyId: s.ApplyId,
+		}
 		seq := i
 		// 设置顺序
-		deployNodes[i].Seq = &seq
+		item.SetSeq(&seq)
 		status := s.Status
 		if status == applydeploynodedao.ApplyDeployStatusSuccess {
 			continue
 		}
-		filterDeployNodes = append(filterDeployNodes, deployNodes[i])
+		filterDeployNodes = append(filterDeployNodes, item)
 	}
 
 	if len(filterDeployNodes) <= 0 {
 		return true, nil
 	}
 
-	batch := DeployApplyBatch{ApplyDeployNodes: filterDeployNodes}
+	batch := BatchList{ItemList: filterDeployNodes}
 	applyDeployNodeMap := batch.GetBatchNodes()
 	var keys []int
 	for k, _ := range applyDeployNodeMap {
@@ -258,10 +264,10 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 		wg.Add(len(*deployNodes))
 		limiter := common.NewLimit(10)
 		for _, s := range *deployNodes {
-			nodeId := s.NodeId
+			nodeId := s.GetNodeId()
 			limiter.Run(func() {
 				defer wg.Done()
-				success := deployOneNode(da, id, uint(nodeId), app, *s.Seq)
+				success := deployOneNode(da, id, uint(nodeId), app, s.GetSeq())
 				result = result && success
 			})
 		}
