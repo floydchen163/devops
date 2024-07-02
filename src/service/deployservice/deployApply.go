@@ -337,24 +337,28 @@ func deployOneNode(da *deploydao.DeployApply, id uint, nodeId uint, app *appdao.
 		}
 	}()
 
+	now := time.Now()
 	applyNodeInfo := &applydeploynodedao.ApplyDeployNode{
-		ApplyId: applyId,
-		NodeId:  nId,
-		Status:  applydeploynodedao.ApplyDeployStatusRunning,
+		ApplyId:     applyId,
+		NodeId:      nId,
+		Status:      applydeploynodedao.ApplyDeployStatusRunning,
+		GmtModified: &now,
 	}
 
-	applydeploynodedao.Modify(applyNodeInfo, "status")
+	applydeploynodedao.Modify(applyNodeInfo, "status", "gmt_modified")
 	success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i+1, ch)
 	ns := applydeploynodedao.ApplyDeployStatusFail
 	if success {
 		ns = applydeploynodedao.ApplyDeployStatusSuccess
 	}
+	now = time.Now()
 	applyNodeInfo = &applydeploynodedao.ApplyDeployNode{
-		ApplyId: applyId,
-		NodeId:  nId,
-		Status:  ns,
+		ApplyId:     applyId,
+		NodeId:      nId,
+		Status:      ns,
+		GmtModified: &now,
 	}
-	applydeploynodedao.Modify(applyNodeInfo, "status")
+	applydeploynodedao.Modify(applyNodeInfo, "status", "gmt_modified")
 	return success
 }
 
