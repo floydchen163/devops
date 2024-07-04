@@ -256,7 +256,7 @@ func GetHttpClientInstance() *http.Client {
 		}).DialContext,
 		MaxIdleConns:        200,
 		IdleConnTimeout:     60 * time.Second,
-		MaxIdleConnsPerHost: 200,
+		MaxIdleConnsPerHost: 20,
 	}
 
 	httpClient = &http.Client{
