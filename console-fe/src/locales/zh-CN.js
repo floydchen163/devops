@@ -279,6 +279,7 @@ const I18N_CONF = {
     appLabel: '应用',
     userLabel: '用户',
     nodeLabel: '节点',
+    deployTimeLabel: '发布设置',
   },
   EditLineDialog: {
     createLine: '创建业务线',
@@ -547,6 +548,26 @@ const I18N_CONF = {
   },
   NodeLogDialog: {
 
+  },
+
+  LineDeployConfigDialog: {
+    pubNoData: '暂无数据',
+    columnWeekday: '星期',
+    monLabel: '星期一',
+    tueLabel: '星期二',
+    wedLabel: '星期三',
+    thuLabel: '星期四',
+    friLabel: '星期五',
+    satLabel: '星期六',
+    sunLabel: '星期日',
+    columnDeployFromTimeLabel: '开始时间',
+    columnDeployToTimeLabel: '结束时间',
+    columnModifiedTime: '修改时间',
+    lineDeployConfigTip: '发布日期设置',
+    columnDeployTimeLabel: '允许发布时间',
+    create: '提交',
+    deleteLabel: '删除',
+    operation: '操作',
   }
 };
 

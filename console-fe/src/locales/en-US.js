@@ -310,6 +310,7 @@ const I18N_CONF = {
     appLabel: 'Apps',
     userLabel: 'Users',
     nodeLabel: 'Nodes',
+    deployTimeLabel: 'Deploy Config',
   },
   LineAppDialog: {
     pubNoData: 'No Data',
@@ -539,6 +540,25 @@ const I18N_CONF = {
     columnGmtModified: 'Modified Time',
     columnOperator: 'Operation',
     viewLog: 'View Log',
+  },
+  LineDeployConfigDialog: {
+    pubNoData: 'No Data',
+    columnWeekday: 'Week Day',
+    monLabel: 'Mon',
+    tueLabel: 'Tue',
+    wedLabel: 'Wed',
+    thuLabel: 'Thu',
+    friLabel: 'Fri',
+    satLabel: 'Sat',
+    sunLabel: 'Sun',
+    columnDeployFromTimeLabel: 'From Date',
+    columnDeployToTimeLabel: 'To Date',
+    columnModifiedTime: 'Modified Time',
+    lineDeployConfigTip: 'Deploy Config Manager',
+    columnDeployTimeLabel: 'Allow Deploy Time',
+    create: 'Submit',
+    deleteLabel: 'Delete',
+    operation: 'Operation',
   }
 };
 

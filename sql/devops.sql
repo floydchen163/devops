@@ -301,3 +301,15 @@ create table if not exists `apply_deploy_node_info` (
     primary key (`id`),
     unique key `uniq_apply_node_id_key` (`apply_id`, `node_id`)
 ) ENGINE = InnoDB default charset utf8mb4;
+
+create table if not exists `service_line_deploy_time_config` (
+    `id` bigint(20) not null auto_increment,
+    `line_id` bigint(20) not null comment '业务线id',
+    `week_day` tinyint(1) not null comment '星期几',
+    `from_time` time not null comment '开始时间',
+    `to_time` time not null comment '结束时间',
+    `gmt_create` datetime null comment '创建时间',
+    `gmt_modified` datetime null comment '修改时间',
+    primary key (`id`),
+    key `uniq_line_id_week_day` (`line_id`, `week_day`)
+) ENGINE = InnoDB default charset utf8mb4;

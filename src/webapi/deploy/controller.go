@@ -12,6 +12,7 @@ import (
 	"devops/src/service"
 	"devops/src/service/appservice"
 	"devops/src/service/deployservice"
+	"devops/src/service/deploytimeconfigservice"
 	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
 	"devops/src/service/ruleservice"
@@ -375,38 +376,40 @@ func ApproveDeploy(c *gin.Context) {
 			return
 		}
 
-		deployDurings := common.GetLocalConfigInstance().DeployDuringList
+		app, err := appservice.GetAppByName(applyInfo.AppName)
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
+		weekdayMap, err := deploytimeconfigservice.FetchTimeConfigWeekMap(uint64(app.ServiceLineId))
+		if err != nil {
+			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+			return
+		}
+
 		var allowDeployDuring bool
-		if len(deployDurings) <= 0 {
+		if len(weekdayMap) <= 0 {
 			allowDeployDuring = true
 		} else {
-			for _, deployDuring := range deployDurings {
-				if deployDuring.StartTime == "" || deployDuring.EndTime == "" {
-					allowDeployDuring = true
-					break
-				}
+			now := time.Now()
 
-				now := time.Now()
-				startTime, err := time.ParseInLocation(common.DefaultTimeFormat, now.Format(common.DefaultDateTimeFormat)+" "+deployDuring.StartTime, time.Local)
-				if err != nil {
-					c.JSON(http.StatusOK, common.DefaultFail("配置开始时间格式错误"))
-					return
-				}
-				endTime, err := time.ParseInLocation(common.DefaultTimeFormat, now.Format(common.DefaultDateTimeFormat)+" "+deployDuring.EndTime, time.Local)
-				if err != nil {
-					c.JSON(http.StatusOK, common.DefaultFail("配置结束时间格式错误"))
-				}
-
-				if startTime.After(endTime) {
-					c.JSON(http.StatusOK, common.DefaultFail("配置的开始时间不能大于结束时间"))
-					break
-				}
-
-				if now.After(startTime) && now.Before(endTime) {
-					allowDeployDuring = true
-					break
+			weekday := now.Weekday()
+			configs, exists := weekdayMap[int(weekday)]
+			if !exists {
+				allowDeployDuring = false
+			} else {
+				for _, config := range *configs {
+					fromTime := config.FromTime
+					toTime := config.ToTime
+					currentTime := now.Format(common.DefaultHourTimeFormat)
+					if currentTime >= fromTime && currentTime <= toTime {
+						allowDeployDuring = true
+						break
+					}
 				}
 			}
+
 		}
 
 		if !allowDeployDuring {
