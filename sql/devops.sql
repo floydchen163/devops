@@ -181,15 +181,6 @@ CREATE TABLE IF NOT EXISTS `app_template` (
     INDEX `idx_app_id` (`app_id`)
 ) ENGINE = InnoDB default charset utf8mb4;
 
-CREATE TABLE IF NOT EXISTS `apply_deploy_ext` (
-    `id` BIGINT(20) NOT NULL,
-    `node_status` TEXT NOT NULL COMMENT '节点发布状态，json',
-    `logs` MEDIUMTEXT NULL COMMENT '发布日志',
-    `gmt_create` DATETIME NULL,
-    `gmt_modified` DATETIME NULL,
-    PRIMARY KEY (`id`)
-) ENGINE = InnoDB default charset utf8mb4;
-
 CREATE TABLE IF NOT EXISTS `node_log` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
     `node_id` BIGINT(20) NOT NULL,

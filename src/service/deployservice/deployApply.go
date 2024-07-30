@@ -183,10 +183,6 @@ func LoadById(id uint64) (*deploydao.DeployApply, error) {
 	return deploydao.LoadById(id)
 }
 
-func LoadExtById(id uint64) (*deploydao.DeployApplyExt, error) {
-	return deploydao.LoadDeployApplyExtById(uint(id))
-}
-
 func SaveDeployApply(apply *deploydao.DeployApply) (uint, error) {
 	return deploydao.SaveDeployApply(apply)
 }

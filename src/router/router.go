@@ -111,7 +111,6 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.POST(common.UserDeploySearchPath, deploy.ApproveSearch)
 	baseAuthorized.GET(common.UserDeployClosePath, deploy.CloseDeploy)
 	baseAuthorized.GET(common.UserDeployPath, deploy.Deploy)
-	baseAuthorized.GET(common.DeployLogPath, deploy.GetDeployLog)
 	baseAuthorized.GET(common.DeployNodeListPath, deploy.GetApplyNodeList)
 	baseAuthorized.GET(common.DeployNodeLogPath, deploy.GetApplyNodeLog)
 	baseAuthorized.POST(common.UserSearchPath, app.UserSearchApp)

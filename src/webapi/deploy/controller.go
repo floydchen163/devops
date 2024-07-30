@@ -780,32 +780,6 @@ type Pair struct {
 	Value int
 }
 
-func GetDeployLog(c *gin.Context) {
-	val, exists := c.GetQuery("id")
-	if !exists {
-		c.JSON(http.StatusOK, common.DefaultFail("请输入id"))
-		return
-	}
-
-	var id uint64 = 0
-	if common.IsNum(val) {
-		id, _ = strconv.ParseUint(val, 0, 64)
-	}
-
-	ext, err := deployservice.LoadExtById(id)
-	if err != nil {
-		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
-		return
-	}
-
-	content := ""
-	if *ext != (deploydao.DeployApplyExt{}) {
-		content = ext.Logs
-	}
-
-	c.JSON(http.StatusOK, common.SuccessData(content))
-}
-
 func GetApplyNodeList(c *gin.Context) {
 	val, exists := c.GetQuery("id")
 	if !exists {

@@ -11,7 +11,6 @@ import (
 )
 
 const ApplyDeployTab = "apply_deploy"
-const ApplyDeployExtTab = "apply_deploy_ext"
 
 func SaveDeployApply(apply *DeployApply) (uint, error) {
 	db := commondao.GetPool()
@@ -19,38 +18,6 @@ func SaveDeployApply(apply *DeployApply) (uint, error) {
 		return 0, err
 	}
 	return apply.Id, nil
-}
-
-func SaveDeployApplyExt(ext *DeployApplyExt) (bool, error) {
-	db := commondao.GetPool()
-	if err := db.Table(ApplyDeployExtTab).Create(ext).Error; err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-func UpdateDeployApplyExt(ext *DeployApplyExt, selects ...string) (bool, error) {
-	db := commondao.GetPool()
-	table := db.Table(ApplyDeployExtTab)
-	if len(selects) > 0 {
-		table = table.Select(selects)
-	}
-	err := table.Where("id=?", ext.Id).UpdateColumns(ext).Error
-	if err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
-func LoadDeployApplyExtById(id uint) (*DeployApplyExt, error) {
-	db := commondao.GetPool()
-	deployApplyExt := DeployApplyExt{}
-	err := db.Table(ApplyDeployExtTab).Where("id=?", id).Find(&deployApplyExt).Error
-	if err != nil {
-		return nil, err
-	}
-
-	return &deployApplyExt, nil
 }
 
 func LoadById(id uint64) (*DeployApply, error) {
