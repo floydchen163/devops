@@ -55,7 +55,7 @@ class DeployNodeDialog extends React.Component {
         });
         setTimeout(() => {
             this.queryDeployNodeList();
-        }, 80);
+        }, 50);
 
     }
 
@@ -64,6 +64,7 @@ class DeployNodeDialog extends React.Component {
         if (!dialogVisible) {
             return;
         }
+
         let data = {};
         request({
             url: 'ops/deploy/nodeList?id=' + applyId,
@@ -102,6 +103,7 @@ class DeployNodeDialog extends React.Component {
         this.setState({
             dialogVisible: false,
             loading: false,
+            dataSource: [],
         });
     }
 
