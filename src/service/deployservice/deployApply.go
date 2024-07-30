@@ -261,9 +261,10 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 		limiter := common.NewLimit(10)
 		for _, s := range *deployNodes {
 			nodeId := s.GetNodeId()
+			dn := s
 			limiter.Run(func() {
 				defer wg.Done()
-				success := deployOneNode(da, id, uint(nodeId), app, s.GetSeq())
+				success := deployOneNode(da, id, uint(nodeId), app, dn.GetSeq())
 				result = result && success
 			})
 		}
