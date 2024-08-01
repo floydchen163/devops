@@ -205,9 +205,8 @@ func doSyncApp() error {
 	wg.Add(size)
 	limiter := common.NewLimit(10)
 	for i, _ := range nodeList {
-		k := i
+		n := nodeList[i]
 		limiter.Run(func() {
-			n := nodeList[k]
 			defer wg.Done()
 			opsSync := opssync.GetSync(n)
 			success, err := opsSync.SyncInfo()

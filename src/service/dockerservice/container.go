@@ -131,10 +131,10 @@ func SyncAppContainers(appName string) (bool, error) {
 	var wg sync.WaitGroup
 	wg.Add(len(nodes))
 	for i, _ := range nodes {
-		k := i
+		nn := nodes[i]
 		go func() {
 			defer wg.Done()
-			nodeSync := opssync.GetSync(nodes[k])
+			nodeSync := opssync.GetSync(nn)
 			nodeSync.SyncContainers(false)
 		}()
 	}
