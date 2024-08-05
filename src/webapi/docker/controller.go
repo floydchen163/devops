@@ -228,13 +228,12 @@ func DeleteNode(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail("node not exist, please check!"))
 		return
 	}
+
+	opssync.RemoveSync(uint(id))
 	success, err := dockerservice.DeleteNode(id)
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
-	}
-	if success {
-		opssync.RemoveSync(uint(id))
 	}
 	linenodeservice.Delete(id)
 	c.JSON(http.StatusOK, common.SuccessData(success))

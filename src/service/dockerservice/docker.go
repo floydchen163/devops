@@ -55,14 +55,16 @@ const (
 )
 
 func DeleteNode(id uint64) (bool, error) {
-	exist, err := containerdao.ExistContainers(uint(id))
+	success, err := nodedao.DeleteNode(id)
 	if err != nil {
 		return false, err
 	}
-	if exist {
-		return false, common.OpsError("该节点存在容器，请先删除容器！")
+	success, err = containerdao.DeleteContainersByNodeId(uint(id))
+	if err != nil {
+		return false, err
 	}
-	return nodedao.DeleteNode(id)
+
+	return success, nil
 }
 
 func Add(url string) (uint, error) {

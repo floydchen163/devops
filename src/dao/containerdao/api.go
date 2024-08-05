@@ -29,6 +29,15 @@ func ExistContainers(nodeId uint) (bool, error) {
 	return num > 0, nil
 }
 
+func DeleteContainersByNodeId(nodeId uint) (bool, error) {
+	db := commondao.GetPool()
+	err := db.Exec("delete from "+ContainerTable+" where node_id=?", nodeId).Error
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func FetchContainer(containerId string) (*Container, error) {
 	db := commondao.GetPool()
 	var containerInfo Container
