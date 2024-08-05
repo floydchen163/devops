@@ -35,6 +35,7 @@ type Health struct {
 
 type Ding struct {
 	Tokens []string `yaml:"tokens"`
+	Enable bool     `yaml:"enable"`
 }
 
 type Service struct {

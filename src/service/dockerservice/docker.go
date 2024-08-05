@@ -245,6 +245,9 @@ func doNotice(node nodedao.Node, msg string) {
 		Token: token,
 	}
 
+	if !config.Ding.Enable {
+		return
+	}
 	// 发送钉钉提醒
 	noticeservice.AddMsg(msgVO)
 }

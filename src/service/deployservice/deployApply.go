@@ -291,8 +291,10 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 		Token: token,
 	}
 
-	// 发送钉钉提醒
-	noticeservice.AddMsg(msgVO)
+	if config.Ding.Enable {
+		// 发送钉钉提醒
+		noticeservice.AddMsg(msgVO)
+	}
 
 	apply := &deploydao.DeployApply{
 		Id:     id,

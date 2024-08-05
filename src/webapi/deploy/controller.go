@@ -187,8 +187,10 @@ func Apply(c *gin.Context) {
 			Token: token,
 		}
 
-		// 发送钉钉提醒
-		noticeservice.AddMsg(msgVO)
+		if config.Ding.Enable {
+			// 发送钉钉提醒
+			noticeservice.AddMsg(msgVO)
+		}
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(id))
@@ -445,8 +447,10 @@ func ApproveDeploy(c *gin.Context) {
 			Token: token,
 		}
 
-		// 发布钉钉提醒
-		noticeservice.AddMsg(msgVO)
+		if config.Ding.Enable {
+			// 发布钉钉提醒
+			noticeservice.AddMsg(msgVO)
+		}
 	}
 	c.JSON(http.StatusOK, common.SuccessData(success))
 }
