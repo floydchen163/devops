@@ -274,6 +274,7 @@ class ApproveList extends React.Component {
                                         <Select.Option value={3}>拒绝</Select.Option>
                                         <Select.Option value={4}>取消</Select.Option>
                                         <Select.Option value={5}>关闭</Select.Option>
+                                        <Select.Option value={6}>失败</Select.Option>
                                     </Select>
                                 </FormItem>
                                 <FormItem label={dateChooseLabel}>
@@ -349,6 +350,12 @@ class ApproveList extends React.Component {
                                   title={columnStatusLabel}
                                   cell={(value, index, record) => {
                                       let statusShow = record.statusShow;
+                                      let status = record.status;
+                                      if (status == 6) {
+                                          statusShow = <font color="red">{statusShow}</font>;
+                                      } else {
+                                          statusShow = <span>{statusShow}</span>;
+                                      }
                                       return (
                                           <div>{statusShow}</div>
                                       );
@@ -368,7 +375,7 @@ class ApproveList extends React.Component {
                                               {viewLabel}
                                           </a>
                                       );
-                                      if (status == 5 || status == 2) {
+                                      if (status == 5 || status == 6) {
                                           ops.push(
                                               <a onClick={() => this.viewLog(record)} style={{ marginRight: 5 }} key={record.id + '-log'}>
                                                   {viewLogLabel}
@@ -409,7 +416,7 @@ class ApproveList extends React.Component {
                                                   {rejectLabel}
                                               </span>
                                           );
-                                          if (status == 2 && 'ADMIN' == roleName) {
+                                          if ((status == 2 || status == 6) && 'ADMIN' == roleName) {
                                               ops.push(
                                                   <a onClick={() => this.closeRecord(record)} style={{ marginRight: 5 }} key={record.id + '-delete'}>
                                                       {closeLabel}

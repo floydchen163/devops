@@ -258,6 +258,7 @@ class DeployList extends React.Component {
                                         <Select.Option value={3}>拒绝</Select.Option>
                                         <Select.Option value={4}>取消</Select.Option>
                                         <Select.Option value={5}>关闭</Select.Option>
+                                        <Select.Option value={6}>失败</Select.Option>
                                     </Select>
                                 </FormItem>
                                 <FormItem label="">
@@ -336,6 +337,12 @@ class DeployList extends React.Component {
                                   title={columnStatusLabel}
                                   cell={(value, index, record) => {
                                       let statusShow = record.statusShow;
+                                      let status = record.status;
+                                      if (status == 6) {
+                                          statusShow = <font color="red">{statusShow}</font>;
+                                      } else {
+                                          statusShow = <span>{statusShow}</span>;
+                                      }
                                       return (
                                           <div>{statusShow}</div>
                                       );
@@ -355,11 +362,21 @@ class DeployList extends React.Component {
                                               {viewLabel}
                                           </a>
                                       );
-                                      ops.push(
-                                          <a onClick={() => this.viewLog(record)} style={{ marginRight: 5 }} key={record.id + '-log'}>
-                                              {viewLogLabel}
-                                          </a>
-                                      );
+
+                                      if (status == 5 || status == 6) {
+                                          ops.push(
+                                              <a onClick={() => this.viewLog(record)} style={{ marginRight: 5 }} key={record.id + '-log'}>
+                                                  {viewLogLabel}
+                                              </a>
+                                          );
+                                      } else {
+                                          ops.push(
+                                              <span style={{ marginRight: 5 }} key={record.id + '-log'}>
+                                                  {viewLogLabel}
+                                              </span>
+                                          );
+                                      }
+
                                       if (status == 1) {
                                           ops.push(
                                               <span style={{ marginRight: 5 }} key={record.id + '-deploy'}>
@@ -371,7 +388,7 @@ class DeployList extends React.Component {
                                                   {deleteLabel}
                                               </a>
                                           );
-                                      } else if (status == 2) {
+                                      } else if (status == 2 || status == 6) {
                                           ops.push(
                                               <a onClick={() => this.deploy(record)} style={{ marginRight: 5 }} key={record.id + '-deploy'}>
                                                   {deployLabel}

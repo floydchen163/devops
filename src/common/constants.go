@@ -117,12 +117,14 @@ const (
 	rejectCode  = 3
 	cancelCode  = 4
 	closeCode   = 5
+	failCode    = 6
 
 	applyStatusShow   = "申请"
 	approveStatusShow = "批准"
 	rejectStatusShow  = "拒绝"
 	cancelStatusShow  = "取消"
 	closeStatusShow   = "关闭"
+	failStatusShow    = "失败"
 
 	// 申请
 	Apply DeployStatus = applyCode
@@ -134,6 +136,8 @@ const (
 	Cancel DeployStatus = cancelCode
 	// 关闭
 	Close DeployStatus = closeCode
+	// 失败
+	Fail DeployStatus = failCode
 )
 
 var (
@@ -143,6 +147,7 @@ var (
 		Reject:  rejectCode,
 		Cancel:  cancelCode,
 		Close:   closeCode,
+		Fail:    failCode,
 	}
 
 	deployStatusShowMap = map[DeployStatus]string{
@@ -151,6 +156,7 @@ var (
 		Reject:  rejectStatusShow,
 		Cancel:  cancelStatusShow,
 		Close:   closeStatusShow,
+		Fail:    failStatusShow,
 	}
 
 	StatusMap = map[string]int{

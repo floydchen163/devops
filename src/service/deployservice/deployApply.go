@@ -275,7 +275,7 @@ func DockerDeployApp(da *deploydao.DeployApply) (bool, error) {
 		}
 	}
 
-	applyStatus := common.Approve
+	applyStatus := common.Fail
 	if result {
 		applyStatus = common.Close
 	}
