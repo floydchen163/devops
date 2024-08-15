@@ -149,7 +149,7 @@ func processApproveStatus() {
 		RoleName: common.DefaultAdmin,
 	}
 
-	statusList := []common.DeployStatus{common.Approve}
+	statusList := []common.DeployStatus{common.Approve, common.Fail}
 	now := time.Now()
 	oneYearBefore := now.AddDate(-1, 0, 0)
 	sevenDayBefore := now.AddDate(0, 0, -7)
