@@ -575,6 +575,17 @@ func Rollback(c *gin.Context) {
 		return
 	}
 
+	exists, err := deployservice.ExistsDeployingApply(appName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if exists {
+		c.JSON(http.StatusOK, common.DefaultFail("当前有发布任务正在执行，请稍后再试！"))
+		return
+	}
+
 	appPath := app.GetShortImage()
 	currentVersion := app.ImgVersion.String
 	appInfo := tagservice.FetchAppInfo(appPath)
@@ -634,7 +645,7 @@ func Rollback(c *gin.Context) {
 		ImageVersion:     imageVersion,
 		Replicas:         int64(replicas),
 		Description:      deployForm.Description,
-		Status:           common.Close,
+		Status:           common.Deploying,
 		ApplyId:          userId,
 		OperatorId:       userId,
 		GmtModified:      &now,
@@ -725,6 +736,17 @@ func Deploy(c *gin.Context) {
 		return
 	}
 
+	exists, err := deployservice.ExistsDeployingApply(applyInfo.AppName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if exists {
+		c.JSON(http.StatusOK, common.DefaultFail("当前应用有发布中，请稍后再试！"))
+		return
+	}
+
 	version := applyInfo.GetFromVersion()
 	if app.ImgVersion.Valid {
 		version = app.ImgVersion.String
@@ -766,7 +788,7 @@ func Deploy(c *gin.Context) {
 	now := time.Now()
 	newDeployInfo := deploydao.DeployApply{
 		Id:          applyInfo.Id,
-		Status:      common.Close,
+		Status:      common.Deploying,
 		PublishTime: &now,
 		GmtModified: &now,
 	}

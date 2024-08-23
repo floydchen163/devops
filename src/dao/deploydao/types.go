@@ -196,3 +196,7 @@ func (d *DeployApply) IsApply() bool {
 func (d *DeployApply) IsApprove() bool {
 	return d.Status == common.Approve || d.Status == common.Fail
 }
+
+func (d *DeployApply) IsDeploying() bool {
+	return d.Status == common.Deploying
+}

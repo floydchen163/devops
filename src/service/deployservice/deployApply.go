@@ -183,6 +183,16 @@ func LoadById(id uint64) (*deploydao.DeployApply, error) {
 	return deploydao.LoadById(id)
 }
 
+func ExistsDeployingApply(appName string) (bool, error) {
+	deployStatues := []common.DeployStatus{common.Deploying}
+	appNames := []string{appName}
+	count, err := deploydao.CountDeploys(0, deployStatues, appNames, "", nil, nil)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func SaveDeployApply(apply *deploydao.DeployApply) (uint, error) {
 	return deploydao.SaveDeployApply(apply)
 }

@@ -154,7 +154,6 @@ class MyApplyDeployDialog extends React.Component {
             appLabel,
             appVersionLabel,
             deployDescLabel,
-            replicasLabel,
             descPlaceHolder,
         } = locale;
 

@@ -275,6 +275,7 @@ class ApproveList extends React.Component {
                                         <Select.Option value={4}>取消</Select.Option>
                                         <Select.Option value={5}>关闭</Select.Option>
                                         <Select.Option value={6}>失败</Select.Option>
+                                        <Select.Option value={7}>发布中</Select.Option>
                                     </Select>
                                 </FormItem>
                                 <FormItem label={dateChooseLabel}>
@@ -375,7 +376,7 @@ class ApproveList extends React.Component {
                                               {viewLabel}
                                           </a>
                                       );
-                                      if (status == 5 || status == 6) {
+                                      if (status == 5 || status == 6 || status == 7) {
                                           ops.push(
                                               <a onClick={() => this.viewLog(record)} style={{ marginRight: 5 }} key={record.id + '-log'}>
                                                   {viewLogLabel}
