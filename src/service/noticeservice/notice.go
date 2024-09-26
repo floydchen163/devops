@@ -56,7 +56,10 @@ func doMsg() error {
 				}
 
 				l.Remove(el)
-				msg := el.Value.(MsgVO)
+				msg, ok := el.Value.(MsgVO)
+				if !ok {
+					continue
+				}
 				Send(msg)
 				idx++
 				if idx >= 20 {
