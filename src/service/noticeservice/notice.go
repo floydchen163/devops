@@ -16,6 +16,28 @@ type MsgVO struct {
 	Receivers []string
 }
 
+type SyncList struct {
+	*list.List
+	*sync.Mutex
+}
+
+func (l *SyncList) PushBack(v any) *list.Element {
+	l.Lock()
+	defer l.Unlock()
+	return l.List.PushBack(v)
+}
+func (l *SyncList) Front() *list.Element {
+	l.Lock()
+	defer l.Unlock()
+	return l.List.Front()
+}
+
+func (l *SyncList) Remove(e *list.Element) any {
+	l.Lock()
+	defer l.Unlock()
+	return l.List.Remove(e)
+}
+
 var (
 	noticeMap = sync.Map{}
 )
@@ -23,9 +45,9 @@ var (
 func AddMsg(msg MsgVO) bool {
 	token := msg.Token
 	t, exist := noticeMap.Load(token)
-	var l *list.List
+	var l *SyncList
 	if exist {
-		l = t.(*list.List)
+		l = t.(*SyncList)
 		l.PushBack(msg)
 		return true
 	}
@@ -34,10 +56,13 @@ func AddMsg(msg MsgVO) bool {
 	return true
 }
 
-func GetList(token string) *list.List {
-	ln := list.New()
+func GetList(token string) *SyncList {
+	ln := &SyncList{
+		List:  list.New(),
+		Mutex: new(sync.Mutex),
+	}
 	l, _ := noticeMap.LoadOrStore(token, ln)
-	return l.(*list.List)
+	return l.(*SyncList)
 }
 
 func DoMsg() {
@@ -47,7 +72,10 @@ func DoMsg() {
 func doMsg() error {
 	for {
 		noticeMap.Range(func(key, value any) bool {
-			l := value.(*list.List)
+			l, success := value.(*SyncList)
+			if !success {
+				return true
+			}
 			idx := 0
 			for {
 				el := l.Front()
