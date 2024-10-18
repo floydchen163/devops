@@ -113,7 +113,7 @@ func CloseDeploy(id uint64) (bool, error) {
 		return true, nil
 	}
 
-	if applyInfo.IsApprove() {
+	if applyInfo.IsApprove() || applyInfo.IsDeploying() {
 		now := time.Now()
 		deploy := deploydao.DeployApply{
 			Id:          uint(id),
