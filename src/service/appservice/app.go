@@ -436,6 +436,11 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 					HealthCheckType: v.HealthCheckType,
 				}
 
+				//var nacosDownProcessor CheckProcessor = &NacosDownProcessor{
+				//	AppName: appName,
+				//	Ip:      ico.Ip,
+				//}
+
 				var dockerRestartProcessor CheckProcessor = &DockerRestartProcessor{
 					AppName:     appName,
 					Instance:    ico.Ip,
@@ -470,7 +475,7 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 
 				var mulitProcessor CheckProcessor = &MulitProcessor{
 					Enable:     ipEnable,
-					Processors: []CheckProcessor{recordCheckProcessor, dingtalkAlarmProcessor, phoneAlarmProcessor, dockerRestartProcessor},
+					Processors: []CheckProcessor{recordCheckProcessor /*nacosDownProcessor,*/, dingtalkAlarmProcessor, phoneAlarmProcessor, dockerRestartProcessor},
 				}
 
 				checkProcessors := []CheckProcessor{

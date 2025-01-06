@@ -9,6 +9,7 @@ import (
 	"devops/src/service/appfileservice"
 	"devops/src/service/dockerservice/dockerproxy"
 	"devops/src/service/healthservice"
+	"devops/src/service/nacosservice"
 	"devops/src/service/noticeservice"
 	"encoding/json"
 	"fmt"
@@ -247,6 +248,40 @@ type CheckProcessor interface {
 	Callback(checkStatus int, err error) bool
 }
 
+type NacosDownProcessor struct {
+	AppName string
+	Ip      string
+}
+
+func (np *NacosDownProcessor) PreCallback() bool {
+	return true
+}
+
+func (np *NacosDownProcessor) Callback(checkStatus int, err error) bool {
+	if checkStatus == common.CheckSuccessStatus {
+		return true
+	}
+
+	nacos := common.GetLocalConfigInstance().Nacos
+	nacosAddr := nacos.Address
+	namespace := nacos.NamespaceId
+
+	app, err := appdao.GetAppByName(np.AppName)
+	if err != nil {
+		// 忽略错误，继续执行
+		return true
+	}
+
+	serverName := app.ServiceName
+	if !serverName.Valid || serverName.String == "" {
+		// 忽略错误，继续执行
+		return true
+	}
+
+	_, err = nacosservice.DownService(nacosAddr, namespace, serverName.String, np.Ip)
+	return true
+}
+
 type PhoneAlarmProcessor struct {
 	AppName   string
 	Receivers []string
@@ -408,9 +443,6 @@ func (op *DockerRestartProcessor) Callback(checkStatus int, err error) bool {
 type MulitProcessor struct {
 	Enable     bool
 	Processors []CheckProcessor
-	//DingtalkProcessor      CheckProcessor
-	//RecordCheckProcessor   CheckProcessor
-	//DockerRestartProcessor CheckProcessor
 }
 
 func (op *MulitProcessor) PreCallback() bool {
