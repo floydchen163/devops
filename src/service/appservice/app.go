@@ -139,6 +139,7 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 			AppId:       appId,
 			AppName:     app.AppName,
 			ServiceName: serviceName,
+			Privileged:  true,
 		}
 
 		appFileConfig, _ := appfileservice.GetAppFileInfoByAppId(uint64(appId))
