@@ -12,7 +12,7 @@ import {
     Button,
     Switch,
     NumberPicker,
-    Table,
+    Table, Checkbox,
 } from '@alifd/next';
 const { Column } = Table;
 
@@ -411,6 +411,9 @@ class AppTemplateDialog extends React.Component {
             imagePathLabel,
             networkModeLabel,
             restartLabel,
+            privilegedLabel,
+            containerUserLabel,
+            containerUserPlaceholder,
             stopTimeoutLabel,
             portsSettingLabel,
             portPublicLabel,
@@ -745,6 +748,24 @@ class AppTemplateDialog extends React.Component {
                           }}
                         />
                     </Table>
+                </Form.Item>
+                <Form.Item
+                  required
+                  {...formItemLayout}
+                  label={`${privilegedLabel}:`}
+                >
+                    <Checkbox defaultChecked checked={template.privileged} onChange={privileged => this.fieldValueChange({ privileged })} >{ 'Privileged' }</Checkbox>
+                </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${containerUserLabel}:`}
+                >
+                    <Input
+                      size="small"
+                      value={template.user}
+                      onChange={user => this.fieldValueChange({ user })}
+                      placeholder={containerUserPlaceholder}
+                    />
                 </Form.Item>
                 <Form.Item
                   required

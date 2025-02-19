@@ -364,6 +364,8 @@ func EditAppTemplate(c *gin.Context) {
 			Memory:          memory,
 			GmtModified:     &now,
 			GmtCreate:       &now,
+			Privileged:      templateVO.Privileged,
+			User:            templateVO.User,
 		}
 
 		_, err = appdao.AddAppTemplate(at)
@@ -391,6 +393,8 @@ func EditAppTemplate(c *gin.Context) {
 			Memory:          memory,
 			HasSeq:          hasSeq,
 			GmtModified:     &now,
+			Privileged:      templateVO.Privileged,
+			User:            templateVO.User,
 		}
 
 		_, err = appdao.EditAppTemplate(at,
@@ -408,7 +412,10 @@ func EditAppTemplate(c *gin.Context) {
 			"has_seq",
 			"cpus",
 			"memory",
-			"gmt_modified")
+			"gmt_modified",
+			"privileged",
+			"user",
+		)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 			return

@@ -369,6 +369,9 @@ const I18N_CONF = {
     operation: '操作',
     deleteLabel: '删除',
     addFileLabel: '添加',
+    privilegedLabel: '特权模式',
+    containerUserLabel: '容器用户',
+    containerUserPlaceholder: '容器用户,比如myApp或者1000（uid）',
   },
   NodeDeployDialog: {
     helpTip: '节点发布',

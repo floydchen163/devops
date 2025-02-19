@@ -181,6 +181,9 @@ CREATE TABLE IF NOT EXISTS `app_template` (
     INDEX `idx_app_id` (`app_id`)
 ) ENGINE = InnoDB default charset utf8mb4;
 
+alter table app_template add column `privileged` TINYINT(1) not null default 1 comment '是否使用特权模式';
+alter table app_template add column `user` VARCHAR(64) null comment '启动用户';
+
 CREATE TABLE IF NOT EXISTS `node_log` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
     `node_id` BIGINT(20) NOT NULL,

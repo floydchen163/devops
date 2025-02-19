@@ -762,8 +762,14 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	config.Image = imageUrl
 	config.StopTimeout = appTemplate.StopWait
 
-	hostConfig := container.HostConfig{
-		Privileged: true,
+	user := appTemplate.User
+	if strings.Trim(user, " ") != "" {
+		config.User = user
+	}
+
+	hostConfig := container.HostConfig{}
+	if appTemplate.Privileged {
+		hostConfig.Privileged = true
 	}
 	hostConfig.NetworkMode = container.NetworkMode(appTemplate.NetworkMode)
 

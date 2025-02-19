@@ -66,6 +66,8 @@ type AppTemplate struct {
 	Memory          int
 	GmtCreate       *time.Time
 	GmtModified     *time.Time
+	Privileged      bool
+	User            string
 }
 
 type AppCheckInfo struct {

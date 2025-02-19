@@ -178,6 +178,9 @@ const I18N_CONF = {
     operation: 'Operation',
     deleteLabel: 'Delete',
     addFileLabel: 'Add',
+    privilegedLabel: 'Privileged',
+    containerUserLabel: 'Container User',
+    containerUserPlaceholder: 'Container User,example:myApp or 1000（uid）',
   },
 
   NodeDialog: {

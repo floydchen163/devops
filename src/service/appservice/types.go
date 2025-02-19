@@ -42,6 +42,8 @@ type AppTemplateVO struct {
 	GmtModified       string                         `json:"gmtModified,omitempty"`
 	AppFileConfigList []appfileservice.AppFileConfig `json:"appFileConfigList,omitempty"`
 	ConfigList        []appfileservice.AppFileConfig `json:"configList,omitempty"`
+	Privileged        bool                           `json:"privileged"`
+	User              string                         `json:"user"`
 }
 
 func (at *AppTemplateVO) GetEnvs() string {
