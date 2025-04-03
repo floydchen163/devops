@@ -5,7 +5,7 @@ import 'xterm/css/xterm.css';
 import { ConfigProvider } from '@alifd/next';
 import React from 'react';
 import { goLogin } from '../../globalLib';
-import Base64 from 'base-64';
+import Base64 from 'base64-js';
 
 @ConfigProvider.config
 class TermDialog extends React.Component {
@@ -109,8 +109,11 @@ class TermDialog extends React.Component {
     }
 
     str2base64 = (str) => {
-        return Base64.encode(str);
+        // return Base64.encode(str);
+        const bytes = new TextEncoder().encode(str);
+        return Base64.fromByteArray(bytes);
     }
+
 
     onConnectionMessage(evt) {
         try {
