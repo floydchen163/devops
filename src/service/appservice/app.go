@@ -280,6 +280,14 @@ func DelApp(id uint64) (bool, error) {
 		return success, err
 	}
 
+	success, err = appfileservice.DeleteByAppId(id)
+	if err != nil {
+		return false, err
+	}
+
+	if !success {
+		return success, err
+	}
 	return appdao.DelAppTemplate(id)
 }
 

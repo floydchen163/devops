@@ -49,8 +49,8 @@ func (p *Paginate) GetOffset() int {
 		p.PageSize = pageSize
 	}
 
-	if pageSize > 100 {
-		pageSize = 100
+	if pageSize > 2000 {
+		pageSize = 2000
 		p.PageSize = pageSize
 	}
 

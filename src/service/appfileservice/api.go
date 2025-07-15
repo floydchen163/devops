@@ -14,6 +14,10 @@ func Delete(ids []uint64) (bool, error) {
 	return appfiledao.Delete(ids)
 }
 
+func DeleteByAppId(appId uint64) (bool, error) {
+	return appfiledao.DeleteByAppId(appId)
+}
+
 func Add(appFile *appfiledao.AppFile) (uint64, error) {
 	return appfiledao.Add(appFile)
 }

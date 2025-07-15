@@ -24,6 +24,15 @@ func Delete(ids []uint64) (bool, error) {
 	return true, nil
 }
 
+func DeleteByAppId(appId uint64) (bool, error) {
+	db := commondao.GetPool()
+	err := db.Exec("delete from "+AppFileTab+" where app_id=?", appId).Error
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func BatchAdd(appFiles []AppFile) (int64, error) {
 	db := commondao.GetPool().Table(AppFileTab)
 	records := db.CreateInBatches(appFiles, len(appFiles))
