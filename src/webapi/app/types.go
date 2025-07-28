@@ -9,7 +9,8 @@ type AppFileForm struct {
 }
 
 type AppHostInfos struct {
-	Hosts []*HostInfo `json:"hosts"`
+	Hosts         []*HostInfo `json:"hosts,omitempty"`
+	LastVisitTime int64
 }
 
 type HostInfo struct {

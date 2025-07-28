@@ -35,6 +35,7 @@ import (
 var (
 	log               = logger.GetInstance()
 	appHostCounterMap = sync.Map{}
+	appHostMap        = sync.Map{}
 )
 
 func SearchApp(c *gin.Context) {
@@ -624,15 +625,27 @@ func GetAppHosts(c *gin.Context) {
 		return
 	}
 
+	var rr = &AppHostInfos{}
+	ahi, _ := appHostMap.LoadOrStore(appName, rr)
+	appHostInfo := ahi.(*AppHostInfos)
+	// 缓存1秒
+	interval := time.Second.Milliseconds()
+	if appHostInfo.LastVisitTime > 0 && (time.Now().UnixMilli() < appHostInfo.LastVisitTime+interval) {
+		c.JSON(http.StatusOK, common.SuccessData(appHostInfo))
+		return
+	}
+
 	var appNames []string
 	appNames = append(appNames, appName)
 	apps, err := appdao.GetAppsByNames(appNames)
 	if err != nil {
+		appHostMap.Delete(appName)
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 
 	if len(apps) <= 0 {
+		appHostMap.Delete(appName)
 		c.JSON(http.StatusOK, common.DefaultFail("应用不存在，请检查!"))
 		return
 	}
@@ -657,6 +670,7 @@ func GetAppHosts(c *gin.Context) {
 
 	appTemplate, err := appdao.GetAppTemplate(id)
 	if err != nil {
+		appHostMap.Delete(appName)
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
@@ -669,10 +683,12 @@ func GetAppHosts(c *gin.Context) {
 
 	containers, err := containerdao.FetchContainersByCondition(appNames, nil)
 	if err != nil {
+		appHostMap.Delete(appName)
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
 	if len(containers) <= 0 {
+		appHostInfo.LastVisitTime = time.Now().UnixMilli()
 		c.JSON(http.StatusOK, common.DefaultFail("无容器，请检查！"))
 		return
 	}
@@ -683,6 +699,7 @@ func GetAppHosts(c *gin.Context) {
 	}
 	nodes, err := nodedao.FetchNodesByIds(nodeIds)
 	if err != nil {
+		appHostMap.Delete(appName)
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
@@ -699,9 +716,7 @@ func GetAppHosts(c *gin.Context) {
 		nodeMap[host.ToString()] = &host
 	}
 
-	var r = AppHostInfos{
-		Hosts: hosts,
-	}
+	appHostInfo.Hosts = hosts
 
 	// 1小时内发布失败的
 	var statusList []applydeploynodedao.ApplyDeployStatus
@@ -711,6 +726,7 @@ func GetAppHosts(c *gin.Context) {
 	endTime := now.Add(1 * time.Hour)
 	deployNodes, err := applydeploynodedao.SearchByAppNameAndTime(appName, statusList, &startTime, &endTime, "node_ip")
 	if err != nil {
+		appHostMap.Delete(appName)
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
@@ -729,18 +745,21 @@ func GetAppHosts(c *gin.Context) {
 	// 如果健康检查关闭，直接返回
 	alarms, err := alarmconfigdao.SearchByAppNames(appNames)
 	if err != nil {
-		c.JSON(http.StatusOK, common.SuccessData(r))
+		appHostInfo.LastVisitTime = time.Now().UnixMilli()
+		c.JSON(http.StatusOK, common.SuccessData(appHostInfo))
 		return
 	}
 
 	if len(alarms) <= 0 || !alarms[0].Enable {
-		c.JSON(http.StatusOK, common.SuccessData(r))
+		appHostInfo.LastVisitTime = time.Now().UnixMilli()
+		c.JSON(http.StatusOK, common.SuccessData(appHostInfo))
 		return
 	}
 
 	healthStatus, err := healthstatusdao.SearchByAppNames(appNames)
 	if err != nil {
-		c.JSON(http.StatusOK, common.SuccessData(r))
+		appHostInfo.LastVisitTime = time.Now().UnixMilli()
+		c.JSON(http.StatusOK, common.SuccessData(appHostInfo))
 		return
 	}
 
@@ -752,8 +771,8 @@ func GetAppHosts(c *gin.Context) {
 			nodeMap[i].Healthy = ns && s
 		}
 	}
-
-	c.JSON(http.StatusOK, common.SuccessData(r))
+	appHostInfo.LastVisitTime = time.Now().UnixMilli()
+	c.JSON(http.StatusOK, common.SuccessData(appHostInfo))
 }
 
 func GetAppTags(c *gin.Context) {
