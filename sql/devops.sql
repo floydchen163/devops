@@ -307,3 +307,7 @@ create table if not exists `service_line_deploy_time_config` (
     primary key (`id`),
     key `uniq_line_id_week_day` (`line_id`, `week_day`)
 ) ENGINE = InnoDB default charset utf8mb4;
+
+alter table apply_deploy_node_info add app_name varchar(60) null comment '应用名称' after apply_id;
+alter table apply_deploy_node_info add index idx_app_name_modified_time (app_name, gmt_modified);
+update apply_deploy_node_info adni left join apply_deploy ad on adni.apply_id = ad.id set adni.app_name = ad.app_name;

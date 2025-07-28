@@ -8,6 +8,7 @@ import (
 	"devops/src/dao/appdao"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/deploylogdao"
+	"devops/src/dao/healthstatusdao"
 	"devops/src/dao/linedao"
 	"devops/src/dao/linenode"
 	"devops/src/dao/nodedao"
@@ -932,6 +933,15 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		time.Sleep(5 * time.Second)
 	}
 
+	hs := &healthstatusdao.HealthStatus{
+		AppName:      appName,
+		Instance:     fmt.Sprintf("%s:%s", node.Ip, appTemplate.HealthCheckUrl),
+		HealthStatus: result,
+		GmtCreate:    &now,
+		GmtModified:  &now,
+	}
+
+	healthstatusdao.AddHealthStatus(hs)
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查%t", appName, result))
 	if !result {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]健康检查失败，请检查", appName))

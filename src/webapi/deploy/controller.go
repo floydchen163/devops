@@ -155,6 +155,7 @@ func Apply(c *gin.Context) {
 		applyDeployNode := applydeploynodedao.ApplyDeployNode{
 			ApplyId:     uint64(id),
 			NodeId:      uint64(item.NodeId),
+			AppName:     appName,
 			Status:      1,
 			GmtCreate:   &now,
 			GmtModified: &now,
@@ -680,6 +681,7 @@ func Rollback(c *gin.Context) {
 			ApplyId:     uint64(id),
 			NodeId:      uint64(item.NodeId),
 			Status:      1,
+			AppName:     appName,
 			GmtCreate:   &now,
 			GmtModified: &now,
 		}

@@ -3,9 +3,12 @@ package app
 import (
 	"database/sql"
 	"devops/src/common"
+	"devops/src/dao/alarmconfigdao"
 	"devops/src/dao/appdao"
 	"devops/src/dao/appfiledao"
+	"devops/src/dao/applydeploynodedao"
 	"devops/src/dao/containerdao"
+	"devops/src/dao/healthstatusdao"
 	"devops/src/dao/nodedao"
 	"devops/src/dao/tagdao"
 	"devops/src/dao/userlinedao"
@@ -20,15 +23,18 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 var (
-	log = logger.GetInstance()
+	log               = logger.GetInstance()
+	appHostCounterMap = sync.Map{}
 )
 
 func SearchApp(c *gin.Context) {
@@ -604,6 +610,150 @@ func AppRestart(c *gin.Context) {
 	}()
 
 	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func GetAppHosts(c *gin.Context) {
+	appName, ok := c.GetQuery("appName")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称"))
+		return
+	}
+
+	if appName == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("应用名称不能为空!"))
+		return
+	}
+
+	var appNames []string
+	appNames = append(appNames, appName)
+	apps, err := appdao.GetAppsByNames(appNames)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if len(apps) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("应用不存在，请检查!"))
+		return
+	}
+
+	app := apps[0]
+	id := app.Id
+
+	appCounter := prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Namespace: "devops",
+			Name:      "app_host_counter",
+			ConstLabels: map[string]string{
+				"appName": appName,
+			},
+		})
+	counter, loaded := appHostCounterMap.LoadOrStore(appName, appCounter)
+	prometheusCounter := counter.(prometheus.Counter)
+	if !loaded {
+		prometheus.MustRegister(prometheusCounter)
+	}
+	prometheusCounter.Inc()
+
+	appTemplate, err := appdao.GetAppTemplate(id)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	portStr := appTemplate.HealthCheckUrl
+	port, err := strconv.Atoi(portStr)
+	if err != nil {
+		port = 80
+	}
+
+	containers, err := containerdao.FetchContainersByCondition(appNames, nil)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	if len(containers) <= 0 {
+		c.JSON(http.StatusOK, common.DefaultFail("无容器，请检查！"))
+		return
+	}
+
+	var nodeIds []uint
+	for _, item := range containers {
+		nodeIds = append(nodeIds, item.NodeId)
+	}
+	nodes, err := nodedao.FetchNodesByIds(nodeIds)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+	var hosts []*HostInfo
+	nodeMap := make(map[string]*HostInfo)
+	for _, item := range nodes {
+		host := HostInfo{
+			Ip:      item.Ip,
+			Port:    port,
+			Weight:  1,
+			Healthy: true,
+		}
+		hosts = append(hosts, &host)
+		nodeMap[host.ToString()] = &host
+	}
+
+	var r = AppHostInfos{
+		Hosts: hosts,
+	}
+
+	// 1小时内发布失败的
+	var statusList []applydeploynodedao.ApplyDeployStatus
+	statusList = append(statusList, applydeploynodedao.ApplyDeployStatusRunning)
+	now := time.Now()
+	startTime := now.Add(-1 * time.Hour * 1)
+	endTime := now.Add(1 * time.Hour)
+	deployNodes, err := applydeploynodedao.SearchByAppNameAndTime(appName, statusList, &startTime, &endTime, "node_ip")
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	if len(deployNodes) != 0 {
+		for _, deployNode := range deployNodes {
+			ni := deployNode.NodeIp
+			np := appTemplate.HealthCheckUrl
+			inst := fmt.Sprintf("%s:%s", ni, np)
+			if nodeMap[inst] != nil {
+				nodeMap[inst].Healthy = false
+			}
+		}
+	}
+
+	// 如果健康检查关闭，直接返回
+	alarms, err := alarmconfigdao.SearchByAppNames(appNames)
+	if err != nil {
+		c.JSON(http.StatusOK, common.SuccessData(r))
+		return
+	}
+
+	if len(alarms) <= 0 || !alarms[0].Enable {
+		c.JSON(http.StatusOK, common.SuccessData(r))
+		return
+	}
+
+	healthStatus, err := healthstatusdao.SearchByAppNames(appNames)
+	if err != nil {
+		c.JSON(http.StatusOK, common.SuccessData(r))
+		return
+	}
+
+	for _, item := range healthStatus {
+		i := item.Instance
+		s := item.HealthStatus
+		if nodeMap[i] != nil {
+			ns := nodeMap[i].Healthy
+			nodeMap[i].Healthy = ns && s
+		}
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(r))
 }
 
 func GetAppTags(c *gin.Context) {

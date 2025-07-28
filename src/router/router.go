@@ -115,4 +115,5 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.GET(common.DeployNodeLogPath, deploy.GetApplyNodeLog)
 	baseAuthorized.POST(common.UserSearchPath, app.UserSearchApp)
 
+	r.GET(common.AppHostPath, app.GetAppHosts)
 }

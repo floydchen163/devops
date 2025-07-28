@@ -1,6 +1,9 @@
 package applydeploynodedao
 
-import "devops/src/dao/commondao"
+import (
+	"devops/src/dao/commondao"
+	"time"
+)
 
 const ApplyDeployNodeTab = "apply_deploy_node_info"
 
@@ -44,6 +47,23 @@ func LoadByApplyIdAndNodeId(applyId uint64, nodeId uint64) (*ApplyDeployNode, er
 	}
 
 	return &applyNodeInfo, nil
+}
+
+func SearchByAppNameAndTime(appName string, statusList []ApplyDeployStatus, startTime, endTime *time.Time, selects ...string) ([]ApplyDeployNode, error) {
+	db := commondao.GetPool().Table(ApplyDeployNodeTab)
+	if len(selects) > 0 {
+		db = db.Select(selects)
+	}
+	var applyNodeInfos []ApplyDeployNode
+	records := db.Where("app_name = ? and status in (?) and gmt_modified >= ? and gmt_modified <= ?", appName, statusList, startTime, endTime).Order("gmt_modified desc").Find(&applyNodeInfos)
+	if records.Error != nil {
+		return nil, records.Error
+	}
+
+	if records.RowsAffected <= 0 {
+		return nil, nil
+	}
+	return applyNodeInfos, nil
 }
 
 func LoadById(id uint64) (*ApplyDeployNode, error) {
