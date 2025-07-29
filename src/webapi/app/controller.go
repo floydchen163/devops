@@ -736,8 +736,9 @@ func GetAppHosts(c *gin.Context) {
 			ni := deployNode.NodeIp
 			np := appTemplate.HealthCheckUrl
 			inst := fmt.Sprintf("%s:%s", ni, np)
-			if nodeMap[inst] != nil {
-				nodeMap[inst].Healthy = false
+			obj, ok := nodeMap[inst]
+			if ok {
+				obj.Healthy = false
 			}
 		}
 	}
