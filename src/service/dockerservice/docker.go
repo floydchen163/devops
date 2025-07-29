@@ -933,15 +933,22 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		time.Sleep(5 * time.Second)
 	}
 
-	hs := &healthstatusdao.HealthStatus{
-		AppName:      appName,
-		Instance:     fmt.Sprintf("%s:%s", node.Ip, appTemplate.HealthCheckUrl),
-		HealthStatus: result,
-		GmtCreate:    &now,
-		GmtModified:  &now,
+	inst := fmt.Sprintf("%s:%s", node.Ip, appTemplate.HealthCheckUrl)
+	dbHealthStatus, _ := healthstatusdao.LoadByAppNameAndInstance(appName, inst)
+	if dbHealthStatus == nil {
+		dbHealthStatus = &healthstatusdao.HealthStatus{
+			AppName:      appName,
+			Instance:     inst,
+			HealthStatus: result,
+			GmtCreate:    &now,
+			GmtModified:  &now,
+		}
+		_, err = healthstatusdao.AddHealthStatus(dbHealthStatus)
+	} else {
+		dbHealthStatus.GmtModified = &now
+		dbHealthStatus.HealthStatus = result
+		_, err = healthstatusdao.UpdateHealthStatus(dbHealthStatus, "gmt_modified", "health_status", "id")
 	}
-
-	healthstatusdao.AddHealthStatus(hs)
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查%t", appName, result))
 	if !result {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]健康检查失败，请检查", appName))
