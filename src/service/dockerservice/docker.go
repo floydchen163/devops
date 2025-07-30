@@ -604,6 +604,29 @@ func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, erro
 		return false, err
 	}
 
+	appTemplate, err := appdao.GetAppTemplate(app.Id)
+	if err != nil {
+		return false, err
+	}
+
+	t1 := time.Now()
+	inst := fmt.Sprintf("%s:%s", node.Ip, appTemplate.HealthCheckUrl)
+	dbHealthStatus, _ := healthstatusdao.LoadByAppNameAndInstance(app.AppName, inst)
+	if dbHealthStatus == nil {
+		dbHealthStatus = &healthstatusdao.HealthStatus{
+			AppName:      app.AppName,
+			Instance:     inst,
+			HealthStatus: false,
+			GmtCreate:    &t1,
+			GmtModified:  &t1,
+		}
+		_, err = healthstatusdao.AddHealthStatus(dbHealthStatus)
+	} else {
+		dbHealthStatus.GmtModified = &t1
+		dbHealthStatus.HealthStatus = false
+		_, err = healthstatusdao.UpdateHealthStatus(dbHealthStatus, "gmt_modified", "health_status", "id")
+	}
+
 	return true, nil
 }
 
@@ -656,6 +679,26 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 
 	appName := appTemplate.AppName
+
+	// 设置容器状态为不健康
+	t1 := time.Now()
+	inst := fmt.Sprintf("%s:%s", node.Ip, appTemplate.HealthCheckUrl)
+	dbHealthStatus, _ := healthstatusdao.LoadByAppNameAndInstance(appName, inst)
+	if dbHealthStatus == nil {
+		dbHealthStatus = &healthstatusdao.HealthStatus{
+			AppName:      appName,
+			Instance:     inst,
+			HealthStatus: false,
+			GmtCreate:    &t1,
+			GmtModified:  &t1,
+		}
+		_, err = healthstatusdao.AddHealthStatus(dbHealthStatus)
+	} else {
+		dbHealthStatus.GmtModified = &t1
+		dbHealthStatus.HealthStatus = false
+		_, err = healthstatusdao.UpdateHealthStatus(dbHealthStatus, "gmt_modified", "health_status", "id")
+	}
+
 	ch <- nodeLog.getLog(fmt.Sprintf("-----------开始部署容器[%s]----------", appName))
 	harborAddress := common.GetWebConfigInstance().GetHarborAddress()
 	imageUrl := fmt.Sprintf("%s/%s:%s", harborAddress, appTemplate.Image, version)
@@ -933,22 +976,11 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		time.Sleep(5 * time.Second)
 	}
 
-	inst := fmt.Sprintf("%s:%s", node.Ip, appTemplate.HealthCheckUrl)
-	dbHealthStatus, _ := healthstatusdao.LoadByAppNameAndInstance(appName, inst)
-	if dbHealthStatus == nil {
-		dbHealthStatus = &healthstatusdao.HealthStatus{
-			AppName:      appName,
-			Instance:     inst,
-			HealthStatus: result,
-			GmtCreate:    &now,
-			GmtModified:  &now,
-		}
-		_, err = healthstatusdao.AddHealthStatus(dbHealthStatus)
-	} else {
-		dbHealthStatus.GmtModified = &now
-		dbHealthStatus.HealthStatus = result
-		_, err = healthstatusdao.UpdateHealthStatus(dbHealthStatus, "gmt_modified", "health_status", "id")
-	}
+	// 更新状态
+	t2 := time.Now()
+	dbHealthStatus.GmtModified = &t2
+	dbHealthStatus.HealthStatus = result
+	_, err = healthstatusdao.UpdateHealthStatus(dbHealthStatus, "gmt_modified", "health_status", "id")
 	ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]外部健康检查%t", appName, result))
 	if !result {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]健康检查失败，请检查", appName))

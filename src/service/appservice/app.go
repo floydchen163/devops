@@ -364,8 +364,8 @@ func FetchAllCheckOperators() ([]AppCheckOperator, error) {
 		return nil, err
 	}
 
-	tenMinBefore := time.Now().Add(-10 * time.Minute)
-	deployLogMap, err := deploylogdao.SearchByAppNames(appNames, &tenMinBefore)
+	minBefore := time.Now().Add(-6 * time.Minute)
+	deployLogMap, err := deploylogdao.SearchByAppNames(appNames, &minBefore)
 
 	if err != nil {
 		return nil, err
