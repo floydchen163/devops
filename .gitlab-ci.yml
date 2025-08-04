@@ -16,3 +16,4 @@ maven-package:
     script:
     - BUILD_BRANCH=${CI_COMMIT_TAG:-$CI_COMMIT_REF_NAME}
     - sh contrib/docker-build.sh $BUILD_BRANCH
+    - sh contrib/docker-build-scheduler.sh $BUILD_BRANCH

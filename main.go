@@ -4,11 +4,8 @@ import (
 	"devops/src/common"
 	"devops/src/logger"
 	"devops/src/router"
-	"devops/src/service/appservice"
-	"devops/src/service/deployservice"
 	"devops/src/service/dockerservice"
 	"devops/src/service/noticeservice"
-	"devops/src/service/tagservice"
 	"fmt"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -24,20 +21,20 @@ const HttpLogPath = "./log/http.log"
 
 func main() {
 	// sync image infos
-	tagservice.SyncImageInfos()
+	//tagservice.SyncImageInfos()
 	// sync app info
-	dockerservice.SyncInfo()
+	//dockerservice.SyncInfo()
 
 	// schedule remove unused images
-	dockerservice.RemoveUnusedImages()
+	//dockerservice.RemoveUnusedImages()
 
-	appservice.DoHealthCheck()
+	//appservice.DoHealthCheck()
+
+	// 处理未处理的申请
+	//deployservice.CronProcessApproveStatus()
 
 	// dingtalk
 	noticeservice.DoMsg()
-	// 处理未处理的申请
-	deployservice.CronProcessApproveStatus()
-
 	log := logger.GetInstance()
 	config := common.GetLocalConfigInstance()
 	var output io.Writer

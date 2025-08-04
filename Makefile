@@ -1,6 +1,7 @@
 BUILD_ENV := CGO_ENABLED=0
 BUILD=`date +%FT%T%z`
 BIN_NAME=devops
+BIN_SCHEDULER_NAME=devops-scheduler
 
 setup:
 	mkdir -p build/linux
@@ -15,6 +16,9 @@ build-front:
 setup:
 	go mod tidy
 
+build-linux-scheduler: setup
+	${BUILD_ENV} GOARCH=amd64 GOOS=linux go build -o build/linux/${BIN_SCHEDULER_NAME} cmd/scheduler.go
+
 build-linux: setup
 	${BUILD_ENV} GOARCH=amd64 GOOS=linux go build -o build/linux/${BIN_NAME} main.go
 	cp -rf dist build/linux
@@ -27,4 +31,4 @@ build-osx: setup build-front
 
 .PHONY: all clean setup build-linux
 
-all: clean setup build-linux
+all: clean setup build-linux build-linux-scheduler
