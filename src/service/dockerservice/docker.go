@@ -604,9 +604,17 @@ func SyncStop(node *nodedao.Node, containerId, containerName string) (bool, erro
 		return false, err
 	}
 
+	// 应用不存在，则直接返回成功
+	if app == nil {
+		return true, nil
+	}
 	appTemplate, err := appdao.GetAppTemplate(app.Id)
 	if err != nil {
 		return false, err
+	}
+
+	if *appTemplate == (appdao.AppTemplate{}) {
+		return true, nil
 	}
 
 	t1 := time.Now()
