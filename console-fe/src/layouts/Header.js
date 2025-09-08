@@ -106,6 +106,9 @@ class Header extends React.Component {
       <>
         <header className="header-container header-container-primary">
           <div className="header-body">
+            <a target="_blank" rel="noopener noreferrer">
+              <span className={'logo'}>{locale.title}</span>
+            </a>
             {pathname !== '/login' && (
                 <Dropdown trigger={<div className="logout">{this.getUsername()}</div>}>
                   <Menu>

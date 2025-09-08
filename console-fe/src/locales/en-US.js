@@ -22,6 +22,7 @@ const I18N_CONF = {
     changePassword: 'modify password',
     passwordRequired: 'password should not be empty',
     usernameRequired: 'username should not be empty',
+    title: 'Devops',
   },
   Login: {
     login: 'Login',

@@ -20,6 +20,7 @@ const I18N_CONF = {
     languageSwitchButton: 'En',
     logout: '登出',
     changePassword: '修改密码',
+    title: '巡检运维服务平台',
   },
   Login: {
     login: '登录',
@@ -31,7 +32,7 @@ const I18N_CONF = {
     usernameRequired: '用户名不能为空',
   },
   MainLayout: {
-    operation: '运维平台',
+    operation: '巡检运维服务平台',
     doesNotExist: '您访问的页面不存在',
     welcome: '首页',
     nodeList: '节点管理',
