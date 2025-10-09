@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"devops/src/common"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
@@ -225,7 +227,22 @@ func (d *DockerOperator) PullImage(imageUrl string) (io.ReadCloser, error) {
 
 	defer client.Close()
 	ctx := context.Background()
-	return client.ImagePull(ctx, imageUrl, types.ImagePullOptions{})
+	webConfig := common.GetWebConfigInstance()
+	isHarborType := webConfig.GetHarborType()
+	options := types.ImagePullOptions{}
+	if isHarborType {
+		user, passwd := webConfig.GetHarborUser(), webConfig.GetHarborPassword()
+		authConfig := types.AuthConfig{
+			Username: user,
+			Password: passwd,
+		}
+		authJSON, err := json.Marshal(authConfig)
+		if err == nil {
+			authBase64 := base64.URLEncoding.EncodeToString(authJSON)
+			options.RegistryAuth = authBase64
+		}
+	}
+	return client.ImagePull(ctx, imageUrl, options)
 }
 
 func (d *DockerOperator) RemoveImage(imageID string) ([]types.ImageDeleteResponseItem, error) {
