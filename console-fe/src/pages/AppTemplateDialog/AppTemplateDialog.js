@@ -837,6 +837,7 @@ class AppTemplateDialog extends React.Component {
                     <Select value={template.healthCheckType} style={{ width: 300 }} onChange={healthCheckType => this.fieldValueChange({ healthCheckType })} >
                         <Select.Option value={1}>UP</Select.Option>
                         <Select.Option value={2}>200</Select.Option>
+                        <Select.Option value={3}>TCP</Select.Option>
                     </Select>
                 </Form.Item>
 

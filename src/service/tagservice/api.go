@@ -11,7 +11,7 @@ import (
 func SyncImageInfos() {
 	webConfig := common.GetWebConfigInstance()
 	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(2 * time.Minute),
+		Ticker: time.NewTicker(4 * time.Minute),
 		Runner: func() error {
 			user := webConfig.GetHarborUser()
 			password := webConfig.GetHarborPassword()
