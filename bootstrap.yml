@@ -2,11 +2,11 @@ service:
   port: 8080
 health:
   url: http://pre-health.proxy.com
-  check: false
+  check: true
   dingTokens:
     - 1b812bc4170642be2fc145b2e0efe609b79f6dc02e4bb9aec5fefce3a6b6337e
     - 2685136adee87643d6cc4e60572828bbab22f92078f2baf69a432aa955fb45ed
-  phoneEnable: true
+  phoneEnable: false
   phoneReceivers:
     - 15968809112
 mysql:
@@ -15,11 +15,11 @@ mysql:
   password: Hell0Hadp
   dbName: devops
 harbor:
-  url: https://harbor.lyzh.com
-  address: 192.168.10.31
+  url: https://harbor.lyzhyun.com
+  address: harbor.lyzhyun.com
   user: admin
   password: Zjutcxf1281
-  repository: online,zszyprod,saasprod,cprod
+  repository: x86,arm64
   harborType: true
 ding:
   tokens:

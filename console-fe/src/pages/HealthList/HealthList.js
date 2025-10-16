@@ -219,6 +219,8 @@ class HealthList extends React.Component {
                                         type = 'Up';
                                     } else if (healthType == 2) {
                                         type = 'httpCode';
+                                    } else if (healthType == 3) {
+                                        type = 'TCP';
                                     }
 
                                     return (
