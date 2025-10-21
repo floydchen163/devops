@@ -452,6 +452,7 @@ const I18N_CONF = {
   },
   CodeMirrorDialog: {
     codeMirrorLabel: '查看配置',
+    configParseVals: '解析变量',
   },
 
   HealthList: {
@@ -513,6 +514,8 @@ const I18N_CONF = {
     configDescPlaceholder: '请输入配置描述',
     configContentLabel: '配置内容',
     configContentPlaceholder: '请输入配置内容',
+    configParseValsLabel: '配置变量解析',
+    configParseVals: '解析变量',
   },
   LineUserDialog: {
     pubNoData: '暂无数据',

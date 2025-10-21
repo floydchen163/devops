@@ -494,7 +494,9 @@ func InspectContainer(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, common.SuccessData(jsonStr))
+	data := make(map[string]interface{})
+	data["content"] = jsonStr
+	c.JSON(http.StatusOK, common.SuccessData(data))
 }
 
 func Exec(c *gin.Context) {

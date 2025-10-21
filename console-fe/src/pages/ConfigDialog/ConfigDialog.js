@@ -5,6 +5,7 @@ import {
     Form,
     Icon,
     Input,
+    Checkbox,
 } from '@alifd/next';
 import PropTypes from 'prop-types';
 import { request } from '../../globalLib';
@@ -130,6 +131,8 @@ class ConfigDialog extends React.Component {
             configDescLabel,
             configDescPlaceholder,
             configNamePlaceholder,
+            configParseValsLabel,
+            configParseVals,
         } = locale;
 
         const helpTip = (
@@ -183,6 +186,12 @@ class ConfigDialog extends React.Component {
                       label={`${configContentLabel}:`}
                     >
                         <div ref={'codePreview'} />
+                    </Form.Item>
+                    <Form.Item
+                      {...formItemLayout}
+                      label={`${configParseValsLabel}:`}
+                    >
+                        <Checkbox defaultChecked checked={config.isParseVals} onChange={isParseVals => this.fieldValueChange({ isParseVals })} >{ configParseVals }</Checkbox>
                     </Form.Item>
                 </Form>
             </Dialog>

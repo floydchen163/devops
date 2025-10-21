@@ -78,6 +78,7 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 			ConfigName:  config.ConfigName,
 			ConfigDesc:  config.ConfigDesc,
 			Content:     config.Content,
+			IsParseVals: config.IsParseVals,
 			GmtModified: config.GmtModified.Format(common.DefaultMillTimeFormat),
 		})
 	}

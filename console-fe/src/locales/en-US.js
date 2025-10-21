@@ -448,6 +448,7 @@ const I18N_CONF = {
   },
   CodeMirrorDialog: {
     codeMirrorLabel: 'View Setting',
+    configParseVals: 'Parse Vals',
   },
 
   HealthList: {
@@ -508,6 +509,8 @@ const I18N_CONF = {
     configDescPlaceholder: 'Please Input Config Description',
     configContentLabel: 'Config Content',
     configContentPlaceholder: 'Please Input Config Content',
+    configParseValsLabel: 'Config Parse Vals',
+    configParseVals: 'Parse Vals',
   },
   LineUserDialog: {
     pubNoData: 'No Data',

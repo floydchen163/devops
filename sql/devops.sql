@@ -258,6 +258,8 @@ create table if not exists `config` (
     unique key `uniq_config_name` (`config_name`)
 ) ENGINE = InnoDB default charset utf8mb4;
 
+alter table config add column `is_parse_vals` tinyint(1) not null default 0 comment '是否变量解析';
+
 create table if not exists `app_copy_file` (
     `id` bigint(20) not null auto_increment,
     `app_id` bigint(20) not null comment '应用id',

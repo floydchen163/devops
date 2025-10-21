@@ -5,7 +5,8 @@ import {
     Dialog,
     Form,
     Icon,
-    Loading
+    Loading,
+    Checkbox
 } from '@alifd/next';
 import PropTypes from 'prop-types';
 import { request } from '../../globalLib';
@@ -59,9 +60,10 @@ class CodeMirrorDialog extends React.Component {
                     return;
                 }
 
-                let content = res.data;
-                info.content = content;
-                this.createCodeMirror(mode, content);
+                let data = res.data;
+                info.content = data.content;
+                info.isParseVals = data.isParseVals;
+                this.createCodeMirror(mode, info.content);
                 this.setState({ loading: false, info });
             },
 
@@ -155,9 +157,10 @@ class CodeMirrorDialog extends React.Component {
     render() {
         const formItemLayout = this.getFormItemLayout();
         const { locale = {}, confirm } = this.props;
-        const { dialogVisible, errors, app } = this.state;
+        const { dialogVisible, errors, app, info } = this.state;
         const {
             codeMirrorLabel,
+            configParseVals,
         } = locale;
 
         let showInfo = codeMirrorLabel;
@@ -207,6 +210,9 @@ class CodeMirrorDialog extends React.Component {
                     <Form.Item>
                         <div ref={'codePreview'} />
                     </Form.Item>
+                    {info.isParseVals !== undefined && info.isParseVals != undefined &&
+                    (<Form.Item><Checkbox defaultChecked checked={info.isParseVals} onChange={isParseVals => this.fieldValueChange({ isParseVals })}>{ configParseVals }</Checkbox></Form.Item>)
+                    }
                 </Form>
               </Loading>
             </Dialog>

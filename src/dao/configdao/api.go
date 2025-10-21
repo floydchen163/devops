@@ -105,7 +105,7 @@ func Search(name string, pageNo, pageSize int) (*common.Paginate, error) {
 		db = db.Where("config_name like ?", name+"%")
 	}
 
-	db = db.Select("id", "config_name", "config_desc", "gmt_create", "gmt_modified")
+	db = db.Select("id", "config_name", "config_desc", "is_parse_vals", "gmt_create", "gmt_modified")
 
 	var count int64
 	err := db.Count(&count).Error

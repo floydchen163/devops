@@ -22,7 +22,7 @@ SET @@SESSION.SQL_LOG_BIN= 0;
 --
 
 SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'b4cef247-825e-11f0-8948-00163ea922f7:5-3079,
-fa7d02cf-824f-11f0-823f-e454e8a52d84:1-47491';
+fa7d02cf-824f-11f0-823f-e454e8a52d84:1-47642';
 
 --
 -- Table structure for table `alarm_config`
@@ -74,7 +74,7 @@ CREATE TABLE `app` (
   `resources` varchar(30) NOT NULL DEFAULT 'deployments',
   PRIMARY KEY (`id`),
   KEY `idx_app_name` (`app_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='应用';
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='应用';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -83,7 +83,7 @@ CREATE TABLE `app` (
 
 LOCK TABLES `app` WRITE;
 /*!40000 ALTER TABLE `app` DISABLE KEYS */;
-INSERT INTO `app` VALUES (1,'nacos','harbor.lyzhyun.com/x86/nacos-server',1,NULL,'v2.3.2-slim','2025-10-16 14:06:56','2025-10-16 14:06:56',0,''),(3,'mysql8-43','harbor.lyzhyun.com/x86/mysql',1,NULL,'8.0.43','2025-10-16 14:27:25','2025-10-16 14:27:25',0,''),(5,'kafka3.7.2','harbor.lyzhyun.com/x86/kafka',1,NULL,'3.7.2','2025-10-16 15:38:12','2025-10-16 15:38:12',0,'');
+INSERT INTO `app` VALUES (1,'nacos','harbor.lyzhyun.com/x86/nacos-server',1,NULL,'v2.3.2-slim','2025-10-16 14:06:56','2025-10-16 14:06:56',0,''),(3,'mysql8-43','harbor.lyzhyun.com/x86/mysql',1,NULL,'8.0.43','2025-10-16 14:27:25','2025-10-16 14:27:25',0,''),(5,'kafka3.7.2','harbor.lyzhyun.com/x86/kafka',1,NULL,'3.7.2','2025-10-16 15:38:12','2025-10-16 15:38:12',0,''),(7,'xxljob','harbor.lyzhyun.com/x86/xxl-job-admin',1,NULL,'2.4.0','2025-10-16 16:56:45','2025-10-16 16:56:45',0,'');
 /*!40000 ALTER TABLE `app` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -130,7 +130,7 @@ CREATE TABLE `app_image_info` (
   `gmt_modified` datetime NOT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),
   KEY `idx_name` (`name`)
-) ENGINE=InnoDB AUTO_INCREMENT=1838 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='应用镜像信息';
+) ENGINE=InnoDB AUTO_INCREMENT=1840 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='应用镜像信息';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -139,7 +139,7 @@ CREATE TABLE `app_image_info` (
 
 LOCK TABLES `app_image_info` WRITE;
 /*!40000 ALTER TABLE `app_image_info` DISABLE KEYS */;
-INSERT INTO `app_image_info` VALUES (1828,'arm64/mysql','[{\"id\":21493,\"artifact_id\":82827,\"name\":\"8.0.43\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T00:54:52.943Z\"}]','2025-10-15 08:54:53','2025-10-15 09:01:01'),(1829,'arm64/openjdk','[{\"id\":21497,\"artifact_id\":82833,\"name\":\"17-jdk-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:06:16.941Z\"},{\"id\":21496,\"artifact_id\":82831,\"name\":\"8-jre-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:04:58.359Z\"}]','2025-10-15 09:04:58','2025-10-15 15:53:58'),(1830,'arm64/centos','[{\"id\":21498,\"artifact_id\":82834,\"name\":\"7\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:12:46.807Z\"}]','2025-10-15 09:12:47','2025-10-15 09:12:47'),(1831,'arm64/nacos-server','[{\"id\":21500,\"artifact_id\":82836,\"name\":\"v2.3.2-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:25:00.582Z\"}]','2025-10-15 09:25:00','2025-10-15 10:09:50'),(1832,'x86/nacos-server','[{\"id\":21503,\"artifact_id\":82848,\"name\":\"v2.3.2-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T02:12:08.893Z\"}]','2025-10-15 10:12:09','2025-10-16 14:24:23'),(1833,'x86/mysql','[{\"id\":21504,\"artifact_id\":82849,\"name\":\"8.0.43\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T02:22:38.472Z\"}]','2025-10-15 10:22:38','2025-10-16 14:30:07'),(1834,'arm64/devops','[{\"id\":21549,\"artifact_id\":82947,\"name\":\"1.1.4.7_docker\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T05:40:48.189Z\"}]','2025-10-16 11:51:37','2025-10-16 13:44:43'),(1835,'x86/devops','[{\"id\":21551,\"artifact_id\":82946,\"name\":\"1.1.4.7_docker\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T05:40:46.393Z\"}]','2025-10-16 12:35:36','2025-10-16 12:35:36'),(1836,'arm64/kafka','[{\"id\":21554,\"artifact_id\":82953,\"name\":\"3.7.2\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T07:03:16.685Z\"}]','2025-10-16 15:03:17','2025-10-16 15:37:44'),(1837,'x86/kafka','[{\"id\":21555,\"artifact_id\":82954,\"name\":\"3.7.2\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T07:36:15.736Z\"}]','2025-10-16 15:36:16','2025-10-16 15:43:27');
+INSERT INTO `app_image_info` VALUES (1828,'arm64/mysql','[{\"id\":21493,\"artifact_id\":82827,\"name\":\"8.0.43\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T00:54:52.943Z\"}]','2025-10-15 08:54:53','2025-10-15 09:01:01'),(1829,'arm64/openjdk','[{\"id\":21497,\"artifact_id\":82833,\"name\":\"17-jdk-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:06:16.941Z\"},{\"id\":21496,\"artifact_id\":82831,\"name\":\"8-jre-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:04:58.359Z\"}]','2025-10-15 09:04:58','2025-10-16 16:51:05'),(1830,'arm64/centos','[{\"id\":21498,\"artifact_id\":82834,\"name\":\"7\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:12:46.807Z\"}]','2025-10-15 09:12:47','2025-10-15 09:12:47'),(1831,'arm64/nacos-server','[{\"id\":21500,\"artifact_id\":82836,\"name\":\"v2.3.2-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T01:25:00.582Z\"}]','2025-10-15 09:25:00','2025-10-15 10:09:50'),(1832,'x86/nacos-server','[{\"id\":21503,\"artifact_id\":82848,\"name\":\"v2.3.2-slim\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T02:12:08.893Z\"}]','2025-10-15 10:12:09','2025-10-16 14:24:23'),(1833,'x86/mysql','[{\"id\":21504,\"artifact_id\":82849,\"name\":\"8.0.43\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-15T02:22:38.472Z\"}]','2025-10-15 10:22:38','2025-10-16 14:30:07'),(1834,'arm64/devops','[{\"id\":21549,\"artifact_id\":82947,\"name\":\"1.1.4.7_docker\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T05:40:48.189Z\"}]','2025-10-16 11:51:37','2025-10-16 13:44:43'),(1835,'x86/devops','[{\"id\":21551,\"artifact_id\":82946,\"name\":\"1.1.4.7_docker\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T05:40:46.393Z\"}]','2025-10-16 12:35:36','2025-10-16 12:35:36'),(1836,'arm64/kafka','[{\"id\":21554,\"artifact_id\":82953,\"name\":\"3.7.2\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T07:03:16.685Z\"}]','2025-10-16 15:03:17','2025-10-16 15:37:44'),(1837,'x86/kafka','[{\"id\":21555,\"artifact_id\":82954,\"name\":\"3.7.2\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T07:36:15.736Z\"}]','2025-10-16 15:36:16','2025-10-16 15:43:27'),(1838,'x86/xxl-job-admin','[{\"id\":21557,\"artifact_id\":82956,\"name\":\"2.4.0\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T08:47:49.13Z\"}]','2025-10-16 16:47:49','2025-10-16 16:58:14'),(1839,'arm64/xxl-job-admin','[{\"id\":21558,\"artifact_id\":82957,\"name\":\"2.4.0\",\"pull_time\":\"0001-01-01T00:00:00Z\",\"push_time\":\"2025-10-16T08:52:09.58Z\"}]','2025-10-16 16:52:09','2025-10-16 16:54:10');
 /*!40000 ALTER TABLE `app_image_info` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -175,7 +175,7 @@ CREATE TABLE `app_template` (
   `user` varchar(64) DEFAULT NULL COMMENT '启动用户',
   PRIMARY KEY (`id`),
   KEY `idx_app_id` (`app_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -184,7 +184,7 @@ CREATE TABLE `app_template` (
 
 LOCK TABLES `app_template` WRITE;
 /*!40000 ALTER TABLE `app_template` DISABLE KEYS */;
-INSERT INTO `app_template` VALUES (1,1,'nacos','','x86/nacos-server','{\"MODE\":\"standalone\",\"NACOS_AUTH_ENABLE\":\"true\",\"NACOS_AUTH_IDENTITY_KEY\":\"securityIdentityBeihuan\",\"NACOS_AUTH_IDENTITY_VALUE\":\"securityBeihuan\",\"NACOS_AUTH_TOKEN\":\"SecretKey012345678901234567890123456789012345678901234567890123456789\",\"PREFER_HOST_NAME\":\"hostname\"}','[{\"publicPort\":\"18848\",\"privatePort\":\"8848\"}]','','default','','18848',3,'/',60,'always',0,0.0,0,'2025-10-16 14:17:49','2025-10-16 14:17:49',1,''),(3,3,'mysql8-43','','x86/mysql','{\"MYSQL_ROOT_PASSWORD\":\"root123\"}','[{\"publicPort\":\"3317\",\"privatePort\":\"3306\"}]','[{\"source\":\"/data/mysql/data\",\"destination\":\"/var/lib/mysql\"}]','default','','3317',3,'/',60,'always',0,0.0,0,'2025-10-16 14:29:48','2025-10-16 14:29:48',1,''),(5,5,'kafka3.7.2','','x86/kafka','{\"KAFKA_ADVERTISED_LISTENERS\":\"PLAINTEXT://192.168.8.44:9092\",\"KAFKA_CONTROLLER_LISTENER_NAMES\":\"CONTROLLER\",\"KAFKA_CONTROLLER_QUORUM_VOTERS\":\"1@127.0.0.1:9093\",\"KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS\":\"0\",\"KAFKA_INTER_BROKER_LISTENER_NAME\":\"PLAINTEXT\",\"KAFKA_LISTENERS\":\"PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093\",\"KAFKA_LISTENER_SECURITY_PROTOCOL_MAP\":\"PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT\",\"KAFKA_NODE_ID\":\"1\",\"KAFKA_NUM_PARTITIONS\":\"1\",\"KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR\":\"1\",\"KAFKA_PROCESS_ROLES\":\"broker,controller\",\"KAFKA_TRANSACTION_STATE_LOG_MIN_ISR\":\"1\",\"KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR\":\"1\"}','[{\"publicPort\":\"9092\",\"privatePort\":\"9092\"},{\"publicPort\":\"9093\",\"privatePort\":\"9093\"}]','[{\"source\":\"/data/kafka/data\",\"destination\":\"/var/lib/kafka/data\"},{\"source\":\"/data/kafka/data2\",\"destination\":\"/tmp/kraft-combined-logs\"}]','default','','9092',3,'/',60,'always',0,0.0,0,'2025-10-16 15:41:48','2025-10-16 15:52:21',1,'');
+INSERT INTO `app_template` VALUES (1,1,'nacos','','x86/nacos-server','{\"MODE\":\"standalone\",\"NACOS_AUTH_ENABLE\":\"true\",\"NACOS_AUTH_IDENTITY_KEY\":\"securityIdentityBeihuan\",\"NACOS_AUTH_IDENTITY_VALUE\":\"securityBeihuan\",\"NACOS_AUTH_TOKEN\":\"SecretKey012345678901234567890123456789012345678901234567890123456789\",\"PREFER_HOST_NAME\":\"hostname\"}','[{\"publicPort\":\"18848\",\"privatePort\":\"8848\"}]','','default','','18848',3,'/',60,'always',0,0.0,0,'2025-10-16 14:17:49','2025-10-16 14:17:49',1,''),(3,3,'mysql8-43','','x86/mysql','{\"MYSQL_ROOT_PASSWORD\":\"root123\"}','[{\"publicPort\":\"3317\",\"privatePort\":\"3306\"}]','[{\"source\":\"/data/mysql/data\",\"destination\":\"/var/lib/mysql\"}]','default','','3317',3,'/',60,'always',0,0.0,0,'2025-10-16 14:29:48','2025-10-16 14:29:48',1,''),(5,5,'kafka3.7.2','','x86/kafka','{\"KAFKA_ADVERTISED_LISTENERS\":\"PLAINTEXT://192.168.8.44:9092\",\"KAFKA_CONTROLLER_LISTENER_NAMES\":\"CONTROLLER\",\"KAFKA_CONTROLLER_QUORUM_VOTERS\":\"1@127.0.0.1:9093\",\"KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS\":\"0\",\"KAFKA_INTER_BROKER_LISTENER_NAME\":\"PLAINTEXT\",\"KAFKA_LISTENERS\":\"PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093\",\"KAFKA_LISTENER_SECURITY_PROTOCOL_MAP\":\"PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT\",\"KAFKA_NODE_ID\":\"1\",\"KAFKA_NUM_PARTITIONS\":\"1\",\"KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR\":\"1\",\"KAFKA_PROCESS_ROLES\":\"broker,controller\",\"KAFKA_TRANSACTION_STATE_LOG_MIN_ISR\":\"1\",\"KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR\":\"1\"}','[{\"publicPort\":\"9092\",\"privatePort\":\"9092\"},{\"publicPort\":\"9093\",\"privatePort\":\"9093\"}]','[{\"source\":\"/data/kafka/data\",\"destination\":\"/var/lib/kafka/data\"},{\"source\":\"/data/kafka/data2\",\"destination\":\"/tmp/kraft-combined-logs\"}]','default','','9092',3,'/',60,'always',0,0.0,0,'2025-10-16 15:41:48','2025-10-16 15:52:21',1,''),(7,7,'xxljob','','x86/xxl-job-admin','{\"SPRING_DATASOURCE_PASSWORD\":\"Hell0Hadp\",\"SPRING_DATASOURCE_URL\":\"jdbc:mysql://192.168.8.44:3306/xxl_job?useUnicode=true\\u0026characterEncoding=UTF-8\\u0026autoReconnect=true\\u0026serverTimezone=Asia/Shanghai\",\"SPRING_DATASOURCE_USERNAME\":\"root\"}','[{\"publicPort\":\"8088\",\"privatePort\":\"8080\"}]','','default','','8088',3,'/',60,'always',0,0.0,0,'2025-10-16 16:58:01','2025-10-16 16:58:01',1,'');
 /*!40000 ALTER TABLE `app_template` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -269,6 +269,7 @@ CREATE TABLE `config` (
   `config_name` varchar(128) NOT NULL COMMENT '配置名称',
   `config_desc` varchar(256) NOT NULL COMMENT '配置描述',
   `content` mediumtext NOT NULL COMMENT '配置内容',
+  `is_parse_vals` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否解析变量',
   `gmt_create` datetime DEFAULT NULL COMMENT '创建时间',
   `gmt_modified` datetime DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),
@@ -313,7 +314,7 @@ CREATE TABLE `container` (
   UNIQUE KEY `uniq_container_id` (`container_id`),
   KEY `idx_node_id` (`node_id`),
   KEY `idx_container_name` (`container_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='容器表';
+) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='容器表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -369,7 +370,7 @@ CREATE TABLE `deploy_log` (
   PRIMARY KEY (`id`),
   KEY `idx_gmt_create` (`gmt_create`),
   KEY `idx_app_name` (`app_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -378,7 +379,7 @@ CREATE TABLE `deploy_log` (
 
 LOCK TABLES `deploy_log` WRITE;
 /*!40000 ALTER TABLE `deploy_log` DISABLE KEYS */;
-INSERT INTO `deploy_log` VALUES (1,'nacos','192.168.8.44','2025-10-16 14:24:22','2025-10-16 14:24:22',NULL),(3,'mysql8-43','192.168.8.44','2025-10-16 14:30:07','2025-10-16 14:30:07',NULL),(5,'kafka3.7.2','192.168.8.44','2025-10-16 15:43:26','2025-10-16 15:43:26',NULL),(7,'kafka3.7.2','192.168.8.44','2025-10-16 15:50:28','2025-10-16 15:50:28',NULL),(9,'kafka3.7.2','192.168.8.44','2025-10-16 15:52:50','2025-10-16 15:52:50',NULL);
+INSERT INTO `deploy_log` VALUES (1,'nacos','192.168.8.44','2025-10-16 14:24:22','2025-10-16 14:24:22',NULL),(3,'mysql8-43','192.168.8.44','2025-10-16 14:30:07','2025-10-16 14:30:07',NULL),(5,'kafka3.7.2','192.168.8.44','2025-10-16 15:43:26','2025-10-16 15:43:26',NULL),(7,'kafka3.7.2','192.168.8.44','2025-10-16 15:50:28','2025-10-16 15:50:28',NULL),(9,'kafka3.7.2','192.168.8.44','2025-10-16 15:52:50','2025-10-16 15:52:50',NULL),(11,'xxljob','192.168.8.44','2025-10-16 16:58:13','2025-10-16 16:58:13',NULL);
 /*!40000 ALTER TABLE `deploy_log` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -398,7 +399,7 @@ CREATE TABLE `health_status` (
   `gmt_modified` datetime DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),
   KEY `idx_app_name` (`app_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -407,6 +408,7 @@ CREATE TABLE `health_status` (
 
 LOCK TABLES `health_status` WRITE;
 /*!40000 ALTER TABLE `health_status` DISABLE KEYS */;
+INSERT INTO `health_status` VALUES (7,1,'nacos','192.168.8.44:18848','2025-10-16 16:57:29','2025-10-16 16:57:29'),(9,1,'kafka3.7.2','192.168.8.44:9092','2025-10-16 16:57:29','2025-10-16 16:57:29'),(11,1,'mysql8-43','192.168.8.44:3317','2025-10-16 16:57:29','2025-10-16 16:57:29'),(13,1,'xxljob','192.168.8.44:8088','2025-10-16 16:58:13','2025-10-16 16:58:21');
 /*!40000 ALTER TABLE `health_status` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -425,7 +427,7 @@ CREATE TABLE `line_node` (
   `gmt_modified` datetime DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_line_node` (`node_id`,`line_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -489,7 +491,7 @@ CREATE TABLE `node` (
   `gmt_create` datetime DEFAULT NULL COMMENT '创建时间',
   `gmt_modified` datetime DEFAULT NULL COMMENT '修改时间',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -516,17 +518,8 @@ CREATE TABLE `node_log` (
   `gmt_modified` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_node_id` (`node_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `node_log`
---
-
-LOCK TABLES `node_log` WRITE;
-/*!40000 ALTER TABLE `node_log` DISABLE KEYS */;
-/*!40000 ALTER TABLE `node_log` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `role`
@@ -703,4 +696,4 @@ SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-10-16 15:59:12
+-- Dump completed on 2025-10-16 17:05:36

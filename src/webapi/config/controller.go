@@ -74,6 +74,7 @@ func AddConfig(c *gin.Context) {
 		ConfigName:  form.ConfigName,
 		ConfigDesc:  form.ConfigDesc,
 		Content:     form.Content,
+		IsParseVals: form.IsParseVals,
 		GmtCreate:   &now,
 		GmtModified: &now,
 	}
@@ -177,10 +178,11 @@ func UpdateConfig(c *gin.Context) {
 		ConfigName:  form.ConfigName,
 		ConfigDesc:  form.ConfigDesc,
 		Content:     form.Content,
+		IsParseVals: form.IsParseVals,
 		GmtModified: &now,
 	}
 
-	success, err := configservice.UpdateConfig(config, "content", "gmt_modified")
+	success, err := configservice.UpdateConfig(config, "content", "is_parse_vals", "gmt_modified")
 
 	if err != nil {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
@@ -239,5 +241,5 @@ func GetConfig(c *gin.Context) {
 		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
 		return
 	}
-	c.JSON(http.StatusOK, common.SuccessData(config.Content))
+	c.JSON(http.StatusOK, common.SuccessData(config))
 }

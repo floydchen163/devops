@@ -22,7 +22,6 @@ import (
 	"devops/src/service/opssync"
 	"encoding/json"
 	"fmt"
-	"github.com/Knetic/govaluate"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
@@ -898,6 +897,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	// env
 	envMap := appTemplate.Envs
 	var envs []string
+	var realEnvMap = map[string]string{}
 	if envMap != nil && len(envMap) > 0 {
 		ip := node.Ip
 		idx := strings.LastIndex(ip, ".")
@@ -905,16 +905,36 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		if idx != -1 {
 			shortIp = ip[idx+1:]
 		}
-		for k, v := range envMap {
-			nk := replaceParams(k, Ip, ip)
-			nk = replaceParams(nk, ShortIp, shortIp)
-			nk = replaceParams(nk, Seq, seq)
+		realEnvMap[Ip] = ip
+		realEnvMap[ShortIp] = shortIp
+		realEnvMap[Seq] = strconv.Itoa(seq)
 
-			nv := replaceParams(v, Ip, ip)
-			nv = replaceParams(nv, ShortIp, shortIp)
-			nv = replaceParams(nv, Seq, seq)
-			env := fmt.Sprintf("%s=%s", nk, nv)
-			envs = append(envs, env)
+		var valsEnvs, commonEnvs = map[string]string{}, map[string]string{}
+		for k, v := range envMap {
+			isVals := HasVals(v)
+			if isVals {
+				valsEnvs[k] = v
+			} else {
+				commonEnvs[k] = v
+			}
+		}
+
+		if commonEnvs != nil && len(commonEnvs) > 0 {
+			for k, v := range commonEnvs {
+				realEnvMap[k] = v
+				env := fmt.Sprintf("%s=%s", k, v)
+				envs = append(envs, env)
+			}
+		}
+
+		if valsEnvs != nil && len(valsEnvs) > 0 {
+			for k, v := range valsEnvs {
+				num := 0
+				nv := ParseVals(&num, v, realEnvMap)
+				realEnvMap[k] = nv
+				env := fmt.Sprintf("%s=%s", k, nv)
+				envs = append(envs, env)
+			}
 		}
 		config.Env = envs
 	}
@@ -933,9 +953,15 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	}
 	if len(fileMap) > 0 {
 		for k, v := range fileMap {
-			content := v
+			c := v
 			filePath := k
 			ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]开始写文件[%s]", appName, filePath))
+
+			content := c.Content
+			if c.IsParseVals && realEnvMap != nil && len(realEnvMap) > 0 {
+				num := 0
+				content = ParseVals(&num, content, realEnvMap)
+			}
 			_, err = operator.CopyToContainer(w.ID, filePath, content)
 			if err != nil {
 				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]写入文件失败%v", appName, err))
@@ -996,72 +1022,28 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	return result
 }
 
-func replaceParams(s string, key string, value interface{}) string {
+func HasVals(s string) bool {
+	matches := common.FindArgs(s, VarPattern)
+	return matches != nil && len(matches) > 0
+}
+
+func ParseVals(num *int, s string, envMap map[string]string) string {
+	*num = *num + 1
 	result := s
 	matches := common.FindArgs(s, VarPattern)
-	if matches == nil || len(matches) <= 0 {
+	if matches == nil || len(matches) <= 0 || *num > 10 {
 		return result
 	}
 
 	for _, item := range matches {
-		expr, err := govaluate.NewEvaluableExpression(item)
-		if err != nil {
+		envValue := envMap[item]
+		if envValue == "" {
 			continue
 		}
-
-		var parameters = map[string]interface{}{
-			key: value,
-		}
-
-		exprVal, err := expr.Evaluate(parameters)
-		if err != nil || exprVal == nil {
-			return result
-		}
-		var aa = ""
-		switch exprVal.(type) {
-		case string:
-			aa = exprVal.(string)
-			break
-		case int64:
-			aa = strconv.Itoa(int(exprVal.(int64)))
-			break
-		case int32:
-			aa = strconv.Itoa(int(exprVal.(int32)))
-			break
-		case int16:
-			aa = strconv.Itoa(int(exprVal.(int16)))
-			break
-		case int8:
-			aa = strconv.Itoa(int(exprVal.(int8)))
-			break
-		case uint:
-			aa = strconv.Itoa(int(exprVal.(uint)))
-			break
-		case uint8:
-			aa = strconv.Itoa(int(exprVal.(uint8)))
-			break
-		case uint16:
-			aa = strconv.Itoa(int(exprVal.(uint16)))
-			break
-		case uint32:
-			aa = strconv.Itoa(int(exprVal.(uint32)))
-			break
-		case uint64:
-			aa = strconv.Itoa(int(exprVal.(uint64)))
-			break
-		case float32:
-			aa = strconv.Itoa(int(exprVal.(float32)))
-			break
-		case float64:
-			aa = strconv.Itoa(int(exprVal.(float64)))
-			break
-		default:
-			aa = exprVal.(string)
-		}
-		result = strings.ReplaceAll(result, "${"+item+"}", aa)
+		result = strings.ReplaceAll(result, "${"+item+"}", envValue)
 	}
 
-	return result
+	return ParseVals(num, result, envMap)
 }
 
 type NodeLog struct {

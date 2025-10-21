@@ -74,8 +74,8 @@ func GetAppFileInfoByAppId(appId uint64) ([]AppFileConfig, error) {
 	return result, nil
 }
 
-func GetAppFileMapByAppId(appId uint64) (map[string]string, error) {
-	result := make(map[string]string)
+func GetAppFileMapByAppId(appId uint64) (map[string]configdao.Config, error) {
+	result := make(map[string]configdao.Config)
 	appFiles, err := GetAppFilesByAppId(appId)
 	if err != nil {
 		return result, err
@@ -101,19 +101,19 @@ func GetAppFileMapByAppId(appId uint64) (map[string]string, error) {
 		return result, nil
 	}
 
-	configMap := make(map[uint64]string)
+	configMap := make(map[uint64]configdao.Config)
 	for _, config := range configs {
-		configMap[config.Id] = config.Content
+		configMap[config.Id] = config
 	}
 
 	for k, v := range fileMap {
 		path := k
-		content, exists := configMap[v]
+		c, exists := configMap[v]
 		if !exists {
 			continue
 		}
 
-		result[path] = content
+		result[path] = c
 	}
 
 	return result, nil
