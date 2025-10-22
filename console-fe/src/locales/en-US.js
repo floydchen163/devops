@@ -182,6 +182,9 @@ const I18N_CONF = {
     privilegedLabel: 'Privileged',
     containerUserLabel: 'Container User',
     containerUserPlaceholder: 'Container User,example:myApp or 1000（uid）',
+    commandTextLabel: 'Cmd',
+    commandArgsLabel: 'Cmd Args',
+    cmdEnabledLabel: 'Cmd Enabled',
   },
 
   NodeDialog: {

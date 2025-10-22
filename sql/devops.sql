@@ -183,6 +183,9 @@ CREATE TABLE IF NOT EXISTS `app_template` (
 
 alter table app_template add column `privileged` TINYINT(1) not null default 1 comment '是否使用特权模式';
 alter table app_template add column `user` VARCHAR(64) null comment '启动用户';
+alter table app_template add column `cmd_enabled` tinyint(1) not null default 0 comment '是否开启命令';
+alter table app_template add column `cmd_text` VARCHAR(256) null comment '命令内容';
+alter table app_template add column `cmd_args` mediumtext null comment '命令参数';
 
 CREATE TABLE IF NOT EXISTS `node_log` (
     `id` BIGINT(20) NOT NULL AUTO_INCREMENT,

@@ -68,6 +68,9 @@ type AppTemplate struct {
 	GmtModified     *time.Time
 	Privileged      bool
 	User            string
+	CmdEnabled      bool
+	CmdText         string
+	CmdArgs         string
 }
 
 type AppCheckInfo struct {

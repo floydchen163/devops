@@ -290,6 +290,17 @@ class AppTemplateDialog extends React.Component {
         this.setState({ template });
     }
 
+    cmdEnabledChange = (checked) => {
+        const { template = {} } = this.state;
+        let c = template.cmdEnabled;
+        template.cmdEnabled = checked;
+        if (checked && c === undefined) {
+            template.cmdText = '';
+            template.cmdArgs = '';
+        }
+        this.setState({ template });
+    }
+
     healthConfigChange = (checked) => {
         const { template = {} } = this.state;
         let healthConfig = template.healthConfig;
@@ -440,6 +451,9 @@ class AppTemplateDialog extends React.Component {
             pubNoData,
             columnFilePathLabel,
             columnConfigNameLabel,
+            commandTextLabel,
+            commandArgsLabel,
+            cmdEnabledLabel,
             operation,
             deleteLabel,
             addFileLabel,
@@ -451,6 +465,28 @@ class AppTemplateDialog extends React.Component {
             imagePaths.forEach(item => {
                 pathEles.push(<Select.Option value={item.name} key={item.id}>{item.name}</Select.Option>);
             });
+        }
+
+        let cmdInfoEles = [];
+        if (template.cmdEnabled) {
+            let cmdText = (template.cmdText === undefined) ? '' : template.cmdText;
+            let cmdArgs = (template.cmdArgs === undefined) ? '' : template.cmdArgs;
+            cmdInfoEles.push(
+                <Form.Item label={commandTextLabel} {...formItemLayout} key={template.id + '-cmdText'}>
+                    <Input value={cmdText} onChange={cmdText => this.fieldValueChange({ cmdText })} />
+                </Form.Item>
+            );
+            cmdInfoEles.push(
+                <Form.Item label={commandArgsLabel} {...formItemLayout} key={template.id + '-cmdArgs'}>
+                    <Input.TextArea
+                      htmlType={'text'}
+                      multiple
+                      rows={5}
+                      value={cmdArgs}
+                      onChange={cmdArgs => this.fieldValueChange({ cmdArgs })}
+                    />
+                </Form.Item>
+            );
         }
 
         // 端口映射
@@ -674,6 +710,15 @@ class AppTemplateDialog extends React.Component {
                         {pathEles}
                     </Select>
                 </Form.Item>
+                <Form.Item
+                  {...formItemLayout}
+                  label={`${cmdEnabledLabel}:`}
+                >
+                    <div>
+                        <Switch autoWidth size={'small'} defaultChecked={template.cmdEnabled} onChange={this.cmdEnabledChange} />
+                    </div>
+                </Form.Item>
+                {template.cmdEnabled && cmdInfoEles}
                 <Form.Item
                   {...formItemLayout}
                   label={`${envSettingLabel}:`}

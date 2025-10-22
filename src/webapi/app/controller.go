@@ -373,6 +373,9 @@ func EditAppTemplate(c *gin.Context) {
 			GmtCreate:       &now,
 			Privileged:      templateVO.Privileged,
 			User:            templateVO.User,
+			CmdArgs:         templateVO.CmdArgs,
+			CmdEnabled:      templateVO.CmdEnabled,
+			CmdText:         templateVO.CmdText,
 		}
 
 		_, err = appdao.AddAppTemplate(at)
@@ -402,6 +405,9 @@ func EditAppTemplate(c *gin.Context) {
 			GmtModified:     &now,
 			Privileged:      templateVO.Privileged,
 			User:            templateVO.User,
+			CmdEnabled:      templateVO.CmdEnabled,
+			CmdArgs:         templateVO.CmdArgs,
+			CmdText:         templateVO.CmdText,
 		}
 
 		_, err = appdao.EditAppTemplate(at,
@@ -422,6 +428,9 @@ func EditAppTemplate(c *gin.Context) {
 			"gmt_modified",
 			"privileged",
 			"user",
+			"cmd_enabled",
+			"cmd_args",
+			"cmd_text",
 		)
 		if err != nil {
 			c.JSON(http.StatusOK, common.DefaultFail(err.Error()))

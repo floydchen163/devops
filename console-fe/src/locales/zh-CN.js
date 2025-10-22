@@ -373,6 +373,9 @@ const I18N_CONF = {
     privilegedLabel: '特权模式',
     containerUserLabel: '容器用户',
     containerUserPlaceholder: '容器用户,比如myApp或者1000（uid）',
+    commandTextLabel: '命令',
+    commandArgsLabel: '命令参数',
+    cmdEnabledLabel: '开启命令',
   },
   NodeDeployDialog: {
     helpTip: '节点发布',

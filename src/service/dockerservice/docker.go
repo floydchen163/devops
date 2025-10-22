@@ -939,6 +939,25 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		config.Env = envs
 	}
 
+	if appTemplate.CmdEnabled {
+		var cmds []string
+		if appTemplate.CmdText != "" {
+			cmds = append(cmds, appTemplate.CmdText)
+			if appTemplate.CmdArgs != "" {
+				args := strings.Split(appTemplate.CmdArgs, " ")
+				if len(args) > 0 {
+					for _, item := range args {
+						if item == "" {
+							continue
+						}
+						cmds = append(cmds, strings.Trim(item, " "))
+					}
+				}
+			}
+			config.Cmd = cmds
+		}
+	}
+
 	w, err := operator.Create(&config, &hostConfig, appName)
 	if err != nil {
 		ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]创建失败%v", appName, err))

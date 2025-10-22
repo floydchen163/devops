@@ -44,6 +44,9 @@ type AppTemplateVO struct {
 	ConfigList        []appfileservice.AppFileConfig `json:"configList,omitempty"`
 	Privileged        bool                           `json:"privileged"`
 	User              string                         `json:"user"`
+	CmdEnabled        bool                           `json:"cmdEnabled"`
+	CmdText           string                         `json:"cmdText"`
+	CmdArgs           string                         `json:"cmdArgs"`
 }
 
 func (at *AppTemplateVO) GetEnvs() string {

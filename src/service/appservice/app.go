@@ -204,6 +204,9 @@ func GetAppTemplateVO(appId uint) (*AppTemplateVO, error) {
 		GmtModified:     template.GmtModified.Format(common.DefaultTimeFormat),
 		Privileged:      template.Privileged,
 		User:            template.User,
+		CmdEnabled:      template.CmdEnabled,
+		CmdArgs:         template.CmdArgs,
+		CmdText:         template.CmdText,
 	}
 
 	appFileConfig, _ := appfileservice.GetAppFileInfoByAppId(uint64(appId))
