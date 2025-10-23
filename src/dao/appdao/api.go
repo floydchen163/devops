@@ -246,7 +246,7 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 	}
 
 	var appList []App
-	tab.Order("gmt_modified desc")
+	tab.Order("gmt_modified desc, id desc")
 	err = tab.Scopes(commondao.PaginateHandler(&paginate)).Find(&appList).Error
 	if err != nil {
 		return nil, err
