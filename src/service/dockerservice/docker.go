@@ -22,6 +22,7 @@ import (
 	"devops/src/service/opssync"
 	"encoding/json"
 	"fmt"
+	"github.com/Knetic/govaluate"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
 	"github.com/docker/go-connections/nat"
@@ -897,7 +898,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 	// env
 	envMap := appTemplate.Envs
 	var envs []string
-	var realEnvMap = map[string]string{}
+	var realEnvMap = map[string]interface{}{}
 	if envMap != nil && len(envMap) > 0 {
 		ip := node.Ip
 		idx := strings.LastIndex(ip, ".")
@@ -907,7 +908,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 		}
 		realEnvMap[Ip] = ip
 		realEnvMap[ShortIp] = shortIp
-		realEnvMap[Seq] = strconv.Itoa(seq)
+		realEnvMap[Seq] = seq
 
 		var valsEnvs, commonEnvs = map[string]string{}, map[string]string{}
 		for k, v := range envMap {
@@ -1046,7 +1047,7 @@ func HasVals(s string) bool {
 	return matches != nil && len(matches) > 0
 }
 
-func ParseVals(num *int, s string, envMap map[string]string) string {
+func ParseVals(num *int, s string, envMap map[string]interface{}) string {
 	*num = *num + 1
 	result := s
 	matches := common.FindArgs(s, VarPattern)
@@ -1055,11 +1056,57 @@ func ParseVals(num *int, s string, envMap map[string]string) string {
 	}
 
 	for _, item := range matches {
-		envValue := envMap[item]
-		if envValue == "" {
+		expr, err := govaluate.NewEvaluableExpression(item)
+		if err != nil {
 			continue
 		}
-		result = strings.ReplaceAll(result, "${"+item+"}", envValue)
+
+		exprVal, err := expr.Evaluate(envMap)
+		if err != nil || exprVal == nil {
+			return result
+		}
+		var aa = ""
+		switch exprVal.(type) {
+		case string:
+			aa = exprVal.(string)
+			break
+		case int64:
+			aa = strconv.Itoa(int(exprVal.(int64)))
+			break
+		case int32:
+			aa = strconv.Itoa(int(exprVal.(int32)))
+			break
+		case int16:
+			aa = strconv.Itoa(int(exprVal.(int16)))
+			break
+		case int8:
+			aa = strconv.Itoa(int(exprVal.(int8)))
+			break
+		case uint:
+			aa = strconv.Itoa(int(exprVal.(uint)))
+			break
+		case uint8:
+			aa = strconv.Itoa(int(exprVal.(uint8)))
+			break
+		case uint16:
+			aa = strconv.Itoa(int(exprVal.(uint16)))
+			break
+		case uint32:
+			aa = strconv.Itoa(int(exprVal.(uint32)))
+			break
+		case uint64:
+			aa = strconv.Itoa(int(exprVal.(uint64)))
+			break
+		case float32:
+			aa = strconv.Itoa(int(exprVal.(float32)))
+			break
+		case float64:
+			aa = strconv.Itoa(int(exprVal.(float64)))
+			break
+		default:
+			aa = exprVal.(string)
+		}
+		result = strings.ReplaceAll(result, "${"+item+"}", aa)
 	}
 
 	return ParseVals(num, result, envMap)
