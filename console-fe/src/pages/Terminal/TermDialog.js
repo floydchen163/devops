@@ -69,13 +69,20 @@ class TermDialog extends React.Component {
     connect = () => {
         // let url = `ws://127.0.0.1:8080/ops/shell/${this.containerId}`;
         let hostName = window.location.host;
-        let prefix = '';
-        if (hostName !== undefined && hostName.indexOf('lyzhyun.com') != -1) {
-            prefix = 'wss';
-        } else {
-            prefix = 'ws';
+        let prefix = hostName.indexOf('lyzhyun.com') !== -1 ? 'wss' : 'ws';
+        // 动态获取基础路径
+        let basePath = '';
+        const currentPath = window.location.pathname;
+
+        // 如果当前路径包含/devops，则提取基础路径
+        if (currentPath.includes('/devops')) {
+            const pathSegments = currentPath.split('/');
+            if (pathSegments.length > 1 && pathSegments[1] === 'devops') {
+                basePath = '/devops';
+            }
         }
-        let url = `${prefix}://${window.location.host}/ops/shell/${this.containerId}`;
+
+        let url = `${prefix}://${window.location.host}${basePath}/ops/shell/${this.containerId}`;
         let token = {};
         let tokenStr = localStorage.getItem('token');
         if (tokenStr === undefined || tokenStr == null) {
