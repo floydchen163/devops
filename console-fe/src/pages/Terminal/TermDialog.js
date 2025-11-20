@@ -68,7 +68,7 @@ class TermDialog extends React.Component {
 
     connect = () => {
         // let url = `ws://127.0.0.1:8080/ops/shell/${this.containerId}`;
-        const prefix = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const prefix = window.location.protocol === 'https:' ? 'wss' : 'ws';
         // 动态获取基础路径
         let basePath = '';
         const currentPath = window.location.pathname;
