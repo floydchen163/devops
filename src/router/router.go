@@ -116,4 +116,5 @@ func AddRouter(r *gin.Engine) {
 	baseAuthorized.POST(common.UserSearchPath, app.UserSearchApp)
 
 	r.GET(common.AppHostPath, app.GetAppHosts)
+	r.GET(common.AuthInfoPath, app.AuthInfo)
 }

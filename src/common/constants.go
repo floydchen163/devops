@@ -6,6 +6,7 @@ const (
 	StateInfoPath                  = "/ops/server/state"
 	LogoutPath                     = "/ops/user/logout"
 	AppHostPath                    = "/ops/app/hosts"
+	AuthInfoPath                   = "/ops/auth/info"
 	DeployApprovePath              = "/ops/deploy/approve"
 	DeployRejectPath               = "/ops/deploy/reject"
 	RollbackTagPath                = "/ops/app/getRollbackTags"

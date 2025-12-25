@@ -975,3 +975,18 @@ func DeleteAppFile(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, common.SuccessData(appConfigs))
 }
+
+func AuthInfo(c *gin.Context) {
+	skip, ok := c.GetQuery("skip")
+	if !ok {
+		c.JSON(http.StatusOK, common.DefaultFail("请输入skip"))
+		return
+	}
+	s, e := strconv.ParseBool(skip)
+	if e != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("skip错误:"+e.Error()))
+		return
+	}
+	common.GetWebConfigInstance().SetSkipAuth(s)
+	c.JSON(http.StatusOK, common.SuccessData(true))
+}

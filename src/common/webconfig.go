@@ -10,8 +10,13 @@ import (
 )
 
 type WebConfig struct {
-	Mysql  Mysql  `yaml:"mysql"`
-	Harbor Harbor `yaml:"harbor"`
+	Mysql  Mysql    `yaml:"mysql"`
+	Harbor Harbor   `yaml:"harbor"`
+	Auth   AuthInfo `yaml:"auth,omitempty"`
+}
+
+type AuthInfo struct {
+	Skip bool `yaml:"skip,omitempty"`
 }
 
 type Harbor struct {
@@ -34,10 +39,20 @@ type ConfigService interface {
 	GetHarborPassword() string
 	GetHarborRepository() string
 	GetHarborType() bool
+	GetSkipAuth() bool
+	SetSkipAuth(auth bool)
+}
+
+func (c *WebConfig) SetSkipAuth(skip bool) {
+	c.Auth.Skip = skip
 }
 
 func (c *WebConfig) GetHarborRepository() string {
 	return c.Harbor.Repository
+}
+
+func (c *WebConfig) GetSkipAuth() bool {
+	return c.Auth.Skip
 }
 
 func (c *WebConfig) GetHarborPassword() string {

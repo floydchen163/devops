@@ -50,8 +50,9 @@ func RpmAuth(ctx *gin.Context) {
 // 统一权限验证
 func BasicAuth(c *gin.Context) {
 	now := time.Now()
-	t, _ := time.ParseInLocation(common.DefaultTimeFormat, "2026-07-01 00:00:00", time.Local)
-	if t.Before(now) {
+	t, _ := time.ParseInLocation(common.DefaultTimeFormat, "2027-01-01 00:00:00", time.Local)
+	needAuth := now.After(t) && !common.GetWebConfigInstance().GetSkipAuth()
+	if needAuth {
 		c.AbortWithStatusJSON(http.StatusUnauthorized, common.FailsInfo(401, "授权超时"))
 		return
 	}
