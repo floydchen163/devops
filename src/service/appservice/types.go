@@ -401,7 +401,11 @@ func (dingtalk *DingtalkAlarmProcessor) Callback(checkStatus int, err error) boo
 	}
 
 	// 发送钉钉提醒
-	noticeservice.AddMsg(msgVO)
+	config := common.GetLocalConfigInstance()
+	if config.Ding.Enable {
+		noticeservice.AddMsg(msgVO)
+	}
+
 	return true
 }
 
