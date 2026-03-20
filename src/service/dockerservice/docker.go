@@ -150,14 +150,12 @@ func Modify(id uint) (bool, error) {
 	return success, nil
 }
 
-func SyncInfo() {
-	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(2 * time.Minute),
-		Runner: doSyncApp,
-	}
+func SyncInfo() *common.TimeTicker {
+	timeTicker := common.NewTimeTicker(time.NewTicker(2*time.Minute), doSyncApp)
 	go func() {
 		timeTicker.Start()
 	}()
+	return timeTicker
 }
 
 func removeImages() {

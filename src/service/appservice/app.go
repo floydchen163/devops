@@ -294,40 +294,38 @@ func DelApp(id uint64) (bool, error) {
 	return appdao.DelAppTemplate(id)
 }
 
-func DoHealthCheck() {
-	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(5 * time.Minute),
-		Runner: func() error {
-			if !common.GetLocalConfigInstance().Health.Check {
-				return nil
-			}
-
-			appCheckOperators, err := FetchAllCheckOperators()
-			if err != nil {
-				return err
-			}
-
-			size := len(appCheckOperators)
-			if size > 0 {
-				var wg sync.WaitGroup
-				wg.Add(size)
-				limiter := common.NewLimit(20)
-				for _, e := range appCheckOperators {
-					appCheckOperator := e
-					limiter.Run(func() {
-						defer wg.Done()
-						appCheckOperator.Check()
-					})
-				}
-
-				wg.Wait()
-			}
+func DoHealthCheck() *common.TimeTicker {
+	timeTicker := common.NewTimeTicker(time.NewTicker(5*time.Minute), func() error {
+		if !common.GetLocalConfigInstance().Health.Check {
 			return nil
-		},
-	}
+		}
+
+		appCheckOperators, err := FetchAllCheckOperators()
+		if err != nil {
+			return err
+		}
+
+		size := len(appCheckOperators)
+		if size > 0 {
+			var wg sync.WaitGroup
+			wg.Add(size)
+			limiter := common.NewLimit(20)
+			for _, e := range appCheckOperators {
+				appCheckOperator := e
+				limiter.Run(func() {
+					defer wg.Done()
+					appCheckOperator.Check()
+				})
+			}
+
+			wg.Wait()
+		}
+		return nil
+	})
 	go func() {
 		timeTicker.Start()
 	}()
+	return timeTicker
 }
 
 func FetchAllCheckOperators() ([]AppCheckOperator, error) {

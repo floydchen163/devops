@@ -359,13 +359,25 @@ func (r *DefaultRequestInfo) DoRequest() ([]byte, error) {
 type Runner func() error
 
 type TimeTicker struct {
-	Ticker *time.Ticker
-	Runner Runner
+	Ticker   *time.Ticker
+	Runner   Runner
+	stopChan chan struct{}
+}
+
+func NewTimeTicker(ticker *time.Ticker, runner Runner) *TimeTicker {
+	return &TimeTicker{
+		Ticker:   ticker,
+		Runner:   runner,
+		stopChan: make(chan struct{}),
+	}
 }
 
 func (t *TimeTicker) Start() {
+	defer t.Ticker.Stop()
 	for {
 		select {
+		case <-t.stopChan:
+			return
 		case <-t.Ticker.C:
 			err := t.Runner()
 			if err != nil {
@@ -373,6 +385,10 @@ func (t *TimeTicker) Start() {
 			}
 		}
 	}
+}
+
+func (t *TimeTicker) Stop() {
+	close(t.stopChan)
 }
 
 type RawRequestInfo struct {

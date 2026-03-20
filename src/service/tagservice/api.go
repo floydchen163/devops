@@ -8,30 +8,28 @@ import (
 	"time"
 )
 
-func SyncImageInfos() {
+func SyncImageInfos() *common.TimeTicker {
 	webConfig := common.GetWebConfigInstance()
-	timeTicker := common.TimeTicker{
-		Ticker: time.NewTicker(4 * time.Minute),
-		Runner: func() error {
-			user := webConfig.GetHarborUser()
-			password := webConfig.GetHarborPassword()
-			url := webConfig.GetHarborUrl()
-			repository := webConfig.GetHarborRepository()
-			repositories := strings.Split(repository, ",")
-			isHarbor := webConfig.GetHarborType()
-			appInfos, err := CreateOperator(isHarbor, user, password, url).GetImageInfos(repositories)
-			if err != nil {
-				return nil
-			}
-			if appInfos != nil && len(appInfos) > 0 {
-				saveOrUpdateAppInfos(appInfos)
-			}
+	timeTicker := common.NewTimeTicker(time.NewTicker(2*time.Minute), func() error {
+		user := webConfig.GetHarborUser()
+		password := webConfig.GetHarborPassword()
+		url := webConfig.GetHarborUrl()
+		repository := webConfig.GetHarborRepository()
+		repositories := strings.Split(repository, ",")
+		isHarbor := webConfig.GetHarborType()
+		appInfos, err := CreateOperator(isHarbor, user, password, url).GetImageInfos(repositories)
+		if err != nil {
 			return nil
-		},
-	}
+		}
+		if appInfos != nil && len(appInfos) > 0 {
+			saveOrUpdateAppInfos(appInfos)
+		}
+		return nil
+	})
 	go func() {
 		timeTicker.Start()
 	}()
+	return timeTicker
 }
 
 func saveOrUpdateAppInfos(infos []tagdao.AppInfo) {

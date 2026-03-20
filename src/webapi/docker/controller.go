@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"context"
 	"devops/src/common"
 	"devops/src/dao/containerdao"
 	"devops/src/dao/linenode"
@@ -26,6 +27,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -590,8 +592,25 @@ func Exec(c *gin.Context) {
 	connManager := dockerservice.GetConnManager()
 	connManager.AddConn(execId, resp)
 	defer connManager.Close(execId)
-	go readMsg(conn, execId)
-	writeMsg(conn, resp.Conn)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+	wg.Add(2)
+
+	// 当任一 goroutine 退出时，调用 cancel 通知另一个也退出
+	go func() {
+		defer wg.Done()
+		defer cancel()
+		readMsg(ctx, conn, execId)
+	}()
+
+	go func() {
+		defer wg.Done()
+		defer cancel()
+		writeMsg(ctx, conn, resp.Conn)
+	}()
+
+	wg.Wait()
 }
 
 func closeClient(client *client.Client) {
@@ -600,57 +619,65 @@ func closeClient(client *client.Client) {
 	}
 }
 
-func readMsg(conn *websocket.Conn, execId string) {
+func readMsg(ctx context.Context, conn *websocket.Conn, execId string) {
 	resp, ok := dockerservice.GetConnManager().GetConn(execId)
 	if !ok {
 		return
 	}
-	defer conn.Close()
-	defer dockerservice.GetConnManager().Close(execId)
 	block := make([]byte, 4096)
 	for {
-		resp, ok = dockerservice.GetConnManager().GetConn(execId)
-		if !ok {
+		select {
+		case <-ctx.Done():
 			return
-		}
-		num, err := resp.Reader.Read(block)
-		if err != nil {
-			log.Error("read mesage target cause error:" + err.Error())
-			break
-		}
-		text := block[0:num]
-		// 解决 Could not decode a text frame as UTF-8问题，把非UTF-8清理掉
-		utf8Str := strings.ToValidUTF8(string(text), "")
-		err = conn.WriteMessage(websocket.TextMessage, []byte(utf8Str))
-		if err != nil {
-			log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
-			break
+		default:
+			resp, ok = dockerservice.GetConnManager().GetConn(execId)
+			if !ok {
+				return
+			}
+			num, err := resp.Reader.Read(block)
+			if err != nil {
+				log.Error("read mesage target cause error:" + err.Error())
+				return
+			}
+			text := block[0:num]
+			// 解决 Could not decode a text frame as UTF-8问题，把非UTF-8清理掉
+			utf8Str := strings.ToValidUTF8(string(text), "")
+			err = conn.WriteMessage(websocket.TextMessage, []byte(utf8Str))
+			if err != nil {
+				log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
+				return
+			}
 		}
 	}
 }
 
-func writeMsg(conn *websocket.Conn, targetConn net.Conn) {
+func writeMsg(ctx context.Context, conn *websocket.Conn, targetConn net.Conn) {
 	for {
-		messageType, p, err := conn.ReadMessage()
-		if err != nil {
-			log.Error(fmt.Sprintf("web read cause error:%v", err.Error()))
-			break
-		}
+		select {
+		case <-ctx.Done():
+			return
+		default:
+			messageType, p, err := conn.ReadMessage()
+			if err != nil {
+				log.Error(fmt.Sprintf("web read cause error:%v", err.Error()))
+				return
+			}
 
-		if messageType != websocket.TextMessage {
-			continue
-		}
+			if messageType != websocket.TextMessage {
+				continue
+			}
 
-		// 解决 Could not decode a text frame as UTF-8问题，进行了base64加密
-		cmd, err := base64.StdEncoding.DecodeString(string(p))
-		if err != nil {
-			log.Error("write0 message target cause error:" + err.Error())
-			break
-		}
-		_, err = targetConn.Write(cmd)
-		if err != nil {
-			log.Error("write1 message target cause error:" + err.Error())
-			break
+			// 解决 Could not decode a text frame as UTF-8问题，进行了base64加密
+			cmd, err := base64.StdEncoding.DecodeString(string(p))
+			if err != nil {
+				log.Error("write0 message target cause error:" + err.Error())
+				return
+			}
+			_, err = targetConn.Write(cmd)
+			if err != nil {
+				log.Error("write1 message target cause error:" + err.Error())
+				return
+			}
 		}
 	}
 }

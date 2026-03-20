@@ -3,6 +3,7 @@ module devops
 go 1.18
 
 require (
+	github.com/Knetic/govaluate v3.0.0+incompatible
 	github.com/blinkbean/dingtalk v0.0.0-20210905093040-7d935c0f7e19
 	github.com/docker/docker v24.0.6+incompatible
 	github.com/docker/go-connections v0.4.0
