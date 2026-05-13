@@ -5,6 +5,7 @@ import (
 	"devops/src/service/tagservice"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"sort"
 )
 
 func GetAppInfo(c *gin.Context) {
@@ -20,6 +21,29 @@ func GetAppInfo(c *gin.Context) {
 		return
 	}
 
+	tags := appInfoPoint.Tags
+	if tags != nil && len(tags) > 0 {
+		sort.SliceStable(tags, func(i, j int) bool {
+			ti := tags[i].PushTime
+			tj := tags[j].PushTime
+
+			// nil 值排在最后（降序时）
+			if ti == nil && tj == nil {
+				return false
+			}
+			if ti == nil {
+				return false // i 是 nil，排在后面
+			}
+			if tj == nil {
+				return true // j 是 nil，i 排在前面
+			}
+
+			// 降序：时间越大的越靠前
+			return ti.Sub(*tj) > 0
+		})
+	}
+
+	appInfoPoint.Tags = tags
 	c.JSON(http.StatusOK, common.SuccessData(*appInfoPoint))
 }
 
