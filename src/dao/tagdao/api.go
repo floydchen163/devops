@@ -106,6 +106,21 @@ func FetchAppInfo(appName string) *AppInfo {
 	return &result
 }
 
+func UpdateAppImageInfoByName(name string, info AppImageInfo) error {
+	db := commondao.GetPool().Table(ImageInfoTable)
+	err := db.Where("name=?", name).Updates(map[string]interface{}{
+		"tags":         info.Tags,
+		"gmt_modified": info.GmtModified,
+	}).Error
+	return err
+}
+
+func CreateAppImageInfo(info AppImageInfo) error {
+	db := commondao.GetPool().Table(ImageInfoTable)
+	err := db.Create(&info).Error
+	return err
+}
+
 func FetchAllImages() ([]ImagePath, error) {
 	db := commondao.GetPool()
 	table := db.Table(ImageInfoTable)

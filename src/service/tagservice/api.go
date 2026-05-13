@@ -77,6 +77,92 @@ func FetchAppInfo(appName string) *tagdao.AppInfo {
 	return tagdao.FetchAppInfo(appName)
 }
 
+func HandleArtifactPushed(event *tagdao.HarborWebhookPayload) error {
+	if event == nil || event.EventData.Repository.RepoFullName == "" {
+		return common.OpsError("invalid webhook payload")
+	}
+
+	if len(event.EventData.Resources) == 0 {
+		return common.OpsError("no resources in webhook payload")
+	}
+
+	imageName := event.EventData.Repository.RepoFullName
+	tagName := event.EventData.Resources[0].Tag
+	pushTime := time.Unix(event.OccurAt, 0)
+
+	log.Info("webhook: artifact pushed - image: " + imageName + ", tag: " + tagName + ", time: " + pushTime.String())
+
+	// look up existing record
+	existing := tagdao.FetchAppInfo(imageName)
+	now := time.Now()
+
+	if existing != nil {
+		// existing record found: add or update tag
+		existingTag := make([]tagdao.AppTag, 0)
+		if len(existing.Tags) > 0 {
+			existingTag = existing.Tags
+		}
+
+		found := false
+		var maxId uint = 0
+		for i, t := range existingTag {
+			if t.Id > maxId {
+				maxId = t.Id
+			}
+			if t.Name == tagName {
+				existingTag[i].PushTime = &pushTime
+				found = true
+				break
+			}
+		}
+
+		if !found {
+			newTag := tagdao.AppTag{
+				Id:         maxId + 1,
+				ArtifactId: maxId + 1,
+				Name:       tagName,
+				PushTime:   &pushTime,
+			}
+			existingTag = append(existingTag, newTag)
+		}
+
+		tagsBytes, err := json.Marshal(existingTag)
+		if err != nil {
+			log.Error("webhook: marshal tags error: " + err.Error())
+			return err
+		}
+
+		updateInfo := tagdao.AppImageInfo{
+			Tags:        string(tagsBytes),
+			GmtModified: &now,
+		}
+		return tagdao.UpdateAppImageInfoByName(imageName, updateInfo)
+	}
+
+	// new record
+	newTag := []tagdao.AppTag{
+		{
+			Id:         1,
+			ArtifactId: 1,
+			Name:       tagName,
+			PushTime:   &pushTime,
+		},
+	}
+	tagsBytes, err := json.Marshal(newTag)
+	if err != nil {
+		log.Error("webhook: marshal tags error: " + err.Error())
+		return err
+	}
+
+	createInfo := tagdao.AppImageInfo{
+		Name:        imageName,
+		Tags:        string(tagsBytes),
+		GmtCreate:   &now,
+		GmtModified: &now,
+	}
+	return tagdao.CreateAppImageInfo(createInfo)
+}
+
 func FetchAllImages() ([]tagdao.ImagePath, error) {
 	return tagdao.FetchAllImages()
 }

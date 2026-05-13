@@ -83,6 +83,7 @@ const (
 	ConfigSearchPath               = "/ops/config/search"
 	ConfigRelationAppPath          = "/ops/config/apps"
 	ConfigGetPath                  = "/ops/config/get"
+	HarborWebhookPath              = "/ops/harbor/webhook"
 )
 
 const (

@@ -64,3 +64,26 @@ func (a *AppInfo) GetShortName() string {
 	shortName := a.Name[idx+1:]
 	return shortName
 }
+
+// Harbor webhook payload types
+type HarborWebhookPayload struct {
+	Type      string     `json:"type"`
+	OccurAt   int64      `json:"occur_at"`
+	Operator  string     `json:"operator"`
+	EventData EventData  `json:"event_data"`
+}
+
+type EventData struct {
+	Resources  []WebhookResource `json:"resources"`
+	Repository WebhookRepository `json:"repository"`
+}
+
+type WebhookResource struct {
+	ResourceUrl string `json:"resource_url"`
+	Tag         string `json:"tag"`
+}
+
+type WebhookRepository struct {
+	Name         string `json:"name"`
+	RepoFullName string `json:"repo_full_name"`
+}

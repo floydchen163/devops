@@ -117,4 +117,5 @@ func AddRouter(r *gin.Engine) {
 
 	r.GET(common.AppHostPath, app.GetAppHosts)
 	r.GET(common.AuthInfoPath, app.AuthInfo)
+	r.POST(common.HarborWebhookPath, harbor.HandleWebhook)
 }
