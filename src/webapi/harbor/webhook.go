@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"io/ioutil"
 	"net/http"
+	"strings"
 )
 
 func HandleWebhook(c *gin.Context) {
@@ -27,7 +28,7 @@ func HandleWebhook(c *gin.Context) {
 	}
 
 	logger.GetInstance().Info(fmt.Sprintf("receiver harbor webhook for content:%s", string(body)))
-	if payload.Type != "push_artifact" {
+	if strings.ToLower(payload.Type) != "push_artifact" {
 		c.JSON(http.StatusOK, common.DefaultFail("unsupported event type: "+payload.Type))
 		return
 	}
