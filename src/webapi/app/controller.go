@@ -816,15 +816,22 @@ func GetAppTags(c *gin.Context) {
 	}
 
 	sort.SliceStable(tags, func(i, j int) bool {
-		oldPushTime := tags[i].PushTime
-		if oldPushTime == nil {
-			return true
+		ti := tags[i].PushTime
+		tj := tags[j].PushTime
+
+		// nil 值排在最后（降序时）
+		if ti == nil && tj == nil {
+			return false
 		}
-		newPushTime := tags[j].PushTime
-		if newPushTime == nil {
-			return true
+		if ti == nil {
+			return false // i 是 nil，排在后面
 		}
-		return newPushTime.Sub(*newPushTime) > 0
+		if tj == nil {
+			return true // j 是 nil，i 排在前面
+		}
+
+		// 降序：时间越大的越靠前
+		return ti.Sub(*tj) > 0
 	})
 
 	newTags := make([]tagdao.AppTag, 0)
