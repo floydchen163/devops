@@ -196,6 +196,14 @@ function TermDialog(props) {
   };
 
   const handleClose = () => {
+    if (socketRef.current) {
+      socketRef.current.close();
+      socketRef.current = null;
+    }
+    if (xtermRef.current) {
+      xtermRef.current.dispose();
+      xtermRef.current = null;
+    }
     window.history.back();
   };
 

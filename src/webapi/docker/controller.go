@@ -596,8 +596,17 @@ func Exec(c *gin.Context) {
 	defer connManager.Close(execId)
 
 	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	var wg sync.WaitGroup
 	wg.Add(2)
+
+	// 当 context 取消时，关闭 Docker 连接以解除 readMsg 中的阻塞读取
+	go func() {
+		<-ctx.Done()
+		if _, ok := connManager.GetConn(execId); ok {
+			connManager.Close(execId)
+		}
+	}()
 
 	// 当任一 goroutine 退出时，调用 cancel 通知另一个也退出
 	go func() {
@@ -637,6 +646,7 @@ func readMsg(ctx context.Context, conn *websocket.Conn, execId string) {
 	for {
 		select {
 		case <-ctx.Done():
+			log.Info(fmt.Sprintf("readMsg exit for execId:%s", execId))
 			return
 		default:
 			resp, ok = dockerservice.GetConnManager().GetConn(execId)
