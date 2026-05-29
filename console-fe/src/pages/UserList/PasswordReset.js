@@ -60,7 +60,7 @@ class PasswordReset extends React.Component {
       <>
         <Dialog
           title={locale.resetPassword}
-          visible={username !== ''}
+          visible={!!username}
           onOk={() => {
             const vals = this.check();
             if (vals) {

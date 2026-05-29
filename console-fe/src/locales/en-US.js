@@ -12,6 +12,22 @@
  */
 
 const I18N_CONF = {
+  languageSwitchButton: '中',
+  logout: 'logout',
+  changePassword: 'modify password',
+  login: 'Login',
+  operation: 'Operation',
+  welcome: 'Welcome',
+  nodeList: 'Node Manager',
+  userList: 'User List',
+  applyDeployList: 'My Deploy',
+  approveList: 'Approve List',
+  serviceLine: 'Service Line Setting',
+  appList: 'App Manager',
+  ruleList: 'Deploy Forbidden Manager',
+  userAppList: 'App List',
+  healthList: 'Health Check List',
+  configList: 'Config Manager',
   Header: {
     home: 'HOME',
     docs: 'DOCS',

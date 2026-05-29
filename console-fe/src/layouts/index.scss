@@ -1392,60 +1392,281 @@ h6 {
   background-color: #f4f6f8;
 }
 
-.main-container {
-  height: calc(100vh - 66px);
-  .left-panel,
-  .right-panel {
-    float: left;
-    height: 100%;
-  }
+.main-container.app-main {
+  display: flex;
+  height: 100vh;
+
+  // ---- Sidebar ----
   .left-panel {
-    width: 180px;
-    background-color: #eaedf1;
+    width: 240px;
+    min-width: 240px;
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &.collapsed {
+      width: 64px;
+      min-width: 64px;
+    }
   }
+
+  // ---- Content Area ----
   .right-panel {
-    width: calc(100% - 180px);
-    padding: 10px;
-    overflow: scroll;
+    flex: 1;
+    padding: 24px;
+    overflow: auto;
+    background: #f8fafc;
   }
+
+  // ---- Page Header (inside right panel) ----
+  .page-header {
+    background: #fff;
+    padding: 0 24px;
+    height: 56px;
+    margin: -24px -24px 20px -24px;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    .page-header-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1e293b;
+      letter-spacing: 0.5px;
+    }
+
+    .page-header-user {
+      .header-user-info {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 8px;
+        transition: background 0.2s;
+
+        &:hover {
+          background: #f1f5f9;
+        }
+      }
+
+      .header-user-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #60a5fa;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1;
+      }
+
+      .header-user-name {
+        margin-left: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #475569;
+        line-height: 1;
+      }
+    }
+  }
+
+  // ---- Logo / Brand Area ----
   .nav-title {
+    height: 60px;
     margin: 0;
-    text-align: center;
-    font-size: 14px;
-    font-weight: bold;
-    line-height: 70px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow: hidden;
-    background-color: #d9dee4;
-    span {
-      margin-left: 5px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    transition: padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    .nav-title-text {
+      flex: 1;
+      font-size: 18px;
+      font-weight: bold;
+      color: #60a5fa;
+      letter-spacing: 1px;
+      text-shadow: 0 0 20px rgba(96, 165, 250, 0.3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: font-size 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+      .nav-title-version {
+        margin-left: 6px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.5);
+        text-shadow: none;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
     }
   }
-  .nav-menu {
+
+  .left-panel.collapsed .nav-title {
     padding: 0;
-    background: transparent;
-    border: 0;
-    line-height: 40px;
-    div.next-menu-item,
-    .first-menu > .next-menu-item-inner {
-      color: #333;
-    }
-    .next-menu-item-inner {
-      height: 40px;
-      color: #666;
-    }
-    .current-path {
-      background-color: #f2f3f7;
+    justify-content: center;
+
+    .nav-title-text {
+      display: none;
     }
   }
+
+  // ---- Collapse Button ----
+  .collapse-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #94a3b8;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 16px;
+    flex-shrink: 0;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #60a5fa;
+    }
+  }
+
+  // ---- Navigation Menu ----
+  .nav-menu {
+    padding: 12px 0;
+    background: transparent !important;
+    border: 0 !important;
+    flex: 1;
+    overflow-y: auto;
+
+    .next-menu-item,
+    .next-menu-submenu-item {
+      margin: 2px 12px !important;
+      padding: 0 16px !important;
+      height: 48px !important;
+      line-height: 48px !important;
+      font-size: 14px !important;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.65) !important;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      border-left: 3px solid transparent !important;
+
+      .next-menu-item-inner {
+        height: 48px;
+        line-height: 48px;
+        color: inherit;
+        font-size: inherit;
+      }
+    }
+
+    .next-menu-item:hover,
+    .next-menu-submenu-item:hover {
+      background: rgba(96, 165, 250, 0.1) !important;
+      color: #60a5fa !important;
+    }
+
+    .current-path {
+      background: rgba(96, 165, 250, 0.15) !important;
+      color: #60a5fa !important;
+      border-left: 3px solid #60a5fa !important;
+      font-weight: 600 !important;
+    }
+
+    .next-menu-item .next-icon,
+    .next-menu-submenu-item .next-icon {
+      margin-right: 12px;
+      font-size: 18px;
+      vertical-align: middle;
+    }
+  }
+
+  // ---- Collapsed Menu ----
+  .nav-menu.collapsed {
+    padding: 12px 0;
+
+    .next-menu-item,
+    .next-menu-submenu-item {
+      margin: 2px 8px !important;
+      padding: 0 !important;
+      width: 48px !important;
+      height: 48px !important;
+      line-height: 48px !important;
+      text-align: center !important;
+      border-radius: 8px !important;
+      border-left: none !important;
+      color: rgba(255, 255, 255, 0.8) !important;
+
+      .next-menu-item-inner {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 48px;
+        line-height: 48px;
+      }
+    }
+
+    .next-menu-item .next-menu-item-text,
+    .next-menu-submenu-item .next-menu-item-text {
+      font-size: 0 !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .next-menu-item .next-icon,
+    .next-menu-submenu-item .next-icon {
+      font-size: 20px !important;
+      margin-right: 0 !important;
+      vertical-align: middle;
+    }
+
+    .next-menu-item:hover,
+    .next-menu-submenu-item:hover {
+      background: rgba(96, 165, 250, 0.2) !important;
+
+      .next-icon {
+        color: #60a5fa !important;
+      }
+    }
+
+    .current-path {
+      background: rgba(96, 165, 250, 0.3) !important;
+      box-shadow: 0 0 8px rgba(96, 165, 250, 0.3) !important;
+      border-left: none !important;
+
+      .next-icon {
+        color: #60a5fa !important;
+      }
+    }
+  }
+
+  // ---- Go-back button (when no menu) ----
   .go-back {
     text-align: center;
-    color: rgb(84, 100, 120);
+    color: rgba(255, 255, 255, 0.7);
     font-size: 20px;
     font-weight: bold;
-    padding: 10px 0;
+    padding: 20px 0;
     margin-top: 14px;
     cursor: pointer;
+    transition: color 0.2s;
+
+    &:hover {
+      color: #60a5fa;
+    }
   }
 }

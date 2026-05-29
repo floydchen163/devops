@@ -12,6 +12,22 @@
  */
 
 const I18N_CONF = {
+  languageSwitchButton: 'En',
+  logout: '登出',
+  changePassword: '修改密码',
+  login: '登录',
+  operation: '巡检运维服务平台',
+  welcome: '首页',
+  nodeList: '节点管理',
+  userList: '用户列表',
+  applyDeployList: '我的发布单',
+  approveList: '发布单审批',
+  serviceLine: '业务线设置',
+  appList: '应用管理',
+  ruleList: '禁止发布管理',
+  userAppList: '应用列表',
+  healthList: '健康检查',
+  configList: '配置中心',
   Header: {
     home: '首页',
     docs: '文档',

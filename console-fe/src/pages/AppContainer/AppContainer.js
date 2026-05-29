@@ -199,9 +199,6 @@ class AppContainer extends React.Component {
         return (
             <div className="main-container">
                 <Loading shape="flower" style={{ position: 'relative', width: '100%', }} visible={this.state.loading} tip="Loading..." color="#333">
-                    <h3 className="page-title">
-                        <span className="title-item">{appName}</span>
-                    </h3>
                     <Row style={{ padding: 0 }}>
                         <Col span="24" style={{ padding: 0 }}>
                             <Table

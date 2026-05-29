@@ -204,9 +204,6 @@ class UserList extends React.Component {
         return (
             <div className="main-container user-management">
                 <Loading shape="flower" style={{ position: 'relative', width: '100%', }} visible={this.state.loading} tip="Loading..." color="#333">
-                    <h3 className="page-title">
-                        <span className="title-item">{userManager}</span>
-                    </h3>
                     <Row className="demo-row" style={{ marginBottom: 10, padding: 0, }}>
                         <Col span="24">
                             <Form inline field={this.field}>
