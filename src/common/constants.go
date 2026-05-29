@@ -68,6 +68,12 @@ const (
 	ContainerCreatePath            = "/ops/container/create"
 	ContainerDockerRestartPath     = "/ops/container/restart"
 	ContainerInspectPath           = "/ops/container/inspect"
+	ContainerLsPath                = "/ops/container/:id/ls"
+	ContainerUploadPath            = "/ops/container/:id/upload"
+	ContainerDownloadPath          = "/ops/container/:id/download"
+	ContainerRmPath                = "/ops/container/:id/rm"
+	ContainerMkdirPath             = "/ops/container/:id/mkdir"
+	ContainerRenamePath            = "/ops/container/:id/rename"
 	DockerApiVersion               = "1.40"
 	DefaultCheckTimeout            = 8
 	Enter                          = "\n"

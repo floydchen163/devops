@@ -310,7 +310,67 @@ func (d *DockerOperator) Exec(idOrName string) (string, *types.HijackedResponse,
 	return execId, &resp, client, err
 }
 
-func (d *DockerOperator) CopyToContainer(container string, filename, content string) (bool, error) {
+func (d *DockerOperator) ExecResize(execId string, cols, rows uint) error {
+	client, err := d.getClient()
+	if err != nil {
+		return err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	return client.ContainerExecResize(ctx, execId, types.ResizeOptions{Height: rows, Width: cols})
+}
+
+func (d *DockerOperator) CopyFromContainer(container, path string) (io.ReadCloser, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return nil, err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+	reader, _, err := client.CopyFromContainer(ctx, container, path)
+	return reader, err
+}
+
+func (d *DockerOperator) ExecCommand(containerId string, cmd ...string) (string, error) {
+	client, err := d.getClient()
+	if err != nil {
+		return "", err
+	}
+
+	defer client.Close()
+	ctx := context.Background()
+
+	config := types.ExecConfig{
+		AttachStdin:  false,
+		AttachStdout: true,
+		AttachStderr: true,
+		Tty:          false,
+		Cmd:          cmd,
+		Privileged:   true,
+	}
+	c, err := client.ContainerExecCreate(ctx, containerId, config)
+	if err != nil {
+		return "", err
+	}
+
+	resp, err := client.ContainerExecAttach(ctx, c.ID, types.ExecStartCheck{})
+	if err != nil {
+		return "", err
+	}
+	defer resp.Close()
+
+	var buf bytes.Buffer
+	_, err = stdcopy.StdCopy(&buf, &buf, resp.Reader)
+	if err != nil {
+		return "", err
+	}
+
+	return buf.String(), nil
+}
+
+func (d *DockerOperator) CopyToContainer(container string, dir, filename, content string) (bool, error) {
 	client, err := d.getClient()
 	if err != nil {
 		return false, err
@@ -330,7 +390,7 @@ func (d *DockerOperator) CopyToContainer(container string, filename, content str
 	tw.Write([]byte(content))
 	defer client.Close()
 	ctx := context.Background()
-	err = client.CopyToContainer(ctx, container, "/", &buf, types.CopyToContainerOptions{
+	err = client.CopyToContainer(ctx, container, dir, &buf, types.CopyToContainerOptions{
 		AllowOverwriteDirWithFile: true,
 	})
 	if err != nil {

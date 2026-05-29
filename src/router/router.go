@@ -85,6 +85,13 @@ func AddRouter(r *gin.Engine) {
 	rpmAuthorized.GET(common.ContainerDockerRestartPath, docker.RestartContainer)
 	rpmAuthorized.GET(common.ContainerShellPath, docker.Exec)
 
+	rpmAuthorized.POST(common.ContainerLsPath, docker.ContainerLs)
+	rpmAuthorized.POST(common.ContainerUploadPath, docker.ContainerUpload)
+	rpmAuthorized.GET(common.ContainerDownloadPath, docker.ContainerDownload)
+	rpmAuthorized.POST(common.ContainerRmPath, docker.ContainerRm)
+	rpmAuthorized.POST(common.ContainerMkdirPath, docker.ContainerMkdir)
+	rpmAuthorized.POST(common.ContainerRenamePath, docker.ContainerRename)
+
 	adminAuthorized.POST(common.ContainerCreatePath, docker.CreateContainer)
 	baseAuthorized.GET(common.ContainerInspectPath, docker.InspectContainer)
 

@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"archive/tar"
 	"context"
 	"devops/src/common"
 	"devops/src/dao/containerdao"
@@ -23,8 +24,9 @@ import (
 	"github.com/docker/docker/client"
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
-	"net"
+	"io"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -607,7 +609,7 @@ func Exec(c *gin.Context) {
 	go func() {
 		defer wg.Done()
 		defer cancel()
-		writeMsg(ctx, conn, resp.Conn)
+		writeMsg(ctx, conn, execId, operator)
 	}()
 
 	wg.Wait()
@@ -617,6 +619,13 @@ func closeClient(client *client.Client) {
 	if client != nil {
 		client.Close()
 	}
+}
+
+type wsMsg struct {
+	Type    string `json:"type"`
+	Content string `json:"content,omitempty"`
+	Cols    uint   `json:"cols,omitempty"`
+	Rows    uint   `json:"rows,omitempty"`
 }
 
 func readMsg(ctx context.Context, conn *websocket.Conn, execId string) {
@@ -640,9 +649,15 @@ func readMsg(ctx context.Context, conn *websocket.Conn, execId string) {
 				return
 			}
 			text := block[0:num]
-			// 解决 Could not decode a text frame as UTF-8问题，把非UTF-8清理掉
 			utf8Str := strings.ToValidUTF8(string(text), "")
-			err = conn.WriteMessage(websocket.TextMessage, []byte(utf8Str))
+			encoded := base64.StdEncoding.EncodeToString([]byte(utf8Str))
+			msg := wsMsg{Type: "data", Content: encoded}
+			jsonBytes, err := json.Marshal(msg)
+			if err != nil {
+				log.Error("json marshal cause error:" + err.Error())
+				return
+			}
+			err = conn.WriteMessage(websocket.TextMessage, jsonBytes)
 			if err != nil {
 				log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
 				return
@@ -651,7 +666,7 @@ func readMsg(ctx context.Context, conn *websocket.Conn, execId string) {
 	}
 }
 
-func writeMsg(ctx context.Context, conn *websocket.Conn, targetConn net.Conn) {
+func writeMsg(ctx context.Context, conn *websocket.Conn, execId string, operator dockerproxy.Operator) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -667,15 +682,36 @@ func writeMsg(ctx context.Context, conn *websocket.Conn, targetConn net.Conn) {
 				continue
 			}
 
-			// 解决 Could not decode a text frame as UTF-8问题，进行了base64加密
-			cmd, err := base64.StdEncoding.DecodeString(string(p))
+			var msg wsMsg
+			err = json.Unmarshal(p, &msg)
 			if err != nil {
-				log.Error("write0 message target cause error:" + err.Error())
+				log.Error("json unmarshal cause error:" + err.Error())
+				continue
+			}
+
+			if msg.Type == "resize" {
+				if operator != nil && msg.Cols > 0 && msg.Rows > 0 {
+					err = operator.ExecResize(execId, msg.Cols, msg.Rows)
+					if err != nil {
+						log.Error("exec resize cause error:" + err.Error())
+					}
+				}
+				continue
+			}
+
+			// type == "data" or default: decode base64 and write to terminal
+			cmd, err := base64.StdEncoding.DecodeString(msg.Content)
+			if err != nil {
+				log.Error("base64 decode cause error:" + err.Error())
+				continue
+			}
+			resp, ok := dockerservice.GetConnManager().GetConn(execId)
+			if !ok {
 				return
 			}
-			_, err = targetConn.Write(cmd)
+			_, err = resp.Conn.Write(cmd)
 			if err != nil {
-				log.Error("write1 message target cause error:" + err.Error())
+				log.Error("write message target cause error:" + err.Error())
 				return
 			}
 		}
@@ -701,4 +737,256 @@ func GetNodeLog(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, common.SuccessData(log))
+}
+
+// getOperatorForContainer returns a docker operator for the given container ID
+func getOperatorForContainer(containerId string) (dockerproxy.Operator, error) {
+	container, err := dockerservice.FetchContainer(containerId)
+	if err != nil {
+		return nil, err
+	}
+	if container == nil {
+		return nil, fmt.Errorf("container not found")
+	}
+
+	node, err := nodedao.FetchNode(container.NodeId)
+	if err != nil {
+		return nil, err
+	}
+
+	return dockerproxy.CreateOperator(node.GetDockerUrl()), nil
+}
+
+type fileEntry struct {
+	Name    string `json:"name"`
+	Size    int64  `json:"size"`
+	ModTime string `json:"modTime"`
+	Mode    string `json:"mode"`
+	IsDir   bool   `json:"isDir"`
+	IsLink  bool   `json:"isLink"`
+	Path    string `json:"path"`
+}
+
+func ContainerLs(c *gin.Context) {
+	containerId := c.Param("id")
+	dir := "/"
+	var body struct {
+		Dir string `json:"dir"`
+	}
+	if err := c.ShouldBindJSON(&body); err == nil && body.Dir != "" {
+		dir = body.Dir
+	}
+
+	operator, err := getOperatorForContainer(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	output, err := operator.ExecCommand(containerId, "sh", "-c", fmt.Sprintf("ls -la %s 2>&1", dir))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("列出文件失败: "+err.Error()))
+		return
+	}
+
+	lines := strings.Split(output, "\n")
+	var entries []fileEntry
+
+	for _, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "total ") {
+			continue
+		}
+
+		parts := strings.Fields(line)
+		if len(parts) < 9 {
+			continue
+		}
+
+		mode := parts[0]
+		isDir := strings.HasPrefix(mode, "d")
+		isLink := strings.HasPrefix(mode, "l")
+
+		name := parts[len(parts)-1]
+		if isLink {
+			for i := len(parts) - 1; i >= 0; i-- {
+				if parts[i] == "->" && i > 0 {
+					name = parts[i-1]
+					break
+				}
+			}
+		}
+
+		size := int64(0)
+		fmt.Sscanf(parts[4], "%d", &size)
+
+		modTime := parts[5] + " " + parts[6] + " " + parts[7]
+
+		// Clean path: avoid double slashes for root
+		var entryPath string
+		if dir == "/" {
+			entryPath = "/" + name
+		} else {
+			entryPath = dir + "/" + name
+		}
+
+		entry := fileEntry{
+			Name:    name,
+			Size:    size,
+			ModTime: modTime,
+			Mode:    mode,
+			IsDir:   isDir,
+			IsLink:  isLink,
+			Path:    entryPath,
+		}
+
+		if name != "." && name != ".." {
+			entries = append(entries, entry)
+		}
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(entries))
+}
+
+func ContainerUpload(c *gin.Context) {
+	containerId := c.Param("id")
+	dir := c.DefaultQuery("dir", "/")
+
+	file, header, err := c.Request.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("无法读取上传文件: "+err.Error()))
+		return
+	}
+	defer file.Close()
+
+	operator, err := getOperatorForContainer(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	fileContent, err := io.ReadAll(file)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("读取文件内容失败: "+err.Error()))
+		return
+	}
+
+	_, err = operator.CopyToContainer(containerId, dir, header.Filename, string(fileContent))
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("上传失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func ContainerDownload(c *gin.Context) {
+	containerId := c.Param("id")
+	file := c.Query("file")
+	if file == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请指定文件路径"))
+		return
+	}
+
+	operator, err := getOperatorForContainer(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	reader, err := operator.CopyFromContainer(containerId, file)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("下载失败: "+err.Error()))
+		return
+	}
+	defer reader.Close()
+
+	tr := tar.NewReader(reader)
+	header, err := tr.Next()
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("读取tar失败: "+err.Error()))
+		return
+	}
+
+	fileName := filepath.Base(file)
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileName))
+	c.Header("Content-Type", "application/octet-stream")
+	c.Header("Content-Length", strconv.FormatInt(header.Size, 10))
+	io.Copy(c.Writer, tr)
+}
+
+func ContainerRm(c *gin.Context) {
+	containerId := c.Param("id")
+	file := ""
+	var body struct {
+		File string `json:"file"`
+	}
+	if err := c.ShouldBindJSON(&body); err == nil && body.File != "" {
+		file = body.File
+	}
+	if file == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请指定要删除的文件"))
+		return
+	}
+
+	operator, err := getOperatorForContainer(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	_, err = operator.ExecCommand(containerId, "rm", "-rf", file)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("删除失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func ContainerMkdir(c *gin.Context) {
+	containerId := c.Param("id")
+	dir := c.Query("dir")
+	if dir == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请指定目录名"))
+		return
+	}
+
+	operator, err := getOperatorForContainer(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	_, err = operator.ExecCommand(containerId, "mkdir", "-p", dir)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("创建目录失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
+}
+
+func ContainerRename(c *gin.Context) {
+	containerId := c.Param("id")
+	oldName := c.Query("oldName")
+	newName := c.Query("newName")
+	if oldName == "" || newName == "" {
+		c.JSON(http.StatusOK, common.DefaultFail("请指定旧文件名和新文件名"))
+		return
+	}
+
+	operator, err := getOperatorForContainer(containerId)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail(err.Error()))
+		return
+	}
+
+	_, err = operator.ExecCommand(containerId, "mv", oldName, newName)
+	if err != nil {
+		c.JSON(http.StatusOK, common.DefaultFail("重命名失败: "+err.Error()))
+		return
+	}
+
+	c.JSON(http.StatusOK, common.SuccessData(true))
 }

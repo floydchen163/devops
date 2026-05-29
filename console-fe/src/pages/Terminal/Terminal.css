@@ -1,0 +1,166 @@
+/* Terminal container */
+.terminal-container {
+  width: 100%;
+  height: 100vh;
+  background: #1b1b1b;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header bar */
+.terminal-header {
+  background: #2d2d2d;
+  height: 36px;
+  line-height: 36px;
+  font-size: 13px;
+  padding: 0 12px;
+  color: #ccc;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  border-bottom: 1px solid #1b1b1b;
+}
+
+.terminal-header .header-info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 12px;
+}
+
+.terminal-header .header-close {
+  cursor: pointer;
+  color: #999;
+  font-size: 16px;
+  line-height: 36px;
+  padding: 0 8px;
+  flex-shrink: 0;
+}
+
+.terminal-header .header-close:hover {
+  color: #fff;
+  background: #c00;
+}
+
+/* Terminal wrapper */
+.terminal-wrapper {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+/* xterm container fills wrapper via absolute positioning */
+.terminal-xterm-container {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 4px 8px;
+}
+
+/* Floating toolbar */
+.terminal-toolbar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+}
+
+.terminal-toolbar .toolbar-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  background: rgba(50, 50, 50, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #ccc;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+
+.terminal-toolbar .toolbar-btn:hover {
+  background: rgba(70, 70, 70, 0.9);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* xterm viewport scrollbar */
+.xterm-viewport::-webkit-scrollbar {
+  width: 10px;
+}
+
+.xterm-viewport::-webkit-scrollbar-track {
+  background: #1b1b1b;
+}
+
+.xterm-viewport::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 5px;
+}
+
+.xterm-viewport::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* FileManager styles */
+.file-manager-path-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.file-manager-path-bar .next-input {
+  flex: 1;
+}
+
+.file-manager-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.file-manager-upload-input {
+  display: none;
+}
+
+.file-manager-dir-icon {
+  color: #f0ad4e;
+  margin-right: 6px;
+}
+
+.file-manager-file-icon {
+  color: #999;
+  margin-right: 6px;
+}
+
+.file-manager-name-cell {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.file-manager-name-cell:hover {
+  color: #4a90d9;
+}
+
+/* Progress bar */
+.file-manager-progress {
+  margin-bottom: 12px;
+}
+
+.file-manager-progress-text {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #666;
+}

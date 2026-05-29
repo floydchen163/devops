@@ -21,9 +21,12 @@ type Operator interface {
 	Info() (*types.Info, error)
 	Exec(idOrName string) (string, *types.HijackedResponse, *client.Client, error)
 	RemoveImage(imageID string) ([]types.ImageDeleteResponseItem, error)
-	CopyToContainer(container string, filename, content string) (bool, error)
+	CopyToContainer(container string, dir, filename, content string) (bool, error)
 	GetImageList() ([]types.ImageSummary, error)
 	ImagePrune() (*types.ImagesPruneReport, error)
+	ExecResize(execId string, cols, rows uint) error
+	CopyFromContainer(container, path string) (io.ReadCloser, error)
+	ExecCommand(containerId string, cmd ...string) (string, error)
 }
 
 func CreateOperator(url string) Operator {

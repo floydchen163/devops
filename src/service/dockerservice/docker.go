@@ -980,7 +980,7 @@ func Deploy(nodeId, appId uint, version string, seq int, ch chan<- string) bool 
 				num := 0
 				content = ParseVals(&num, content, realEnvMap)
 			}
-			_, err = operator.CopyToContainer(w.ID, filePath, content)
+			_, err = operator.CopyToContainer(w.ID, "/", filePath, content)
 			if err != nil {
 				ch <- nodeLog.getLog(fmt.Sprintf("容器[%s]写入文件失败%v", appName, err))
 				return false

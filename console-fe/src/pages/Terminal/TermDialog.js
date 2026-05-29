@@ -1,152 +1,240 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Terminal } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
 import { WebLinksAddon } from 'xterm-addon-web-links';
 import 'xterm/css/xterm.css';
-import { ConfigProvider } from '@alifd/next';
-import React from 'react';
 import { goLogin } from '../../globalLib';
 import Base64 from 'base64-js';
+import Message from './Message';
+import FileManager from './FileManager';
+import './Terminal.css';
 
-@ConfigProvider.config
-class TermDialog extends React.Component {
+let resizeTimer = null;
 
-    static displayName = 'TermDialog';
+function TermDialog(props) {
+  const containerName = props.match.params.containerName;
+  const nodeName = props.match.params.nodeName;
+  const containerId = props.match.params.containerId;
 
-    constructor(props) {
-        super(props);
-        this.containerName = props.match.params.containerName;
-        this.nodeName = props.match.params.nodeName;
-        this.containerId = props.match.params.containerId;
-        this.xterm = new Terminal({
-            fontFamily: 'Menlo, Monaco, "Courier New", monospace',
-            fontWeight: 400,
-            fontSize: 14,
-            rows: 32,
-            rendererType: 'canvas',
-            cursorStyle: 'underline',
-            cursorBlink: true,
-            theme: {
-                foreground: '#88ff88',
-                cursor: 'gray'
-            },
-            windowsMode: true
-        });
-        this.terminalContainerRef = null;
+  const terminalRef = useRef(null);
+  const xtermRef = useRef(null);
+  const fitAddonRef = useRef(null);
+  const socketRef = useRef(null);
+  const [fileManagerVisible, setFileManagerVisible] = useState(false);
+
+  const sendResize = useCallback(() => {
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+    if (!xtermRef.current) return;
+    const cols = xtermRef.current.cols;
+    const rows = xtermRef.current.rows;
+    if (cols && rows) {
+      socketRef.current.send(Message.resize(cols, rows));
+    }
+  }, []);
+
+  const connect = useCallback(() => {
+    const prefix = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    let basePath = '';
+    const currentPath = window.location.pathname;
+    if (currentPath.includes('/devops')) {
+      const pathSegments = currentPath.split('/');
+      if (pathSegments.length > 1 && pathSegments[1] === 'devops') {
+        basePath = '/devops';
+      }
     }
 
-    componentDidMount() {
-        this.initTerminal();
+    let url = `${prefix}://${window.location.host}${basePath}/ops/shell/${containerId}`;
+    let token = {};
+    let tokenStr = localStorage.getItem('token');
+    if (tokenStr === undefined || tokenStr == null) {
+      goLogin();
+      return;
+    }
+    try {
+      token = JSON.parse(tokenStr);
+    } catch (e) {
+      goLogin();
+      return;
     }
 
-    componentWillMount() {
-        if (this.socket) {
-            this.socket.close();
-        }
-    }
+    let Authorization = encodeURIComponent(token.data.Authorization);
+    let socket = new WebSocket(url, Authorization);
+    socket.binaryType = 'arraybuffer';
 
-    initTerminal = () => {
-        this.connect(); // 连接websocket
-        this.fitAddon = new FitAddon();
-        this.xterm.loadAddon(this.fitAddon);
-        this.fitAddon.fit();
-        this.xterm.open(this.terminalContainerRef);
-        this.xterm.onData(data => {
-            let dataWrapper = this.str2base64(data);
-            if (dataWrapper === '\r') {
-                dataWrapper = '\n';
-            } else if (dataWrapper === '\u0003') {
-                dataWrapper += '\n';
-            }
-            this.socket.send(dataWrapper);
-        });
+    socket.onopen = () => {
+      xtermRef.current.loadAddon(new WebLinksAddon());
+      xtermRef.current.focus();
+      fitAddonRef.current.fit();
+      sendResize();
+    };
 
-        // this.xterm.onResize(({ cols, rows }) => {
-        //     console.info(JSON.stringify({ resize: [cols, rows] }));
-        // });
-        window.onresize = () => this.fitAddon.fit();
-    }
+    socket.onerror = (err) => {
+      console.error('WebSocket error:', err);
+    };
 
-    connect = () => {
-        // let url = `ws://127.0.0.1:8080/ops/shell/${this.containerId}`;
-        const prefix = window.location.protocol === 'https:' ? 'wss' : 'ws';
-        // 动态获取基础路径
-        let basePath = '';
-        const currentPath = window.location.pathname;
-
-        // 如果当前路径包含/devops，则提取基础路径
-        if (currentPath.includes('/devops')) {
-            const pathSegments = currentPath.split('/');
-            if (pathSegments.length > 1 && pathSegments[1] === 'devops') {
-                basePath = '/devops';
-            }
-        }
-
-        let url = `${prefix}://${window.location.host}${basePath}/ops/shell/${this.containerId}`;
-        let token = {};
-        let tokenStr = localStorage.getItem('token');
-        if (tokenStr === undefined || tokenStr == null) {
-            goLogin();
+    socket.onmessage = (evt) => {
+      try {
+        let d = evt.data;
+        if (typeof d === 'string') {
+          let msg;
+          try {
+            msg = JSON.parse(d);
+          } catch (e) {
+            // Legacy raw data fallback
+            xtermRef.current.write(d);
             return;
-        }
-        try {
-            token = JSON.parse(tokenStr);
-        } catch (e) {
-            console.log(e);
-            goLogin();
-            return;
-        }
-
-        let Authorization = encodeURIComponent(token.data.Authorization);
-        this.socket = new WebSocket(url, Authorization);
-        this.socket.binaryType = 'arraybuffer';
-        this.socket.onopen = this.onConnectionOpen.bind(this);
-        this.socket.onmessage = this.onConnectionMessage.bind(this);
-        this.socket.onclose = this.onConnectionClose.bind(this);
-    }
-
-    onConnectionOpen() {
-        this.xterm.loadAddon(new WebLinksAddon());
-        this.xterm.focus();
-        this.fitAddon.fit();
-    }
-
-    onConnectionClose(evt) {
-        this.xterm.writeln('Connection closed');
-    }
-
-    str2base64 = (str) => {
-        // return Base64.encode(str);
-        const bytes = new TextEncoder().encode(str);
-        return Base64.fromByteArray(bytes);
-    }
-
-
-    onConnectionMessage(evt) {
-        try {
-            let d = evt.data;
-            if (typeof d === 'string') {
-                this.xterm.write(d);
+          }
+          if (msg.type === 'data' && msg.content) {
+            // Decode base64 from server using TextDecoder for proper UTF-8 handling
+            try {
+              const binaryStr = atob(msg.content);
+              const bytes = new Uint8Array(binaryStr.length);
+              for (let i = 0; i < binaryStr.length; i++) {
+                bytes[i] = binaryStr.charCodeAt(i);
+              }
+              const decoded = new TextDecoder('utf-8').decode(bytes);
+              xtermRef.current.write(decoded);
+            } catch (e) {
+              // Fallback: try raw atob result
+              xtermRef.current.write(atob(msg.content));
             }
-        } catch (e) {
-            console.error(e);
-            console.log('parse json error.', evt.data);
+          }
         }
-    }
+      } catch (e) {
+        console.error('onmessage error:', e);
+      }
+    };
 
-    render() {
-        let nodeName = this.nodeName;
-        let containerName = this.containerName;
-        return (
-            <div>
-                <div style={{ width: '100%', height: '100vh', background: '#000' }}>
-                    <div style={{ background: '#cecece', height: '32px', lineHeight: '32px', fontSize: '14px', paddingLeft: '10px' }}>
-                        <div>节点名称:{nodeName} 容器名：{containerName}</div>
-                    </div>
-                    <div style={{ paddingLeft: '10px', paddingTop: '10px' }} ref={ref => this.terminalContainerRef = ref} />
-                </div>
-            </div>
-        );
+    socket.onclose = (evt) => {
+      if (evt.code !== 1000) {
+        xtermRef.current.writeln(`\r\nConnection closed (code: ${evt.code})`);
+      }
+    };
+
+    socketRef.current = socket;
+  }, [containerId, sendResize]);
+
+  useEffect(() => {
+    // Initialize xterm
+    const xterm = new Terminal({
+      fontFamily: 'Menlo, Monaco, "Courier New", monospace',
+      fontWeight: 400,
+      fontSize: 14,
+      rows: 32,
+      rendererType: 'canvas',
+      cursorStyle: 'underline',
+      cursorBlink: true,
+      theme: {
+        background: '#1b1b1b',
+        foreground: '#cccccc',
+        cursor: '#cccccc',
+      },
+      windowsMode: true,
+    });
+    xtermRef.current = xterm;
+
+    const fitAddon = new FitAddon();
+    fitAddonRef.current = fitAddon;
+    xterm.loadAddon(fitAddon);
+    xterm.open(terminalRef.current);
+    fitAddon.fit();
+
+    connect();
+
+    xterm.onData((data) => {
+      if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) return;
+      // Convert to base64 and send as JSON data frame
+      const bytes = new TextEncoder().encode(data);
+      const base64 = Base64.fromByteArray(bytes);
+      socketRef.current.send(Message.data(base64));
+    });
+
+    // Resize handling
+    const handleResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (fitAddonRef.current) {
+          fitAddonRef.current.fit();
+          sendResize();
+        }
+      }, 300);
+    };
+
+    // Also send resize after fit
+    xterm.onResize(() => {
+      sendResize();
+    });
+
+    window.addEventListener('resize', handleResize);
+
+    // beforeunload warning
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      if (resizeTimer) clearTimeout(resizeTimer);
+      if (socketRef.current) {
+        socketRef.current.close();
+      }
+      xterm.dispose();
+    };
+  }, [connect, sendResize]);
+
+  const handleRefresh = () => {
+    if (socketRef.current) {
+      socketRef.current.close();
     }
+    if (xtermRef.current) {
+      xtermRef.current.clear();
+    }
+    connect();
+  };
+
+  const handleClose = () => {
+    window.history.back();
+  };
+
+  return (
+    <div className="terminal-container">
+      <div className="terminal-header">
+        <span className="header-info">
+          节点: {nodeName} &nbsp; 容器: {containerName}
+        </span>
+        <span className="header-close" onClick={handleClose} title="关闭">
+          &times;
+        </span>
+      </div>
+      <div className="terminal-wrapper">
+        <div className="terminal-toolbar">
+          <button
+            className="toolbar-btn"
+            title="文件管理"
+            onClick={() => setFileManagerVisible(!fileManagerVisible)}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M1.5 2.5A.5.5 0 0 1 2 2h4l1.5 2H14a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5v-10z" />
+            </svg>
+          </button>
+          <button className="toolbar-btn" title="刷新" onClick={handleRefresh}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4V1L4 4l4 3V5a5 5 0 0 1 5 5h-2a3 3 0 0 0-3-3V2z" />
+            </svg>
+          </button>
+        </div>
+        <div ref={terminalRef} className="terminal-xterm-container" />
+      </div>
+      <FileManager
+        visible={fileManagerVisible}
+        containerId={containerId}
+        onClose={() => setFileManagerVisible(false)}
+      />
+    </div>
+  );
 }
 
 export default TermDialog;

@@ -59,7 +59,7 @@ func main() {
 
 	r.Use(gin.LoggerWithConfig(logConfig))
 	// 进行压缩
-	excludedPaths := []string{common.PrometheusMetricsPath}
+	excludedPaths := []string{common.PrometheusMetricsPath, "/ops/container/"}
 	r.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPaths(excludedPaths)))
 	router.AddRouter(r)
 	address := fmt.Sprintf(":%s", config.Service.Port)
