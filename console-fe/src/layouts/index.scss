@@ -1419,9 +1419,25 @@ h6 {
   // ---- Content Area ----
   .right-panel {
     flex: 1;
-    padding: 24px;
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background: #f8fafc;
+
+    .right-panel-content {
+      flex: 1;
+      padding: 24px;
+      overflow: auto;
+    }
+
+    .copyright-footer {
+      padding: 12px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      background: #fff;
+      border-top: 1px solid #e2e8f0;
+    }
   }
 
   // ---- Page Header (inside right panel) ----

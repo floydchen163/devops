@@ -292,8 +292,11 @@ class MainLayout extends React.Component {
             )}
           </div>
           <div className="right-panel">
-            {this.renderPageHeader()}
-            {this.props.children ? this.props.children : ''}
+            <div className="right-panel-content">
+              {this.renderPageHeader()}
+              {this.props.children ? this.props.children : ''}
+            </div>
+            <div className="copyright-footer">Copyright © 2024-2026 LYZH, All Rights Reserved. Version:{version} </div>
           </div>
         </div>
         <PasswordReset
