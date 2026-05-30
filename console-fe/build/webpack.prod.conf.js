@@ -24,8 +24,8 @@ cssLoader.use.push({
   options: {
     publicPath: '../',
     modifyVars: {
-      '$icon-font-path': '"/icons/icon-font"',
-      '$font-custom-path': '"/fonts/"'
+      '$icon-font-path': '"../icons/icon-font"',
+      '$font-custom-path': '"../fonts/"'
     }
   }
 })

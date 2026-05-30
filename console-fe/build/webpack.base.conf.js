@@ -45,7 +45,23 @@ module.exports = {
     rules: [
       {
         test: /\.(css|scss)$/,
-        use: [isDev ? 'style-loader' : MiniCssExtractPlugin.loader, 'css-loader', 'sass-loader'],
+        use: [
+          isDev ? 'style-loader' : MiniCssExtractPlugin.loader,
+          {
+            loader: 'css-loader',
+            options: {
+              url: (url, resourcePath) => {
+                // Skip @alifd/next icon-font URLs - they use runtime-relative paths
+                // to work under any nginx base path (e.g., / or /devops)
+                if (resourcePath.includes('@alifd/next') && /icon-font/.test(url)) {
+                  return false;
+                }
+                return true;
+              },
+            },
+          },
+          'sass-loader',
+        ],
       },
       {
         test: /\.(js|jsx)$/,
