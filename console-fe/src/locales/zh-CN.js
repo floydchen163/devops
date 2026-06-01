@@ -16,7 +16,7 @@ const I18N_CONF = {
   logout: '登出',
   changePassword: '修改密码',
   login: '登录',
-  operation: '巡检运维服务平台',
+  operation: '运维服务平台',
   welcome: '首页',
   nodeList: '节点管理',
   userList: '用户列表',

@@ -14,7 +14,7 @@ type StateInfo struct {
 
 func State(c *gin.Context) {
 	stateInfo := StateInfo{
-		Version:        "1.0.0",
+		Version:        "1.1.7.2",
 		StandaloneMode: "standalone",
 		FunctionMode:   "function",
 	}
