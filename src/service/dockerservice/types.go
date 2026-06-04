@@ -89,30 +89,37 @@ func (m *ConnManager) Close(execId string) {
 	if !ok {
 		return
 	}
+	defer m.RemoveConn(execId)
 	responseClose(resp)
-	m.RemoveConn(execId)
 }
 
 func (m *ConnManager) CloseAll() bool {
-	result := true
 	m.connMap.Range(func(key, value any) bool {
-		resp := value.(*types.HijackedResponse)
+		resp, ok := value.(*types.HijackedResponse)
+		if !ok {
+			return true
+		}
 		responseClose(resp)
-		return result
+		m.RemoveConn(key.(string))
+		return true
 	})
-	return result
+	return true
 }
 
 func responseClose(resp *types.HijackedResponse) {
-	resp.Conn.Write([]byte{0x03, 0x0b})
-	time.Sleep(40 * time.Millisecond)
-	resp.Conn.Write([]byte(":q\n"))
-	time.Sleep(40 * time.Millisecond)
-	_, err := resp.Conn.Write([]byte("exit\n"))
-	if err != nil {
-		log.Error(fmt.Sprintf("send exist cause error:%v", err))
+	defer resp.Close()
+	defer resp.CloseWrite()
+
+	if _, err := resp.Conn.Write([]byte{0x03, 0x0b}); err != nil {
+		return
 	}
 	time.Sleep(40 * time.Millisecond)
-	resp.CloseWrite()
-	resp.Close()
+	if _, err := resp.Conn.Write([]byte(":q\n")); err != nil {
+		return
+	}
+	time.Sleep(40 * time.Millisecond)
+	if _, err := resp.Conn.Write([]byte("exit\n")); err != nil {
+		log.Error(fmt.Sprintf("send exit cause error:%v", err))
+	}
+	time.Sleep(40 * time.Millisecond)
 }

@@ -2,6 +2,7 @@ package docker
 
 import (
 	"archive/tar"
+	"bytes"
 	"context"
 	"devops/src/common"
 	"devops/src/dao/containerdao"
@@ -25,11 +26,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"io"
+	"net"
 	"net/http"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -597,8 +598,6 @@ func Exec(c *gin.Context) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	var wg sync.WaitGroup
-	wg.Add(2)
 
 	// 当 context 取消时，关闭 Docker 连接以解除 readMsg 中的阻塞读取
 	go func() {
@@ -610,18 +609,12 @@ func Exec(c *gin.Context) {
 
 	// 当任一 goroutine 退出时，调用 cancel 通知另一个也退出
 	go func() {
-		defer wg.Done()
+		//defer wg.Done()
 		defer cancel()
 		readMsg(ctx, conn, execId)
 	}()
 
-	go func() {
-		defer wg.Done()
-		defer cancel()
-		writeMsg(ctx, conn, execId, operator)
-	}()
-
-	wg.Wait()
+	writeMsg(ctx, conn, execId, operator)
 }
 
 func closeClient(client *client.Client) {
@@ -643,35 +636,43 @@ func readMsg(ctx context.Context, conn *websocket.Conn, execId string) {
 		return
 	}
 	block := make([]byte, 4096)
+	var buf bytes.Buffer
 	for {
-		select {
-		case <-ctx.Done():
-			log.Info(fmt.Sprintf("readMsg exit for execId:%s", execId))
+		// 每次循环重新获取连接引用，确保在连接被关闭后能及时退出
+		resp, ok = dockerservice.GetConnManager().GetConn(execId)
+		if !ok {
 			return
-		default:
-			resp, ok = dockerservice.GetConnManager().GetConn(execId)
-			if !ok {
-				return
+		}
+
+		// 设置短超时，使得 Read 阻塞不会超过 100ms，
+		// 从而可以周期性检测 context 取消信号
+		resp.Conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+		num, err := resp.Reader.Read(block)
+		if err != nil {
+			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
+				select {
+				case <-ctx.Done():
+					log.Info(fmt.Sprintf("readMsg exit for execId:%s", execId))
+					return
+				default:
+					continue
+				}
 			}
-			num, err := resp.Reader.Read(block)
-			if err != nil {
-				log.Error("read mesage target cause error:" + err.Error())
-				return
-			}
-			text := block[0:num]
-			utf8Str := strings.ToValidUTF8(string(text), "")
-			encoded := base64.StdEncoding.EncodeToString([]byte(utf8Str))
-			msg := wsMsg{Type: "data", Content: encoded}
-			jsonBytes, err := json.Marshal(msg)
-			if err != nil {
-				log.Error("json marshal cause error:" + err.Error())
-				return
-			}
-			err = conn.WriteMessage(websocket.TextMessage, jsonBytes)
-			if err != nil {
-				log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
-				return
-			}
+			log.Error("read mesage target cause error:" + err.Error())
+			return
+		}
+
+		buf.Reset()
+		buf.WriteString(`{"type":"data","content":"`)
+		enc := base64.NewEncoder(base64.StdEncoding, &buf)
+		enc.Write(block[:num])
+		enc.Close()
+		buf.WriteString(`"}`)
+
+		err = conn.WriteMessage(websocket.TextMessage, buf.Bytes())
+		if err != nil {
+			log.Info(fmt.Sprintf("write cause error:%v", err.Error()))
+			return
 		}
 	}
 }
