@@ -17,6 +17,7 @@ import (
 	"math/rand"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -329,25 +330,46 @@ func deployOneNode(da *deploydao.DeployApply, id uint, nodeId uint, app *appdao.
 	ch := make(chan string, 5000)
 	applyId := uint64(id)
 	nId := uint64(nodeId)
+
+	var logBuilder strings.Builder
+	var logMu sync.Mutex
+	ticker := time.NewTicker(2 * time.Second)
+	done := make(chan struct{})
+
+	flushLogs := func() {
+		logMu.Lock()
+		if logBuilder.Len() == 0 {
+			logMu.Unlock()
+			return
+		}
+		batch := logBuilder.String()
+		logBuilder.Reset()
+		logMu.Unlock()
+
+		applyNode, err := applydeploynodedao.LoadByApplyIdAndNodeId(applyId, nId)
+		if err != nil {
+			return
+		}
+		applyNode.Logs = applyNode.Logs + batch
+		applydeploynodedao.Modify(applyNode, "logs")
+	}
+
 	go func() {
+		defer ticker.Stop()
+		defer flushLogs()
+		defer close(done)
 		for {
-			exit := false
 			select {
 			case t, ok := <-ch:
-				if ok {
-					applyNode, err := applydeploynodedao.LoadByApplyIdAndNodeId(applyId, nId)
-					if err != nil {
-						exit = true
-					}
-					applyNode.Logs = applyNode.Logs + common.Enter + t
-					applydeploynodedao.Modify(applyNode, "logs")
-				} else {
-					exit = true
+				if !ok {
+					return
 				}
-			}
-
-			if exit {
-				break
+				logMu.Lock()
+				logBuilder.WriteString(common.Enter)
+				logBuilder.WriteString(t)
+				logMu.Unlock()
+			case <-ticker.C:
+				flushLogs()
 			}
 		}
 	}()
@@ -362,6 +384,8 @@ func deployOneNode(da *deploydao.DeployApply, id uint, nodeId uint, app *appdao.
 
 	applydeploynodedao.Modify(applyNodeInfo, "status", "gmt_modified")
 	success := dockerservice.Deploy(nodeId, app.Id, da.GetVersion(), i+1, ch)
+	<-done
+
 	ns := applydeploynodedao.ApplyDeployStatusFail
 	if success {
 		ns = applydeploynodedao.ApplyDeployStatusSuccess
