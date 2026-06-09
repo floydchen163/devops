@@ -364,6 +364,7 @@ class NodeContainers extends React.Component {
             query,
             create,
             nodeLogLabel,
+            nodeNameLabel,
         } = locale;
 
         const nodeName = this.props.match.params.nodeName;
@@ -374,6 +375,9 @@ class NodeContainers extends React.Component {
                     <Row className="demo-row" style={{ marginBottom: 10, padding: 0, }}>
                         <Col span="24">
                             <Form inline field={this.field}>
+                                <FormItem label={nodeNameLabel}>
+                                    <Input disabled style={{ width: 100 }} value={nodeName} />
+                                </FormItem>
                                 <FormItem label={containerNameLabel}>
                                     <Input
                                       placeholder={containerNamePlaceholder}

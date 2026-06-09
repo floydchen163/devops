@@ -124,6 +124,7 @@ const I18N_CONF = {
     create: 'Create',
     containerInspectLabel: 'Inspect',
     nodeLogLabel: 'Node Log',
+    nodeNameLabel: 'Node',
   },
   AppContainer: {
     pubNoData: 'No Data',
