@@ -189,6 +189,8 @@ class AppList extends React.Component {
             columnServiceName,
             columnCreateTime,
             columnModifiedTime,
+            statusLabel,
+            machineLabel,
             operation,
             editLabel,
             deleteLabel,
@@ -257,6 +259,55 @@ class AppList extends React.Component {
                               <Column title={columnAppName} dataIndex="appName" />
                               <Column title={columnServiceLineName} dataIndex="serviceLineName" />
                               <Column title={columnServiceName} dataIndex="serviceName" />
+                              <Column
+                                title={statusLabel}
+                                cell={(value, index, record) => {
+                                    let status = '停止(0)';
+                                    let style = 'bi-circle-fill-gray';
+                                    let hosts = (record.hosts === undefined) ? [] : record.hosts;
+                                    if (hosts.length > 0) {
+                                        let runNum = 0;
+                                        hosts.forEach(e => {
+                                            if (e.status == 3 && e.healthy !== false) {
+                                                runNum = runNum + 1;
+                                            }
+                                        });
+                                        status = '运行(' + runNum + '/' + hosts.length + ')';
+                                        if (runNum > 0) {
+                                            style = 'bi-circle-fill';
+                                        }
+                                    }
+
+                                    return (
+                                        <div className="deploy-status">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="8" fill="currentColor" className={`${style}`} viewBox="0 0 8 8" >
+                                                <circle cx="4" cy="4" r="4" />
+                                            </svg>
+                                            {status}
+                                        </div>
+                                    );
+                                }
+                                }
+                              />
+                              <Column
+                                title={machineLabel}
+                                cell={(value, index, record) => {
+                                    let hosts = (record.hosts === undefined) ? [] : record.hosts;
+                                    let ipEles = [];
+                                    hosts.forEach(e => {
+                                        let label = e.ip;
+                                        if (e.healthy === false) {
+                                            label = e.ip + ' ✗';
+                                        }
+                                        ipEles.push(<div key={e.ip} style={e.healthy === false ? { color: 'red' } : {}}>{label}</div>);
+                                    });
+
+                                    return (
+                                        <div>{ipEles}</div>
+                                    );
+                                }
+                                }
+                              />
                               <Column title={columnCreateTime} dataIndex="gmtCreate" />
                               <Column title={columnModifiedTime} dataIndex="gmtModified" />
                               <Column

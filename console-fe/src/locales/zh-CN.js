@@ -316,6 +316,8 @@ const I18N_CONF = {
     columnServiceName: '服务名',
     columnCreateTime: '创建时间',
     columnModifiedTime: '修改时间',
+    statusLabel: '状态',
+    machineLabel: '机器',
     operation: '操作',
     editLabel: '编辑',
     deleteLabel: '删除',

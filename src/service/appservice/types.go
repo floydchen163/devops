@@ -135,8 +135,9 @@ func (at *AppTemplateVO) GetHealthUrl(ip string) string {
 }
 
 type Host struct {
-	Ip     string `json:"ip"`
-	Status int    `json:"status"`
+	Ip      string `json:"ip"`
+	Status  int    `json:"status"`
+	Healthy bool   `json:"healthy"`
 }
 
 type AppVO struct {

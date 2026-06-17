@@ -360,6 +360,8 @@ const I18N_CONF = {
     columnServiceName: 'Service Name',
     columnCreateTime: 'Create Time',
     columnModifiedTime: 'Modified Time',
+    statusLabel: 'Status',
+    machineLabel: 'Machine',
     operation: 'Operation',
     editLabel: 'Edit',
     deleteLabel: 'Delete',

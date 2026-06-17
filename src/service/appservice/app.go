@@ -118,6 +118,37 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 		appVOList = append(appVOList, vo)
 	}
 
+	// 关联健康检查状态
+	alarms, _ := alarmconfigdao.SearchByAppNames(appNames)
+	alarmEnableMap := make(map[string]bool)
+	for _, ac := range alarms {
+		alarmEnableMap[ac.AppName] = ac.Enable
+	}
+
+	healthStatuses, _ := healthstatusdao.SearchByAppNames(appNames)
+	healthStatusMap := make(map[string]bool)
+	for _, hs := range healthStatuses {
+		ip := strings.Split(hs.Instance, ":")[0]
+		if existing, ok := healthStatusMap[ip]; ok {
+			healthStatusMap[ip] = existing && hs.HealthStatus
+		} else {
+			healthStatusMap[ip] = hs.HealthStatus
+		}
+	}
+
+	for i, vo := range appVOList {
+		enable, hasAlarm := alarmEnableMap[vo.AppName]
+		for j, host := range vo.Hosts {
+			healthy := true
+			if hasAlarm && enable {
+				if hs, ok := healthStatusMap[host.Ip]; ok {
+					healthy = hs
+				}
+			}
+			appVOList[i].Hosts[j].Healthy = healthy
+		}
+	}
+
 	paginate.SetList(appVOList)
 	return paginate, nil
 }
