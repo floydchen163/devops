@@ -215,7 +215,7 @@ class UserAppList extends React.Component {
                                       if (hosts.length > 0) {
                                           let runNum = 0;
                                           hosts.forEach(e => {
-                                              if (e.status == 3) {
+                                              if (e.status == 3 && e.healthy !== false) {
                                                   runNum = runNum + 1;
                                               }
                                           });
@@ -243,7 +243,11 @@ class UserAppList extends React.Component {
                                       let hosts = (record.hosts === undefined) ? [] : record.hosts;
                                       let ipEles = [];
                                       hosts.forEach(e => {
-                                          ipEles.push(<div key={e.ip}>{e.ip}</div>);
+                                          let label = e.ip;
+                                          if (e.healthy === false) {
+                                              label = e.ip + ' ✗';
+                                          }
+                                          ipEles.push(<div key={e.ip} style={e.healthy === false ? { color: 'red' } : {}}>{label}</div>);
                                       });
 
                                       return (

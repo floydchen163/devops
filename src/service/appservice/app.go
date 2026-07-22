@@ -129,11 +129,7 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 	healthStatusMap := make(map[string]bool)
 	for _, hs := range healthStatuses {
 		ip := strings.Split(hs.Instance, ":")[0]
-		if existing, ok := healthStatusMap[ip]; ok {
-			healthStatusMap[ip] = existing && hs.HealthStatus
-		} else {
-			healthStatusMap[ip] = hs.HealthStatus
-		}
+		healthStatusMap[ip] = hs.HealthStatus
 	}
 
 	for i, vo := range appVOList {
