@@ -129,7 +129,8 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 	healthStatusMap := make(map[string]bool)
 	for _, hs := range healthStatuses {
 		ip := strings.Split(hs.Instance, ":")[0]
-		healthStatusMap[ip] = hs.HealthStatus
+		key := fmt.Sprintf("%s_%s", hs.AppName, ip)
+		healthStatusMap[key] = hs.HealthStatus
 	}
 
 	for i, vo := range appVOList {
@@ -137,7 +138,8 @@ func SearchApps(appName string, lineIds []uint, pageNo, pageSize int) (*common.P
 		for j, host := range vo.Hosts {
 			healthy := true
 			if hasAlarm && enable {
-				if hs, ok := healthStatusMap[host.Ip]; ok {
+				key := fmt.Sprintf("%s_%s", vo.AppName, host.Ip)
+				if hs, ok := healthStatusMap[key]; ok {
 					healthy = hs
 				}
 			}
